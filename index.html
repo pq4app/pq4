@@ -1461,10 +1461,15 @@ if(typeof document!=='undefined'){
     const tot={}; lista.forEach(m=>tot[m.aer]=(tot[m.aer]||0)+1);
     const k={}; return lista.map(m=>{ k[m.aer]=(k[m.aer]||0)+1; return tot[m.aer]>1?m.aer+' ('+k[m.aer]+')':m.aer; });
   }
+  const todosIguais=()=>new Set(missoes.map(m=>dataMis(m)+'|'+normPer(m.periodo))).size<=1;
+  const manterTodosAgora=()=>missoes.length>1&&(manterAux.all===undefined?todosIguais():!!manterAux.all);
   function renderMissoes(){
     const rots=rotulosMissoes(missoes);
     $('missoes').innerHTML=missoes.map((m,i)=>`
       <div class="missao">
+        <div class="row" style="padding-right:30px;margin-bottom:8px">
+          <div><label>Data da missão</label><div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(dataMis(m)))}"><input type="date" class="dp" data-dp="mis" data-c="data" data-i="${i}" value="${esc(dataMis(m))}" aria-label="Data da missão"></div></div>
+        </div>
         <div class="row">
           <div><label>Aeronave</label>
             <details class="fdrop">
@@ -1496,14 +1501,11 @@ if(typeof document!=='undefined'){
           </div>
           <div><label>Saltadores</label><input type="number" min="0" style="height:42px" data-i="${i}" data-c="nSalt" value="${nSaltDe(m)}"></div>
         </div>
-        <div class="row" style="margin-top:8px">
-          <div><label>Data da missão</label><div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(dataMis(m)))}"><input type="date" class="dp" data-dp="mis" data-c="data" data-i="${i}" value="${esc(dataMis(m))}" aria-label="Data da missão"></div></div>
-        </div>
       </div>`).join('') || '<p class="small">Nenhuma aeronave adicionada.</p>';
-    // mais de um avião no mesmo período: manter os auxiliares?
-    const cont={}, cd={}; missoes.forEach(m=>{const k=normPer(m.periodo), kd=dataMis(m)+'|'+k; cd[kd]=(cd[kd]||0)+1; cont[k]=Math.max(cont[k]||0,cd[kd]);});
-    const pers=['manha','tarde','noite'].filter(k=>cont[k]>1);
-    $('manterBox').innerHTML=pers.map(k=>`<div class="checks" style="grid-template-columns:1fr;margin-top:10px"><label><input type="checkbox" data-mant="${k}" ${manterAux[k]!==false?'checked':''}> Manter os auxiliares nos ${cont[k]} aviões (${PER_CAP[k].toLowerCase()})</label></div>`).join('');
+    // 2 ou mais aviões: manter os mesmos auxiliares? (marcado automaticamente só se forem na mesma data e período)
+    const n=missoes.length, tudoIgual=todosIguais();
+    const sig=tudoIgual?'1':'0'; if(manterAux.sig!==sig){ delete manterAux.all; manterAux.sig=sig; }
+    $('manterBox').innerHTML=n>1?`<div class="checks" style="grid-template-columns:1fr;margin-top:10px"><label><input type="checkbox" data-mant="all" ${manterTodosAgora()?'checked':''}> Manter os mesmos auxiliares nos ${n} aviões</label></div>`:'';
   }
   function qtdDe(m,f){ return f==='MS EQ'?((m.qtd&&m.qtd[f])||1):1; }
   function resumoFuncoes(m){
@@ -1641,8 +1643,12 @@ if(typeof document!=='undefined'){
     if(!reger){ empilharAtual(); fila=[]; }
     const extra=new Set(); if(reger) fila.forEach(r=>pessoasDe(r.u).forEach(n=>extra.add(n)));
     const feitos=[];
+    const mantidos=reger?JSON.parse(JSON.stringify(ultimo.mantidosSeed||{})):{};
+    const manterTodos=reger?!!ultimo.manterTodos:manterTodosAgora();
     lotes.forEach(([data,lista],k)=>{
-      const u=gerarDia(data,lista,extra,k===0?trocados:new Set(),k===0?manuais:[]);
+      const seed=JSON.parse(JSON.stringify(mantidos));
+      const u=gerarDia(data,lista,extra,k===0?trocados:new Set(),k===0?manuais:[],manterTodos,mantidos);
+      u.mantidosSeed=seed; u.manterTodos=manterTodos;
       u.cfgMissoes=JSON.parse(JSON.stringify(lista));
       pessoasDe(u).forEach(n=>extra.add(n));
       feitos.push(u);
@@ -1653,7 +1659,7 @@ if(typeof document!=='undefined'){
     if(manter){ escalaAtual.confirmada=true; salvarEsc(); puxarDaEscala(); }
     renderResultado();
   }
-  function gerarDia(data,missoes,extraRes,trocados,manuais){
+  function gerarDia(data,missoes,extraRes,trocados,manuais,manterTodos,mantidos){
     const reserv=new Set([...reservadosOutras(data),...extraRes]);
     const impedidos=militares.filter(p=>filtroOk(p)&&impedimentoEm(p,data));
     const base=militares.filter(p=>filtroOk(p)&&!impedimentoEm(p,data)&&!trocados.has(p.nrPqdt)&&!reserv.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
@@ -1667,18 +1673,19 @@ if(typeof document!=='undefined'){
     ordem.forEach(o=>o.m.funs.forEach(f=>{ if(!AERONAVES[o.m.aer].includes(f)) return; for(let k=0;k<qtdDe(o.m,f);k++) vagas.push({mi:o.mi,aer:o.m.aer,fun:f,per:o.per,k}); }));
     // ordem fixa da lista: quem tem várias funções é puxado para a que está mais ao topo (sort estável)
     vagas.sort((a,b)=>TODAS_FUNCOES.indexOf(a.fun)-TODAS_FUNCOES.indexOf(b.fun));
-    const usados=new Set(), grupos=[], mantidos={};
+    const usados=new Set(), grupos=[];
     manuais.forEach(x=>usados.add(x.nr));
     for(const v of vagas){
       const aux=!FUNCOES[v.fun].salta;
-      const chave=v.per+'|'+v.fun+'|'+v.k;
+      const chave=v.fun+'|'+v.k;
       let itens;
       const fz=manuais.find(x=>x.fun===v.fun&&x.mi===v.mi&&x.k===v.k), pfz=fz&&militares.find(p=>p.nrPqdt===fz.nr);
       if(pfz){
         itens=[{p:{...pfz,folga:folgaAtual(pfz,data),folgaAux:folgaAtual(pfz,data,true)},motivo:'manual'}];
         if(aux && !mantidos[chave]) mantidos[chave]=itens[0];
-      } else if(aux && manterAux[v.per]!==false && mantidos[chave]){
-        itens=[{...mantidos[chave],motivo:'mantido'}];   // mesmo auxiliar nos aviões do mesmo período
+      } else if(aux && manterTodos && mantidos[chave]){
+        itens=[{...mantidos[chave],motivo:'mantido'}];   // mesmo auxiliar nos demais aviões
+        usados.add(itens[0].p.nrPqdt);
       } else {
         itens=selectFolga(poolFun,1,v.fun,usados);
         itens.forEach(x=>usados.add(x.p.nrPqdt));
