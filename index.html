@@ -227,6 +227,7 @@ main>section:not(.hide){flex:1}
 </section>
 
 <section id="tab-pq2" class="hide">
+  <div id="pq2Escalas" style="margin-bottom:10px"></div>
   <div id="pq2Aviso" class="warn"></div>
   <div id="pq2Wrap">
   <div class="card" id="pq2Campos"></div>
@@ -1576,6 +1577,7 @@ if(typeof document!=='undefined'){
       if(!(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado)) h+=`<div data-addwrap="${m.mi}" style="margin-top:8px"><button class="mini" style="margin:0" data-add="${m.mi}">+ Escalar</button></div>`;
     });
     h+='</div>';
+    if(ultimo.reservados) h+=`<p class="small">${ultimo.reservados} militar(es) já escalado(s) em outra data pendente ficaram fora desta escala.</p>`;
     if(ultimo.impedidos) h+=`<p class="small">${ultimo.impedidos} militar(es) impedido(s) nesta data ficaram fora da escala.</p>`;
     if(!ultimo.grupos.length && !ultimo.missoes.some(m=>m.nTotal)) h='<p class="small">Marque ao menos uma função ou informe saltadores normais.</p>';
     else if(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado)
@@ -1619,10 +1621,11 @@ if(typeof document!=='undefined'){
   function gerar(manter){
     manter=manter===true&&!!escalaAtual&&!!escalaAtual.confirmada&&!escalaAtual.resultado;
     const data=dataEscISO();
+    const reserv=reservadosOutras(data);
     const impedidos=militares.filter(p=>filtroOk(p)&&impedimentoEm(p,data));
-    const base=militares.filter(p=>filtroOk(p)&&!impedimentoEm(p,data)&&!trocados.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
+    const base=militares.filter(p=>filtroOk(p)&&!impedimentoEm(p,data)&&!trocados.has(p.nrPqdt)&&!reserv.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
     // vagas de função (MS e auxiliares): todos que têm a função e não estão impedidos na data
-    const poolFun=militares.filter(p=>funcoesDe(p).length&&disponivel(p)&&!impedimentoEm(p,data)&&!trocados.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
+    const poolFun=militares.filter(p=>funcoesDe(p).length&&disponivel(p)&&!impedimentoEm(p,data)&&!trocados.has(p.nrPqdt)&&!reserv.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
     const rots=rotulosMissoes(missoes);
     // aviões em ordem de período (manhã, tarde, noite) e depois na ordem em que foram adicionados
     const ordem=missoes.map((m,mi)=>({m,mi,per:normPer(m.periodo),label:rots[mi]})).sort((a,b)=>PER_ORD[a.per]-PER_ORD[b.per]||a.mi-b.mi);
@@ -1661,7 +1664,8 @@ if(typeof document!=='undefined'){
       extra.forEach(p=>normal.push({p:{...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)},mi:o.mi,motivo:'manual'}));
       infos.push({mi:o.mi,aer:o.m.aer,label:o.label,periodo:o.per,nN:nEf+extra.length,nTotal:nT+extra.length,msSaltam:ms,extras:extra.length});
     });
-    ultimo={missoes:infos,grupos,normal,data,impedidos:impedidos.length};
+    ultimo={missoes:infos,grupos,normal,data,impedidos:impedidos.length,reservados:militares.filter(p=>reserv.has(p.nrPqdt)&&filtroOk(p)).length};
+    if(!manter) empilharAtual();
     guardarEscala();
     if(manter){ escalaAtual.confirmada=true; salvarEsc(); puxarDaEscala(); }
     renderResultado();
@@ -1671,8 +1675,9 @@ if(typeof document!=='undefined'){
     if(!ultimo) return;
     guardarEscala();
     escalaAtual.confirmada=true; escalaAtual.resultado=null;
+    pend=pend.filter(x=>x.data!==escalaAtual.data); salvarPend();
     salvarEsc();
-    puxarDaEscala();
+    puxarDaEscala(); renderEscalasPQ2();
     renderResultado();
   }
   function cancelarEscala(){
@@ -2041,7 +2046,7 @@ if(typeof document!=='undefined'){
       if(t==='pq7'&&abrirPQ7) abrirPQ7();
       if(t==='pq8'&&abrirPQ8) abrirPQ8();
       if(t==='salto') svAbrir();
-      if(t==='pq2'){ if(!pq2.aer&&escalaAtual) puxarDaEscala(); else renderPQ2(); renderArqPQ2(); }
+      if(t==='pq2'){ if(!pq2.aer&&escalaAtual) puxarDaEscala(); else renderPQ2(); renderArqPQ2(); renderEscalasPQ2(); }
       window.scrollTo(0,0);
     }
     document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ir(b.dataset.go));
@@ -2188,6 +2193,7 @@ if(typeof document!=='undefined'){
       avisar('Trimestre finalizado. Aberto agora: '+prox.n+'º de '+prox.ano+'.');
     };
     $('expXls').onclick=exportarXls;
+    $('pq2Escalas').addEventListener('click',ev=>{ const b=ev.target.closest('[data-esc]'); if(b) ativarEscala(+b.dataset.esc); });
     bindArqPQ2(); bindSalto(); bindPQ9(); bindSit(); bindFiltro(); bindCadastro(); bindBuscaMil(); abrirPQ7=montarPQ78('pq7'); abrirPQ8=montarPQ78('pq8');
     $('apagar').onclick=async()=>{
       if(!(await perguntar('Apagar TODOS os dados deste aparelho? Exporte a planilha atualizada antes.'))) return;
@@ -2206,6 +2212,48 @@ if(typeof document!=='undefined'){
   if(escalaAtual&&!escalaAtual.missoes) escalaAtual=null;   // formato antigo (um período só)
   try{ pq2=JSON.parse(localStorage.getItem(KEY_PQ2)||'{}'); }catch(e){}
   const salvarPQ2=()=>{ try{localStorage.setItem(KEY_PQ2,JSON.stringify(pq2));}catch(e){} };
+  // escalas confirmadas ainda sem resultado (ex.: sábado e domingo): cada uma guarda a sua PQ-2
+  const KEY_PEND='pq4_escpend';
+  let pend=[]; try{ pend=JSON.parse(localStorage.getItem(KEY_PEND)||'[]'); if(!Array.isArray(pend)) pend=[]; }catch(e){ pend=[]; }
+  pend=pend.filter(e=>e&&e.missoes&&e.data);
+  const salvarPend=()=>{ try{localStorage.setItem(KEY_PEND,JSON.stringify(pend));}catch(e){} };
+  // militares já escalados em outra escala pendente (de data diferente) ficam fora da nova escala
+  function reservadosOutras(data){
+    const st=new Set();
+    const add=e=>{ if(!e||e.data===data) return;
+      (e.grupos||[]).forEach(g=>{ if(g.p&&g.p.nrPqdt) st.add(g.p.nrPqdt); });
+      (e.normal||[]).forEach(x=>{ if(x&&x.nrPqdt) st.add(x.nrPqdt); }); };
+    pend.forEach(add);
+    if(escalaAtual&&escalaAtual.confirmada&&!escalaAtual.resultado) add(escalaAtual);
+    return st;
+  }
+  function empilharAtual(){
+    const e=escalaAtual; if(!e||!e.confirmada||e.resultado) return;
+    e.pq2snap=JSON.parse(JSON.stringify(pq2));
+    pend=pend.filter(x=>x.data!==e.data); pend.push(e); salvarPend();
+    pq2={equipePadrao:pq2.equipePadrao}; salvarPQ2();
+  }
+  function ativarEscala(i){
+    const alvo=pend[i]; if(!alvo) return;
+    const cur=escalaAtual;
+    if(cur&&cur.confirmada&&!cur.resultado){ cur.pq2snap=JSON.parse(JSON.stringify(pq2)); pend=pend.filter(x=>x!==alvo&&x.data!==cur.data); pend.push(cur); }
+    else pend=pend.filter(x=>x!==alvo);
+    escalaAtual=alvo; pq2=alvo.pq2snap||{}; delete alvo.pq2snap;
+    manuais=(alvo.manuais||[]).slice(); ultimo=null; trocados.clear();
+    $('resultado').innerHTML='';
+    salvarPend(); salvarEsc(); salvarPQ2();
+    if(!pq2.aer) puxarDaEscala(); else renderPQ2();
+    renderSaiu(); renderArqPQ2(); renderEscalasPQ2();
+  }
+  function renderEscalasPQ2(){
+    const d=$('pq2Escalas'); if(!d) return;
+    const lista=[];
+    if(escalaAtual&&escalaAtual.confirmada) lista.push({e:escalaAtual,ativa:true});
+    pend.forEach((e,i)=>lista.push({e,ativa:false,i}));
+    if(!pend.length){ d.innerHTML=''; return; }
+    lista.sort((a,b)=>a.e.data<b.e.data?-1:a.e.data>b.e.data?1:0);
+    d.innerHTML='<div class="small" style="margin:0 0 4px">Escalas pendentes · toque para abrir</div><div class="chips">'+lista.map(x=>`<button type="button" class="chip${x.ativa?' on':''}" ${x.ativa?'':`data-esc="${x.i}"`}>${esc(fmtCurto(x.e.data))}${x.e.resultado?' ✓':''}</button>`).join('')+'</div>';
+  }
   const snap=p=>p?{nome:p.nome,guerra:p.guerra||'',posto:p.posto,nrPqdt:p.nrPqdt,om:p.om||getPqdt()}:null;
   const msTxt=p=>p.posto+' '+(p.guerra||p.nome);
 
