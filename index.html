@@ -24,7 +24,7 @@ input[type=number],input[type=text],select{width:100%;padding:12px;font-size:16p
 .row{display:flex;gap:8px;align-items:flex-start}.row>*{flex:1;min-width:0}
 button.primary{width:100%;padding:14px;font-size:16px;background:var(--accent);color:#fff;border:0;border-radius:10px;margin-top:12px}
 button.ghost{width:100%;padding:12px;font-size:15px;background:#fff;color:var(--accent);border:1px solid var(--accent);border-radius:10px;margin-top:8px}
-button.mini{padding:0 8px;height:36px;margin-bottom:6px;align-self:flex-end;font-size:12px;background:#fff;color:#9b1c1c;border:1px solid #9b1c1c;border-radius:8px;flex:0 0 auto}
+button.mini{padding:0 7px;height:26px;min-height:0;margin-bottom:6px;align-self:flex-end;font-size:11px;background:#fff;color:#9b1c1c;border:1px solid #9b1c1c;border-radius:8px;flex:0 0 auto}
 button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border-bottom:0}
@@ -58,8 +58,8 @@ button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .step{gap:4px !important}
 .step button{width:22px;height:22px;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:6px;font-size:14px;line-height:1;padding:0;margin:0}
 .step b{min-width:12px;text-align:center;font-size:14px}
-.fopt .step button{width:34px;height:34px;min-height:0;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;line-height:1;padding:0 0 3px;flex:0 0 34px}
-.fopt .step b{min-width:22px;font-size:17px}
+.fopt .step button{width:26px;height:26px;min-height:0;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;line-height:1;padding:0 0 2px;flex:0 0 26px}
+.fopt .step b{min-width:16px;font-size:14px;text-align:center}
 .missao{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
 .hide{display:none}
 #printArea{display:none}
@@ -658,6 +658,103 @@ async function xlsxParaCSV(buf){
     }
     return a.join(';');
   }).filter(l=>l.replace(/;/g,'').trim()!=='').join('\n');
+}
+
+/* ===== Planilha padrão (4 abas): Gancho + Livre + Escala MS + Escala Aux MS ===== */
+async function lerAbas(buf){
+  const z=await lerZip(buf), dp=new DOMParser(), xml=t=>dp.parseFromString(t,'application/xml');
+  const wb=xml(await z.__ler('xl/workbook.xml')), rel=xml(await z.__ler('xl/_rels/workbook.xml.rels'));
+  const alvos={}; for(const r of rel.getElementsByTagName('Relationship')){ const t=r.getAttribute('Target'); alvos[r.getAttribute('Id')]=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,''); }
+  const ss=[]; const sst=await z.__ler('xl/sharedStrings.xml');
+  if(sst) for(const si of xml(sst).getElementsByTagName('si')) ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+  const col=r=>{ let n=0; for(const ch of r.replace(/\d/g,'')) n=n*26+ch.charCodeAt(0)-64; return n-1; };
+  const abas={};
+  for(const sh of wb.getElementsByTagName('sheet')){
+    const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id');
+    const path=alvos[rid]; if(!path) continue;
+    const sx=await z.__ler(path); if(!sx) continue;
+    const linhas=[]; const doc=xml(sx);
+    for(const row of doc.getElementsByTagName('row')){
+      const ri=(+row.getAttribute('r')||linhas.length+1)-1; const L=[]; let seq=0;
+      for(const c of row.getElementsByTagName('c')){
+        const ref=c.getAttribute('r'); const i=ref?col(ref):seq; seq=i+1;
+        const t=c.getAttribute('t'), vEl=c.getElementsByTagName('v')[0]; let v=vEl?vEl.textContent:'';
+        if(v==='') { L[i]=''; continue; }
+        if(t==='s') v=ss[+v]||''; else if(t==='inlineStr') v=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');
+        else if(t!=='str'&&t!=='b'&&t!=='e'&&v!==''&&!isNaN(+v)) v=+v;
+        L[i]=v;
+      }
+      linhas[ri]=L;
+    }
+    /* comentários das células (datas de salto anotadas) */
+    const notas={};
+    try{
+      const rp=path.replace('worksheets/','worksheets/_rels/')+'.rels', rx=await z.__ler(rp);
+      if(rx){
+        for(const r of xml(rx).getElementsByTagName('Relationship')){
+          if(/comments/i.test(r.getAttribute('Type')||'')){
+            let t=r.getAttribute('Target'); t=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\.\//,'');
+            const cx=await z.__ler(t);
+            if(cx) for(const c of xml(cx).getElementsByTagName('comment')) notas[c.getAttribute('ref')]=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');
+          }
+        }
+      }
+    }catch(x){}
+    abas[sh.getAttribute('name')]={linhas,notas};
+  }
+  return abas;
+}
+async function xlsxPadraoParaCSV(buf){
+  const abas=await lerAbas(buf), nomes=Object.keys(abas);
+  const nm=s=>nomes.find(n=>s.test(n.toLowerCase()));
+  const nG=nm(/gancho/), nL=nm(/livre/), nM=nm(/^escala ms$|^escala m\.?s\.?$/)||nomes.find(n=>/escala/i.test(n)&&!/aux/i.test(n)), nA=nm(/aux/);
+  if(!nG) return null;
+  const iso=v=>new Date(Math.round((v-25569)*864e5)).toISOString().slice(0,10);
+  const ehD=v=>typeof v==='number'&&v>40000&&v<80000;
+  const num=v=>{ const n=parseFloat(v); return isFinite(n)?Math.trunc(n):0; };
+  const nrp=v=>String(v==null?'':v).split('.')[0].replace(/\D/g,'');
+  const cel=(L,i)=>(L&&L[i]!==undefined?L[i]:'');
+  const colL=i=>{ let s='',n=i+1; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
+  const datasDe=(aba,r,c0,c1)=>{ const res=[]; for(let c=c0;c<c1;c++){ const v=cel(aba.linhas[r],c); if(ehD(v)) res.push(iso(v)); const n=aba.notas[colL(c)+(r+1)]; if(n) for(const m of n.matchAll(/(\d{2})\/(\d{2})\/(\d{4})/g)) res.push(m[3]+'-'+m[2]+'-'+m[1]); } return res; };
+  const G=abas[nG]; let ANO=new Date().getFullYear();
+  if(nM){ const t=String((abas[nM].linhas[0]||[])[1]||''); const m=t.match(/20\d\d/); if(m) ANO=+m[0]; }
+  const saltos={};
+  const blocos=[[nG,[[10,17],[17,27],[27,37],[37,47]],'SA'],[nL,[[6,12],[12,17],[17,22],[22,27]],'SL']];
+  for(const [n,bl,tipo] of blocos){ if(!n) continue; const A=abas[n];
+    for(let r=5;r<A.linhas.length;r++){ const nr=nrp(cel(A.linhas[r],2)); if(!nr) continue;
+      bl.forEach(([a,b],k)=>{ for(const d of datasDe(A,r,a,b)) (saltos[nr]=saltos[nr]||[]).push([d,tipo,k+1]); }); } }
+  const lerEsc=n=>{ const d={}; if(!n) return d; const A=abas[n];
+    for(let r=4;r<A.linhas.length;r++){ const L=A.linhas[r]; const nr=nrp(cel(L,3)); if(!nr) continue;
+      const g=cel(L,6); d[nr]={st:String(cel(L,1)).trim().toLowerCase(), f:typeof g==='number'?Math.trunc(g):null}; } return d; };
+  const MS=lerEsc(nM), AX=lerEsc(nA), FORA=['rtbs/rtms','rtms','fora'];
+  const SIT={}; ['Pronto','MS','Cmt','Scmt','Adj Cmdo','Formação Básica','Curso Dompsa','Curso Prec','Curso Salto Livre','RTBS/RTMS','RTMS'].forEach(x=>SIT[x.toLowerCase()]=x); SIT['fora - baixado']='Fora - Baixado';
+  const BL=[[108,109,110,111,112,113],[87,88,89,90,91,92],[74,75,76,77,78,79],[61,62,63,64,65,66]];
+  const SB=[[(ANO-1)+'-4',94,95,null,96,null,null],[ANO+'-1',61,62,63,64,65,66],[ANO+'-2',74,75,76,77,78,79],[ANO+'-3',87,88,89,90,91,92],[ANO+'-4',108,109,110,111,112,113]];
+  const cab='nome;posto;nrPqdt;prioridade;quotas;saltosTri;folga;funcao;om;guerra;total;sa;sl;ultimoPosto;ultimo;datas;situacao;snaps;folgaaux';
+  const out=[cab]; const limpa=s=>String(s==null?'':s).replace(/[;\r\n|]+/g,' ').trim();
+  for(let r=5;r<G.linhas.length;r++){
+    const L=G.linhas[r]; if(!L) continue; const nr=nrp(cel(L,2)); if(!nr) continue;
+    const posto=limpa(cel(L,1));
+    let sa=num(cel(L,6)), sl=num(cel(L,7)), tot=num(cel(L,5)), cot=num(cel(L,8)), up=posto, ult='';
+    const uj=cel(L,9); if(ehD(uj)) ult=iso(uj);
+    for(const [ca,cl,ct,cc,cp,cd] of BL){ if(cel(L,ct)!==''){ sa=num(cel(L,ca)); sl=num(cel(L,cl)); tot=num(cel(L,ct)); cot=num(cel(L,cc)); up=limpa(cel(L,cp))||up; const v=cel(L,cd); if(ehD(v)) ult=iso(v); break; } }
+    const snaps=[];
+    for(const [key,ca,cl,ct,cc,cp,cd] of SB){
+      if(cel(L,ca)===''&&cel(L,cl)==='') continue;
+      { const [ky,kq]=key.split('-').map(Number), hj=new Date(), cq=Math.floor(hj.getMonth()/3)+1; if(ky>hj.getFullYear()||(ky===hj.getFullYear()&&kq>cq)) continue; }
+      const po=(cp?limpa(cel(L,cp)):'')||posto; const dv=cd?cel(L,cd):cel(L,9);
+      snaps.push(key+':'+num(cel(L,ca))+':'+num(cel(L,cl))+':'+num(cel(L,cc))+':'+po+':'+(ehD(dv)?iso(dv):''));
+    }
+    const ds=(saltos[nr]||[]).slice().sort((a,b)=>a[0]<b[0]?-1:a[0]>b[0]?1:0);
+    if(ds.length&&ds[ds.length-1][0]>ult) ult=ds[ds.length-1][0];
+    const fun=[]; let folga=0, folgaAux=0;
+    if(MS[nr]&&!FORA.includes(MS[nr].st)&&MS[nr].f!=null){ fun.push('MS AV','MS EQ'); folga=MS[nr].f; }
+    if(AX[nr]&&!FORA.includes(AX[nr].st)&&AX[nr].f!=null){ fun.push('A1','A2','A3'); folgaAux=AX[nr].f; } else folgaAux=folga;
+    const pri=parseInt(String(cel(L,4)),10); 
+    const sit=SIT[String(cel(L,0)).trim().toLowerCase()]||'Pronto';
+    out.push([limpa(cel(L,3)),posto,nr,(pri>=1&&pri<=5)?pri:5,cot,0,folga,fun.join('|'),'','',tot,sa,sl,up,ult,ds.map(x=>x.join(':')).join('|'),sit,snaps.join('|'),folgaAux].join(';'));
+  }
+  return out.join('\n');
 }
 
 /* ===== Importação CSV (aceita ; ou ,) ===== */
@@ -1355,9 +1452,9 @@ if(typeof document!=='undefined'){
   function renderResultado(){
     if(!ultimo){$('resultado').innerHTML='';return;}
     let h='';
-    const linha=x=>`<div class="item"><div><b>${esc(x.p.posto)} ${esc(nomeG(x.p))}</b>${x.motivo==='mantido'?' <span class="small">· mantido</span>':''}</div>
-        <span style="display:flex;gap:6px;flex:0 0 auto"><button class="mini" style="margin:0" data-troc="${esc(x.p.nrPqdt)}">Trocar</button>
-        <button class="mini" style="margin:0" data-imp="${esc(x.p.nrPqdt)}">Impedir</button></span></div>`;
+    const linha=x=>`<div class="item"><div><b>${esc(x.p.posto)} ${esc(nomeG(x.p))}</b>${x.motivo==='mantido'?' <span class="small">· mantido</span>':''}${x.motivo==='manual'?' <span class="small">· manual</span>':''}</div>
+        <span style="display:flex;gap:6px;flex:0 0 auto">${x.motivo==='manual'?`<button class="mini" style="margin:0" data-radd="${esc(x.p.nrPqdt)}">Remover</button>`:`<button class="mini" style="margin:0" data-troc="${esc(x.p.nrPqdt)}">Trocar</button>
+        <button class="mini" style="margin:0" data-imp="${esc(x.p.nrPqdt)}">Impedir</button>`}</span></div>`;
     const vazio='<div class="item"><span class="warn">nenhum militar elegível</span></div>';
     // relatório único: um cartão, seções por linha (aeronave > função > nomes)
     const travada=!!(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado);
@@ -1372,6 +1469,7 @@ if(typeof document!=='undefined'){
         h+=`<div style="margin-top:10px"><b>Saltadores</b> · ${m.nN} de ${m.nTotal}${m.msSaltam?' (já inclui '+m.msSaltam+' MS)':''}</div>`+linhasSub(nl,linha);
         if(nl.length<m.nN) h+=`<p class="warn">Faltam ${m.nN-nl.length} militar(es) elegível(is).</p>`;
       }
+      if(!(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado)) h+=`<div data-addwrap="${m.mi}" style="margin-top:8px"><button class="mini" style="margin:0" data-add="${m.mi}">+ Escalar</button></div>`;
     });
     h+='</div>';
     if(ultimo.impedidos) h+=`<p class="small">${ultimo.impedidos} militar(es) impedido(s) nesta data ficaram fora da escala.</p>`;
@@ -1389,7 +1487,7 @@ if(typeof document!=='undefined'){
     if($('refazer')) $('refazer').onclick=refazerEscala;
     if($('fecharEsc')) $('fecharEsc').onclick=async()=>{
       if(escalaAtual&&escalaAtual.confirmada){ if(await perguntar('Desfazer esta escala? Os militares voltam a ficar livres. Nada foi contabilizado.')) cancelarEscala(); return; }
-      escalaAtual=null; ultimo=null; trocados.clear();
+      escalaAtual=null; ultimo=null; trocados.clear(); manuais=[];
       try{localStorage.removeItem(KEY_ESC);}catch(e){}
       $('resultado').innerHTML=''; renderSaiu();
     };
@@ -1397,6 +1495,7 @@ if(typeof document!=='undefined'){
   }
 
   let trocados=new Set();
+  let manuais=[];   // saltadores escalados à mão (+ Escalar): {nr, mi}
   function selNormalSub(base,n,per,usados,rq,usaQ){
     const livre=()=>base.filter(p=>!usados.has(p.nrPqdt));
     if(!usaQ) return selectNormal(livre(),n,per);
@@ -1429,6 +1528,7 @@ if(typeof document!=='undefined'){
     // ordem fixa da lista: quem tem várias funções é puxado para a que está mais ao topo (sort estável)
     vagas.sort((a,b)=>TODAS_FUNCOES.indexOf(a.fun)-TODAS_FUNCOES.indexOf(b.fun));
     const usados=new Set(), grupos=[], mantidos={};
+    manuais.forEach(x=>usados.add(x.nr));
     for(const v of vagas){
       const aux=!FUNCOES[v.fun].salta;
       const chave=v.per+'|'+v.fun+'|'+v.k;
@@ -1453,7 +1553,9 @@ if(typeof document!=='undefined'){
       const nEf=Math.max(0,nT-ms);
       const sel=selNormalSub(base,nEf,o.per,usados,rq,usaQ);
       sel.forEach(x=>{ usados.add(x.p.nrPqdt); normal.push({...x,mi:o.mi}); });
-      infos.push({mi:o.mi,aer:o.m.aer,label:o.label,periodo:o.per,nN:nEf,nTotal:nT,msSaltam:ms});
+      const extra=manuais.filter(x=>x.mi===o.mi).map(x=>militares.find(p=>p.nrPqdt===x.nr)).filter(Boolean);
+      extra.forEach(p=>normal.push({p:{...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)},mi:o.mi,motivo:'manual'}));
+      infos.push({mi:o.mi,aer:o.m.aer,label:o.label,periodo:o.per,nN:nEf+extra.length,nTotal:nT+extra.length,msSaltam:ms,extras:extra.length});
     });
     ultimo={missoes:infos,grupos,normal,data,impedidos:impedidos.length};
     guardarEscala();
@@ -1471,7 +1573,7 @@ if(typeof document!=='undefined'){
   }
   function cancelarEscala(){
     if(escalaAtual&&escalaAtual.resultado) return;
-    escalaAtual=null; ultimo=null; trocados.clear();
+    escalaAtual=null; ultimo=null; trocados.clear(); manuais=[];
     try{localStorage.removeItem(KEY_ESC);}catch(e){}
     $('resultado').innerHTML='<div class="card small">Escala cancelada. Nada foi contabilizado.</div>';
     renderSaiu();
@@ -1860,9 +1962,27 @@ if(typeof document!=='undefined'){
       const rm=e.target.dataset.rm; if(rm===undefined) return;
       missoes.splice(+rm,1); renderMissoes();
     });
-    $('gerar').onclick=()=>{ trocados.clear(); gerar(); setTimeout(()=>{ try{ $('resultado').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){ window.scrollTo(0,document.body.scrollHeight); } },80); };
+    $('gerar').onclick=()=>{ trocados.clear(); manuais=[]; gerar(); setTimeout(()=>{ try{ $('resultado').scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){ window.scrollTo(0,document.body.scrollHeight); } },80); };
+    $('resultado').addEventListener('input',e=>{
+      const t=e.target; if(t.dataset.addq===undefined) return;
+      const mi=+t.dataset.addq, res=t.parentElement.querySelector('[data-addres]');
+      if(!t.value.trim()){ res.innerHTML=''; return; }
+      listaAchados(res,t.value,i=>{
+        const p=militares[i];
+        const jaEsc=ultimo&&(ultimo.normal.some(x=>x.p.nrPqdt===p.nrPqdt)||ultimo.grupos.some(g=>g.itens[0]&&g.itens[0].p.nrPqdt===p.nrPqdt));
+        if(jaEsc){ avisar(nomeG(p)+' já está nesta escala.'); return; }
+        manuais.push({nr:p.nrPqdt,mi}); const y=window.scrollY; gerar(true); window.scrollTo(0,y);
+      });
+    });
     $('resultado').addEventListener('click',e=>{
       const b=e.target.closest('button'); if(!b) return;
+      if(b.dataset.add!==undefined){
+        const w=b.parentElement; w.innerHTML=`<input type="text" data-addq="${esc(b.dataset.add)}" placeholder="Nome ou nº Pqdt" autocomplete="off" style="padding:8px 10px;font-size:14px"><div data-addres></div>`;
+        w.querySelector('input').focus(); return;
+      }
+      if(b.dataset.radd!==undefined){
+        manuais=manuais.filter(x=>x.nr!==b.dataset.radd); const y=window.scrollY; gerar(true); window.scrollTo(0,y); return;
+      }
       if(b.dataset.troc!==undefined){
         trocados.add(b.dataset.troc); const y=window.scrollY; gerar(true); window.scrollTo(0,y);
       } else if(b.dataset.imp!==undefined){
@@ -1923,7 +2043,7 @@ if(typeof document!=='undefined'){
       r.onload=async()=>{
         let txt;
         if(/\.xlsx$/i.test(f.name)){
-          try{ txt=await xlsxParaCSV(r.result); }catch(x){ renderImpStatus('Não consegui ler o Excel. Salve como CSV e tente de novo.','err'); avisar('Não consegui ler o Excel. Salve como CSV e tente de novo.'); e.target.value=''; return; }
+          try{ txt=await xlsxPadraoParaCSV(r.result.slice(0)).catch(()=>null); if(!txt) txt=await xlsxParaCSV(r.result); }catch(x){ renderImpStatus('Não consegui ler o Excel. Salve como CSV e tente de novo.','err'); avisar('Não consegui ler o Excel. Salve como CSV e tente de novo.'); e.target.value=''; return; }
         } else txt=String(r.result);
         const res=parseCSV(txt);
         if(res.erro){ renderImpStatus('Erro: '+res.erro,'err'); avisar(res.erro); e.target.value=''; return;}
@@ -1981,6 +2101,7 @@ if(typeof document!=='undefined'){
   const RESUMO_D=['T – 10B / SM','MC1 – 1C / SM','T – 10R / SM (Res 24ft / SM)','T – 10AC','G- 13','Ext 15ft','VECTOR III','MMM - 533'];
   let escalaAtual=null, pq2={};
   try{ escalaAtual=JSON.parse(localStorage.getItem(KEY_ESC)||'null'); }catch(e){}
+  if(escalaAtual&&Array.isArray(escalaAtual.manuais)) manuais=escalaAtual.manuais.slice();
   if(escalaAtual&&!escalaAtual.missoes) escalaAtual=null;   // formato antigo (um período só)
   try{ pq2=JSON.parse(localStorage.getItem(KEY_PQ2)||'{}'); }catch(e){}
   const salvarPQ2=()=>{ try{localStorage.setItem(KEY_PQ2,JSON.stringify(pq2));}catch(e){} };
@@ -1994,7 +2115,8 @@ if(typeof document!=='undefined'){
       missoes:ultimo.missoes.map(m=>({mi:m.mi,aer:m.aer,label:m.label,periodo:m.periodo})),
       grupos:ultimo.grupos.map(g=>({mi:g.mi,aer:g.aer,fun:g.fun,p:snap(g.itens[0]&&g.itens[0].p)})),
       normal:ultimo.normal.map(x=>({...snap(x.p),mi:x.mi})),
-      cfg:{missoes:JSON.parse(JSON.stringify(missoes)),manter:Object.assign({},manterAux),data:ultimo.data}
+      cfg:{missoes:JSON.parse(JSON.stringify(missoes)),manter:Object.assign({},manterAux),data:ultimo.data},
+      manuais:manuais.slice()
     };
     try{localStorage.setItem(KEY_ESC,JSON.stringify(escalaAtual));}catch(e){}
   }
