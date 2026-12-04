@@ -329,6 +329,7 @@ main>section:not(.hide){flex:1}
     </div>
     <div class="row" style="margin-top:8px">
       <div><label>Trimestre do salto</label><select id="svTri"></select></div>
+      <div><label>Quantidade de saltos</label><input type="number" id="svQtd" min="1" step="1" value="1" inputmode="numeric"></div>
     </div>
     <label style="margin-top:8px">Somar cota deste trimestre?</label>
     <div class="checks" id="svCotaBox" style="grid-template-columns:1fr 1fr">
@@ -909,12 +910,14 @@ function recalcUltimo(m){
   const l=(m.saltos||[]).slice().sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0).pop();
   if(l) m.ultimo=l.data;
 }
-function registrarSalto(m,tipo,data,tri,somaCota){
+function qtdSalto(x){ return Math.max(1,Math.trunc(Number(x&&x.qtd))||1); }
+function registrarSalto(m,tipo,data,tri,somaCota,qtd){
+  qtd=Math.max(1,Math.trunc(Number(qtd))||1);
   tipo=tipo==='SL'?'SL':'SA';
   m.saltos=m.saltos||[]; m.triCota=m.triCota||{};
-  m.saltos.push({data,tipo,tri:tri.n,ano:tri.ano});
-  m.total=(Number(m.total)||0)+1;
-  m[tipo==='SL'?'sl':'sa']=(Number(m[tipo==='SL'?'sl':'sa'])||0)+1;
+  m.saltos.push(qtd>1?{data,tipo,tri:tri.n,ano:tri.ano,qtd}:{data,tipo,tri:tri.n,ano:tri.ano});
+  m.total=(Number(m.total)||0)+qtd;
+  m[tipo==='SL'?'sl':'sa']=(Number(m[tipo==='SL'?'sl':'sa'])||0)+qtd;
   m.saltosTri=(Number(m.saltosTri)||0)+1;
   if(!m.ultimo||data>=m.ultimo){ m.ultimo=data; m.ultimoPosto=m.posto; }
   const k=tri.ano+'-'+tri.n; let cota=false;
@@ -924,8 +927,9 @@ function registrarSalto(m,tipo,data,tri,somaCota){
 function removerSalto(m,idx,tri){
   const sv=(m.saltos||[])[idx]; if(!sv) return;
   m.saltos.splice(idx,1);
-  m.total=Math.max(0,(Number(m.total)||0)-1);
-  const k=sv.tipo==='SL'?'sl':'sa'; m[k]=Math.max(0,(Number(m[k])||0)-1);
+  const qv=qtdSalto(sv);
+  m.total=Math.max(0,(Number(m.total)||0)-qv);
+  const k=sv.tipo==='SL'?'sl':'sa'; m[k]=Math.max(0,(Number(m[k])||0)-qv);
   if(sv.ano===tri.ano&&sv.tri===tri.n) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1);
   const key=sv.ano+'-'+sv.tri;
   if(m.triCota[key] && !m.saltos.some(x=>x.ano===sv.ano&&x.tri===sv.tri)){ delete m.triCota[key]; m.quotas=Math.max(0,(Number(m.quotas)||0)-1); }
@@ -945,7 +949,7 @@ function dadosTri(m,ano,n,triAberto){
   if(!D){
     if(aberto){ // derivado dos saltos já registrados neste trimestre
       const v=vivo(m), q=(m.saltos||[]).filter(x=>x.ano===ano&&x.tri===n);
-      D={sa:Math.max(0,v.sa-q.filter(x=>x.tipo!=='SL').length),sl:Math.max(0,v.sl-q.filter(x=>x.tipo==='SL').length),quotas:Math.max(0,v.quotas-((m.triCota||{})[chaveTri(ano,n)]?1:0)),posto:v.posto,ultimo:''};
+      D={sa:Math.max(0,v.sa-q.filter(x=>x.tipo!=='SL').reduce((a,x)=>a+qtdSalto(x),0)),sl:Math.max(0,v.sl-q.filter(x=>x.tipo==='SL').reduce((a,x)=>a+qtdSalto(x),0)),quotas:Math.max(0,v.quotas-((m.triCota||{})[chaveTri(ano,n)]?1:0)),posto:v.posto,ultimo:''};
     } else D=H?{...H,sa:H.sa,sl:H.sl}:{sa:0,sl:0,quotas:0,posto:m.posto,ultimo:''};
   }
   if(!H) H={...D};
@@ -1872,7 +1876,7 @@ if(typeof document!=='undefined'){
   function svAbrir(){
     svIdx=-1; $('svBusca').value=''; $('svAchados').innerHTML=''; $('svSel').innerHTML=''; $('svForm').style.display='none'; $('svHist').style.display='none'; $('svMsg').textContent='';
     $('svData').value=hojeISO(); $('svDataT').value=fmtCurto(hojeISO());
-    svTriOpcoes(); svCotaPadrao();
+    svTriOpcoes(); svCotaPadrao(); $('svQtd').value=1;
   }
   function svCotaPadrao(){ document.querySelectorAll('#svCotaBox input').forEach(c=>{ c.checked=false; }); }
   function svTriOpcoes(){
@@ -1886,7 +1890,7 @@ if(typeof document!=='undefined'){
     $('svSel').innerHTML=resumoMil(m); $('svForm').style.display='block';
     const h=(m.saltos||[]).map((x,i)=>({x,i})).sort((a,b)=>a.x.data<b.x.data?1:a.x.data>b.x.data?-1:0).slice(0,8);
     $('svHist').style.display='block';
-    $('svHist').innerHTML='<div class="sec">Últimos saltos registrados</div>'+(h.length?h.map(({x,i})=>`<div class="item"><span>${dataBR(x.data)} · ${x.tipo} · ${x.tri}º tri/${x.ano}</span><button class="mini" style="margin:0" data-rs="${i}">✕</button></div>`).join(''):'<div class="small">Nenhum salto registrado.</div>');
+    $('svHist').innerHTML='<div class="sec">Últimos saltos registrados</div>'+(h.length?h.map(({x,i})=>`<div class="item"><span>${dataBR(x.data)} · ${x.qtd>1?x.qtd+' saltos ':''}${x.tipo} · ${x.tri}º tri/${x.ano}</span><button class="mini" style="margin:0" data-rs="${i}">✕</button></div>`).join(''):'<div class="small">Nenhum salto registrado.</div>');
   }
   function renderSit(){
     $('sitLista').innerHTML=SITUACOES.map(([n,d],i)=>`<label><input type="checkbox" data-sit="${i}" ${d?'checked':''}>${esc(n)}</label>`).join('');
@@ -1938,11 +1942,12 @@ if(typeof document!=='undefined'){
       const m=militares[svIdx]; if(!m) return;
       const d=$('svData').value; if(!d){ $('svMsg').textContent='Escolha a data do salto.'; return; }
       const marc=document.querySelector('#svCotaBox input:checked'); if(!marc){ $('svMsg').textContent='Marque se soma a cota deste trimestre: Sim ou Não.'; return; }
+      const qtd=Math.trunc(Number($('svQtd').value)); if(!(qtd>=1)){ $('svMsg').textContent='Informe a quantidade de saltos (mínimo 1).'; return; }
       const [ta,tn]=($('svTri').value||(triAtual.ano+'-'+triAtual.n)).split('-').map(Number); const tr={ano:ta,n:tn};
-      const r=registrarSalto(m,$('svTipo').value,d,tr,marc.dataset.cota==='1');
+      const r=registrarSalto(m,$('svTipo').value,d,tr,marc.dataset.cota==='1',qtd);
       if(!(ta===triAtual.ano&&tn===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1);
       salvar(); svRender(); svCotaPadrao();
-      $('svMsg').textContent='Salto registrado no '+tn+'º trimestre de '+ta+'.'+(r.cota?' Cota do '+tn+'º trimestre computada.':'');
+      $('svQtd').value=1; $('svMsg').textContent=(qtd>1?qtd+' saltos registrados':'Salto registrado')+' no '+tn+'º trimestre de '+ta+'.'+(r.cota?' Cota do '+tn+'º trimestre computada.':'');
     };
     $('svHist').onclick=async ev=>{
       const b=ev.target.closest('[data-rs]'); if(!b) return;
@@ -2003,8 +2008,8 @@ if(typeof document!=='undefined'){
     const ord=militares.slice().sort(cmpLista);
     const cab=['Posto / Grad','Nr Pqdt','Nome Completo','Prioridade','Total Geral','SA','SL','Total de Cotas','Último posto','Data do último salto','Saltos no trimestre aberto (' +triAtual.n+'º/'+triAtual.ano+')','1º Tri','2º Tri','3º Tri','4º Tri','Saltos registrados (data · tipo · trimestre)'];
     const lin=ord.map(m=>{
-      const por=[1,2,3,4].map(n=>(m.saltos||[]).filter(x=>x.ano===triAtual.ano&&x.tri===n).length);
-      const lst=(m.saltos||[]).slice().sort((a,b)=>a.data<b.data?-1:1).map(x=>dataBR(x.data)+' '+x.tipo+' '+x.tri+'º').join(' | ');
+      const por=[1,2,3,4].map(n=>(m.saltos||[]).filter(x=>x.ano===triAtual.ano&&x.tri===n).reduce((a,x)=>a+qtdSalto(x),0));
+      const lst=(m.saltos||[]).slice().sort((a,b)=>a.data<b.data?-1:1).map(x=>dataBR(x.data)+' '+x.tipo+(x.qtd>1?' x'+x.qtd:'')+' '+x.tri+'º').join(' | ');
       return '<tr>'+[m.posto,m.nrPqdt,m.nome,m.prioridade,m.total,m.sa,m.sl,m.quotas,m.ultimoPosto||m.posto,dataBR(m.ultimo),m.saltosTri,...por,lst].map(td).join('')+'</tr>';
     }).join('');
     const html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table><tr>'+cab.map(th).join('')+'</tr>'+lin+'</table></body></html>';
