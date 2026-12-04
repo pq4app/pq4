@@ -331,10 +331,12 @@ main>section:not(.hide){flex:1}
       <div><label>Trimestre do salto</label><select id="svTri"></select></div>
       <div><label>Quantidade de saltos</label><input type="number" id="svQtd" min="1" step="1" value="1" inputmode="numeric"></div>
     </div>
+    <div id="svCotaWrap">
     <label style="margin-top:8px">Somar cota deste trimestre?</label>
     <div class="checks" id="svCotaBox" style="grid-template-columns:1fr 1fr">
       <label><input type="checkbox" data-cota="1">Sim, somar</label>
       <label><input type="checkbox" data-cota="0">Não, só o salto</label>
+    </div>
     </div>
     <button class="primary" id="svOk">Registrar salto</button>
     <div class="small" id="svMsg" style="margin-top:8px"></div>
@@ -1878,7 +1880,9 @@ if(typeof document!=='undefined'){
     $('svData').value=hojeISO(); $('svDataT').value=fmtCurto(hojeISO());
     svTriOpcoes(); svCotaPadrao(); $('svQtd').value=1;
   }
-  function svCotaPadrao(){ document.querySelectorAll('#svCotaBox input').forEach(c=>{ c.checked=false; }); }
+  function svCotaPadrao(){ document.querySelectorAll('#svCotaBox input').forEach(c=>{ c.checked=false; }); svCotaVis(); }
+  function svCotaContada(){ const m=militares[svIdx]; return !!(m&&m.triCota&&m.triCota[$('svTri').value]); }
+  function svCotaVis(){ $('svCotaWrap').style.display=svCotaContada()?'none':''; }
   function svTriOpcoes(){
     const o=[]; let t={ano:triAtual.ano,n:triAtual.n};
     for(let k=0;k<5;k++){ o.push(t); t=t.n<=1?{ano:t.ano-1,n:4}:{ano:t.ano,n:t.n-1}; }
@@ -1886,7 +1890,7 @@ if(typeof document!=='undefined'){
   }
   function svRender(){
     const m=militares[svIdx]; if(!m){ return; }
-    { const sel=$('svTri').value; svTriOpcoes(); if([...$('svTri').options].some(o=>o.value===sel)) $('svTri').value=sel; }
+    { const sel=$('svTri').value; svTriOpcoes(); if([...$('svTri').options].some(o=>o.value===sel)) $('svTri').value=sel; svCotaVis(); }
     $('svSel').innerHTML=resumoMil(m); $('svForm').style.display='block';
     const h=(m.saltos||[]).map((x,i)=>({x,i})).sort((a,b)=>a.x.data<b.x.data?1:a.x.data>b.x.data?-1:0).slice(0,8);
     $('svHist').style.display='block';
@@ -1941,10 +1945,10 @@ if(typeof document!=='undefined'){
     $('svOk').onclick=()=>{
       const m=militares[svIdx]; if(!m) return;
       const d=$('svData').value; if(!d){ $('svMsg').textContent='Escolha a data do salto.'; return; }
-      const marc=document.querySelector('#svCotaBox input:checked'); if(!marc){ $('svMsg').textContent='Marque se soma a cota deste trimestre: Sim ou Não.'; return; }
+      const jaCota=svCotaContada(); const marc=document.querySelector('#svCotaBox input:checked'); if(!marc&&!jaCota){ $('svMsg').textContent='Marque se soma a cota deste trimestre: Sim ou Não.'; return; }
       const qtd=Math.trunc(Number($('svQtd').value)); if(!(qtd>=1)){ $('svMsg').textContent='Informe a quantidade de saltos (mínimo 1).'; return; }
       const [ta,tn]=($('svTri').value||(triAtual.ano+'-'+triAtual.n)).split('-').map(Number); const tr={ano:ta,n:tn};
-      const r=registrarSalto(m,$('svTipo').value,d,tr,marc.dataset.cota==='1',qtd);
+      const r=registrarSalto(m,$('svTipo').value,d,tr,jaCota?false:marc.dataset.cota==='1',qtd);
       if(!(ta===triAtual.ano&&tn===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1);
       salvar(); svRender(); svCotaPadrao();
       $('svQtd').value=1; $('svMsg').textContent=(qtd>1?qtd+' saltos registrados':'Salto registrado')+' no '+tn+'º trimestre de '+ta+'.'+(r.cota?' Cota do '+tn+'º trimestre computada.':'');
