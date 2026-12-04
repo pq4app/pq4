@@ -398,25 +398,29 @@ main>section:not(.hide){flex:1}
     <label style="margin:6px 0 2px;font-size:13px">Subunidades (separe por vírgula)<input type="text" id="dSubs" placeholder="1ª Cia, 2ª Cia, 3ª Cia, Base, CCAP" style="padding:9px 12px;font-size:14px"></label>
     </details>
   </div>
-  <div class="card">
+  <div class="card" style="padding:10px 14px">
+    <details class="res" id="planDet"><summary>Planilhas</summary>
+    <div style="margin-top:8px">
     <label for="arqCsv">Importar militares (Excel ou CSV)</label>
     <input id="arqCsv" type="file">
-    <div class="small" style="margin-top:6px">Substitui a lista atual pela planilha escolhida (.xlsx lê a 1ª aba).</div>
+    <div class="small" style="margin-top:6px">Substitui a lista atual. O .xlsx padrão lê as 4 abas (Gancho, Livre, Escala MS e Escala Aux MS).</div>
     <button class="ghost" id="baixarModelo" style="margin-top:6px;padding:8px 12px;font-size:13px">Baixar planilha modelo (Excel)</button>
     <details class="small" style="margin-top:6px"><summary style="cursor:pointer;color:var(--accent)">Ver colunas do CSV</summary>
       <div style="margin-top:6px;overflow-wrap:anywhere">Obrigatórias: nome; posto; nrPqdt; prioridade; quotas; saltosTri; folga; funcao.<br>Opcionais: folgaAux, total, sa, sl, ultimo, datas, situacao, snaps.<br>Funcao: separe com | (ex.: MS AV|A1). Vazio = saltador normal.</div>
     </details>
-  </div>
-  <div class="card">
+    <div style="margin-top:10px">
     <button class="ghost" id="exportarXlsx" style="margin-top:6px">Exportar planilha atualizada (Excel)</button>
+    <button class="ghost" id="expXls">Exportar planilha de saltos (Excel)</button>
     <button class="ghost" id="exportar">Exportar backup (JSON)</button>
     <label for="arqJson">Restaurar backup (JSON)</label>
     <input id="arqJson" type="file" accept=".json,application/json">
+    </div>
+    </div>
+    </details>
   </div>
   <div class="card">
     <div class="small" id="triInfo" style="margin-bottom:6px"></div>
     <button class="ghost" id="novoTri">Finalizar trimestre</button>
-    <button class="ghost" id="expXls">Exportar planilha de saltos (Excel)</button>
     <button class="ghost danger" id="apagar">Apagar todos os dados</button>
   </div>
 </section>
