@@ -329,6 +329,7 @@ main>section:not(.hide){flex:1}
     </div>
     <div class="row" style="margin-top:8px">
       <div><label>Trimestre do salto</label><select id="svTri"></select></div>
+      <div><label>Somar cota</label><select id="svCota"><option value="1">Sim</option><option value="0">Não, só o salto</option></select></div>
     </div>
     <button class="primary" id="svOk">Registrar salto</button>
     <div class="small" id="svMsg" style="margin-top:8px"></div>
@@ -904,7 +905,7 @@ function recalcUltimo(m){
   const l=(m.saltos||[]).slice().sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0).pop();
   if(l) m.ultimo=l.data;
 }
-function registrarSalto(m,tipo,data,tri){
+function registrarSalto(m,tipo,data,tri,somaCota){
   tipo=tipo==='SL'?'SL':'SA';
   m.saltos=m.saltos||[]; m.triCota=m.triCota||{};
   m.saltos.push({data,tipo,tri:tri.n,ano:tri.ano});
@@ -913,7 +914,7 @@ function registrarSalto(m,tipo,data,tri){
   m.saltosTri=(Number(m.saltosTri)||0)+1;
   if(!m.ultimo||data>=m.ultimo){ m.ultimo=data; m.ultimoPosto=m.posto; }
   const k=tri.ano+'-'+tri.n; let cota=false;
-  if(!m.triCota[k]){ m.triCota[k]=1; m.quotas=(Number(m.quotas)||0)+1; cota=true; }
+  if(somaCota!==false && !m.triCota[k]){ m.triCota[k]=1; m.quotas=(Number(m.quotas)||0)+1; cota=true; }
   return {cota};
 }
 function removerSalto(m,idx,tri){
@@ -1867,8 +1868,9 @@ if(typeof document!=='undefined'){
   function svAbrir(){
     svIdx=-1; $('svBusca').value=''; $('svAchados').innerHTML=''; $('svSel').innerHTML=''; $('svForm').style.display='none'; $('svHist').style.display='none'; $('svMsg').textContent='';
     $('svData').value=hojeISO(); $('svDataT').value=fmtCurto(hojeISO());
-    svTriOpcoes();
+    svTriOpcoes(); svCotaPadrao();
   }
+  function svCotaPadrao(){ const ab=$('svTri').value===(triAtual.ano+'-'+triAtual.n); $('svCota').value=ab?'1':'0'; }
   function svTriOpcoes(){
     const o=[]; let t={ano:triAtual.ano,n:triAtual.n};
     for(let k=0;k<4;k++){ o.push(t); t=t.n<=1?{ano:t.ano-1,n:4}:{ano:t.ano,n:t.n-1}; }
@@ -1926,11 +1928,12 @@ if(typeof document!=='undefined'){
   function bindSalto(){
     $('svBusca').oninput=()=>listaAchados($('svAchados'),$('svBusca').value,i=>{ svIdx=i; $('svBusca').value=''; svRender(); $('svMsg').textContent=''; });
     $('svData').addEventListener('change',()=>{ $('svDataT').value=fmtCurto($('svData').value); });
+    $('svTri').addEventListener('change',svCotaPadrao);
     $('svOk').onclick=()=>{
       const m=militares[svIdx]; if(!m) return;
       const d=$('svData').value; if(!d){ $('svMsg').textContent='Escolha a data do salto.'; return; }
       const [ta,tn]=($('svTri').value||(triAtual.ano+'-'+triAtual.n)).split('-').map(Number); const tr={ano:ta,n:tn};
-      const r=registrarSalto(m,$('svTipo').value,d,tr);
+      const r=registrarSalto(m,$('svTipo').value,d,tr,$('svCota').value!=='0');
       if(!(ta===triAtual.ano&&tn===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1);
       salvar(); svRender();
       $('svMsg').textContent='Salto registrado no '+tn+'º trimestre de '+ta+'.'+(r.cota?' Cota do '+tn+'º trimestre computada.':'');
