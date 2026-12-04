@@ -410,6 +410,7 @@ main>section:not(.hide){flex:1}
     </details>
   </div>
   <div class="card">
+    <button class="ghost" id="exportarXlsx" style="margin-top:6px">Exportar planilha atualizada (Excel)</button>
     <button class="ghost" id="exportar">Exportar backup (JSON)</button>
     <label for="arqJson">Restaurar backup (JSON)</label>
     <input id="arqJson" type="file" accept=".json,application/json">
@@ -716,7 +717,7 @@ async function xlsxPadraoParaCSV(buf){
   const nrp=v=>String(v==null?'':v).split('.')[0].replace(/\D/g,'');
   const cel=(L,i)=>(L&&L[i]!==undefined?L[i]:'');
   const colL=i=>{ let s='',n=i+1; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
-  const datasDe=(aba,r,c0,c1)=>{ const res=[]; for(let c=c0;c<c1;c++){ const v=cel(aba.linhas[r],c); if(ehD(v)) res.push(iso(v)); const n=aba.notas[colL(c)+(r+1)]; if(n) for(const m of n.matchAll(/(\d{2})\/(\d{2})\/(\d{4})/g)) res.push(m[3]+'-'+m[2]+'-'+m[1]); } return res; };
+  const datasDe=(aba,r,c0,c1)=>{ const res=[]; for(let c=c0;c<c1;c++){ const v=cel(aba.linhas[r],c); if(ehD(v)) res.push(iso(v)); else if(typeof v==='string') for(const m of v.matchAll(/(\d{2})\/(\d{2})\/(\d{4})/g)) res.push(m[3]+'-'+m[2]+'-'+m[1]); const n=aba.notas[colL(c)+(r+1)]; if(n) for(const m of n.matchAll(/(\d{2})\/(\d{2})\/(\d{4})/g)) res.push(m[3]+'-'+m[2]+'-'+m[1]); } return res; };
   const G=abas[nG]; let ANO=new Date().getFullYear();
   if(nM){ const t=String((abas[nM].linhas[0]||[])[1]||''); const m=t.match(/20\d\d/); if(m) ANO=+m[0]; }
   const saltos={};
@@ -774,7 +775,7 @@ function zipStore(arqs){
   const ef=new DataView(new ArrayBuffer(22)); ef.setUint32(0,0x06054b50,true); ef.setUint16(8,arqs.length,true); ef.setUint16(10,arqs.length,true); ef.setUint32(12,cs,true); ef.setUint32(16,off,true);
   return new Blob([...partes,...cen,new Uint8Array(ef.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
-function modeloXlsx(){
+function modeloXlsx(mil){
   const ano=new Date().getFullYear(), xe=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
   const cl=i=>{ let s='',n=i+1; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
   /* abas: {nome, larg:{col:largura}, cel:[[linha,coluna(0-based),texto,negrito]]} */
@@ -784,16 +785,40 @@ function modeloXlsx(){
   const lh5=[[7,'DIA (datas dos saltos)'],[13,'DIA (datas dos saltos)'],[18,'DIA (datas dos saltos)'],[23,'DIA (datas dos saltos)']];
   const eh=(tit,col)=>[[[0,1,tit],[0,6,'Qt de Folga atual']],[[3,1,'Situação atual do Militar (PRONTO / FORA)'],[3,2,'P/G'],[3,3,'Nr Pqdt'],[3,4,'Nome Completo'],[3,5,'Prioridade'],[3,6,'Folga']]];
   const abas=[
-    {n:'Controle de Saltos Gancho',w:{0:16,1:10,2:10,3:34,4:20,5:16,6:7,7:7,8:16,9:16,119:24},c:[[0,0,'MODELO PQ-4: preencha a partir da linha 6 (uma linha por militar) e importe no app. Situação: Pronto, MS, Cmt, Scmt, Adj Cmdo, Formação Básica, Curso Dompsa, Curso Prec, Curso Salto Livre, RTBS/RTMS ou Fora - Baixado.',0],...gh.map(([c,t])=>[3,c,t,1]),...gh5.map(([c,t])=>[4,c,t,1])]},
+    {n:'Controle de Saltos Gancho',w:{0:16,1:10,2:10,3:34,4:20,5:16,6:7,7:7,8:16,9:16,119:24},c:[[0,0,mil?'Exportado do app PQ-4 em '+new Date().toLocaleDateString('pt-BR')+'. Saltos do ano '+ano+'. Pode ser importado de volta no app.':'MODELO PQ-4: preencha a partir da linha 6 (uma linha por militar) e importe no app. Situação: Pronto, MS, Cmt, Scmt, Adj Cmdo, Formação Básica, Curso Dompsa, Curso Prec, Curso Salto Livre, RTBS/RTMS ou Fora - Baixado.',0],...gh.map(([c,t])=>[3,c,t,1]),...gh5.map(([c,t])=>[4,c,t,1])]},
     {n:'Controle de Salto Livre',w:{0:16,1:10,2:10,3:34,4:16,5:16},c:[[0,0,'Saltos livres: o militar é ligado ao Gancho pela Nr Pqd. Preencha a partir da linha 6.',0],...lh.map(([c,t])=>[3,c,t,1]),...lh5.map(([c,t])=>[4,c,t,1])]},
-    {n:'Escala MS',w:{1:34,2:8,3:10,4:34,5:20,6:12},c:[[0,1,'ESCALA DE MESTRE DE SALTO '+ano,1],[0,6,'Qt de Folga atual',1],[1,1,'Liste só os MS. Situação FORA tira o militar da escala. Preencha a partir da linha 5.',0],...[[1,'Situação atual do Militar (PRONTO / FORA)'],[2,'P/G'],[3,'Nr Pqdt'],[4,'Nome Completo'],[5,'Prioridade'],[6,'Folga']].map(([c,t])=>[3,c,t,1])]},
-    {n:'Escala Aux MS',w:{1:34,2:8,3:10,4:34,5:20,6:12},c:[[0,1,'ESCALA DE AUXILIAR DE MESTRE DE SALTO '+ano,1],[0,6,'Qt de Folga atual',1],[1,1,'Liste só os Auxiliares. Situação FORA tira o militar da escala. Preencha a partir da linha 5.',0],...[[1,'Situação atual do Militar (PRONTO / FORA)'],[2,'P/G'],[3,'Nr Pqdt'],[4,'Nome Completo'],[5,'Prioridade'],[6,'Folga']].map(([c,t])=>[3,c,t,1])]}
+    {n:'Escala MS',f:4,w:{1:34,2:8,3:10,4:34,5:20,6:12},c:[[0,1,'ESCALA DE MESTRE DE SALTO '+ano,1],[0,6,'Qt de Folga atual',1],[1,1,'Liste só os MS. Situação FORA tira o militar da escala. Preencha a partir da linha 5.',0],...[[1,'Situação atual do Militar (PRONTO / FORA)'],[2,'P/G'],[3,'Nr Pqdt'],[4,'Nome Completo'],[5,'Prioridade'],[6,'Folga']].map(([c,t])=>[3,c,t,1])]},
+    {n:'Escala Aux MS',f:4,w:{1:34,2:8,3:10,4:34,5:20,6:12},c:[[0,1,'ESCALA DE AUXILIAR DE MESTRE DE SALTO '+ano,1],[0,6,'Qt de Folga atual',1],[1,1,'Liste só os Auxiliares. Situação FORA tira o militar da escala. Preencha a partir da linha 5.',0],...[[1,'Situação atual do Militar (PRONTO / FORA)'],[2,'P/G'],[3,'Nr Pqdt'],[4,'Nome Completo'],[5,'Prioridade'],[6,'Folga']].map(([c,t])=>[3,c,t,1])]}
   ];
+  if(mil){
+    const serial=iso=>{ const [y,m,d]=iso.split('-').map(Number); return Date.UTC(y,m-1,d)/864e5+25569; };
+    const dt=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'');
+    const [G,Lv,M,A]=abas, hj=hojeISO();
+    G.c.push([3,59,'Uso do app: saltos/cotas por trimestre (não apagar)',1]);
+    const GB=[[10,17],[17,27],[27,37],[37,47]], LB=[[6,12],[12,17],[17,22],[22,27]];
+    const SNAPS=[[(ano-1)+'-4',94,95,96,null,null],[ano+'-1',61,62,64,65,66],[ano+'-2',74,75,77,78,79],[ano+'-3',87,88,90,91,92],[ano+'-4',108,109,111,112,113]];
+    const datas=(rl,r,bl,sal,tipo)=>{ for(let k=0;k<4;k++){ const ds=sal.filter(x=>x.tipo===tipo&&String(x.data).slice(0,4)==String(ano)&&(Number(x.tri)||1)===k+1).map(x=>x.data).sort(); const [a0,b0]=bl[k]; const cap=b0-a0-1; ds.forEach((d,i)=>{ if(i<cap-(ds.length>cap?1:0)) rl.push([r,a0+1+i,serial(d),2]); }); if(ds.length>cap){ const ex=ds.slice(cap-1).map(d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4)).join(' '); rl.push([r,a0+cap,ex,0]); } } };
+    const pt=n=>({1:'Carreira cota incompleta',2:'Temp cota incompleta',3:'NB cota incompleta',4:'Efetivo variável',5:'Cota completa'})[n]||'';
+    mil.forEach((m,i)=>{
+      const r=5+i, sal=m.saltos||[], pr=Number(m.prioridade)||5, nr=String(m.nrPqdt);
+      G.c.push([r,0,m.situacao||'Pronto',0],[r,1,m.posto||'',0],[r,2,nr,0],[r,3,m.nome||'',0],[r,4,pr+' ('+pt(pr)+')',0],[r,5,Number(m.total)||0,0],[r,6,Number(m.sa)||0,0],[r,7,Number(m.sl)||0,0],[r,8,Number(m.quotas)||0,0]);
+      if(dt(m.ultimo)) G.c.push([r,9,serial(m.ultimo),2]);
+      if(m.guerra) G.c.push([r,119,m.guerra,0]);
+      datas(G.c,r,GB,sal,'SA');
+      const sn=m.snap||{};
+      SNAPS.forEach(([key,ca,cl2,cc,cp,cd])=>{ const q=sn[key]; if(!q) return; G.c.push([r,ca,Number(q.sa)||0,0],[r,cl2,Number(q.sl)||0,0],[r,cc,Number(q.quotas)||0,0]); if(cp!==null){ G.c.push([r,cp,q.posto||'',0]); if(dt(q.ultimo)) G.c.push([r,cd,serial(q.ultimo),2]); } });
+      Lv.c.push([r,0,m.situacao||'Pronto',0],[r,1,m.posto||'',0],[r,2,nr,0],[r,3,m.nome||'',0],[r,4,Number(m.sl)||0,0]);
+      const ls=sal.filter(x=>x.tipo==='SL').map(x=>x.data).sort(); if(ls.length) Lv.c.push([r,5,serial(ls[ls.length-1]),2]);
+      datas(Lv.c,r,LB,sal,'SL');
+    });
+    const esc=(sh,pred,aux)=>{ let k=0; mil.filter(m=>(m.funcoes||[]).some(pred)).forEach(m=>{ const r=4+k++, pr=Number(m.prioridade)||5; sh.c.push([r,0,k,0],[r,1,'PRONTO',0],[r,2,m.posto||'',0],[r,3,String(m.nrPqdt),0],[r,4,m.nome||'',0],[r,5,pr+' ('+pt(pr)+')',0],[r,6,folgaAtual(m,hj,aux),0]); }); };
+    esc(M,f=>f==='MS AV'||f==='MS EQ',false); esc(A,f=>/^A[123]$/.test(f),true);
+  }
   const sheet=a=>{
     const por={}; a.c.forEach(([r,c,t,b])=>{ (por[r]=por[r]||[]).push([c,t,b]); });
     const cols=Object.keys(a.w).map(Number).sort((x,y)=>x-y).map(c=>`<col min="${c+1}" max="${c+1}" width="${a.w[c]}" customWidth="1"/>`).join('');
-    const rows=Object.keys(por).map(Number).sort((x,y)=>x-y).map(r=>`<row r="${r+1}">`+por[r].sort((x,y)=>x[0]-y[0]).map(([c,t,b])=>`<c r="${cl(c)}${r+1}" t="inlineStr" s="${b?1:0}"><is><t>${xe(t)}</t></is></c>`).join('')+'</row>').join('');
-    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="5" topLeftCell="A6" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${rows}</sheetData></worksheet>`;
+    const rows=Object.keys(por).map(Number).sort((x,y)=>x-y).map(r=>`<row r="${r+1}">`+por[r].sort((x,y)=>x[0]-y[0]).map(([c,t,b])=>(typeof t==='number'?`<c r="${cl(c)}${r+1}" s="${b||0}"><v>${t}</v></c>`:`<c r="${cl(c)}${r+1}" t="inlineStr" s="${b||0}"><is><t>${xe(t)}</t></is></c>`)).join('')+'</row>').join('');
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="${a.f||5}" topLeftCell="A${(a.f||5)+1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${rows}</sheetData></worksheet>`;
   };
   const H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
   const arqs=[
@@ -801,7 +826,7 @@ function modeloXlsx(){
     ['_rels/.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
     ['xl/workbook.xml',H+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+abas.map((a,i)=>`<sheet name="${xe(a.n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'],
     ['xl/_rels/workbook.xml.rels',H+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+abas.map((a,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+'<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-    ['xl/styles.xml',H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F5"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+    ['xl/styles.xml',H+'<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDCE6F5"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment wrapText="1" vertical="center"/></xf><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
     ...abas.map((a,i)=>[`xl/worksheets/sheet${i+1}.xml`,sheet(a)])
   ];
   return zipStore(arqs);
@@ -2110,6 +2135,7 @@ if(typeof document!=='undefined'){
       if(/\.xlsx$/i.test(f.name)) r.readAsArrayBuffer(f); else r.readAsText(f,'utf-8');
     };
     $('baixarModelo').onclick=()=>{ baixarArquivo(modeloXlsx(),'Controle_de_Salto_modelo.xlsx'); };
+    $('exportarXlsx').onclick=()=>{ if(!militares.length){ avisar('Não há militares para exportar.'); return; } const d=hojeISO(); baixarArquivo(modeloXlsx(militares),'Controle_de_Salto_atualizado_'+d+'.xlsx'); };
     $('exportar').onclick=()=>{
       const blob=new Blob([JSON.stringify(militares,null,2)],{type:'application/json'});
       baixarArquivo(blob,'pq4_backup.json');
