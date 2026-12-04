@@ -731,7 +731,7 @@ async function xlsxPadraoParaCSV(buf){
   const BL=[[108,109,110,111,112,113],[87,88,89,90,91,92],[74,75,76,77,78,79],[61,62,63,64,65,66]];
   const SB=[[(ANO-1)+'-4',94,95,null,96,null,null],[ANO+'-1',61,62,63,64,65,66],[ANO+'-2',74,75,76,77,78,79],[ANO+'-3',87,88,89,90,91,92],[ANO+'-4',108,109,110,111,112,113]];
   let cG=-1; for(let r=2;r<5&&cG<0;r++){ (G.linhas[r]||[]).forEach((v,i)=>{ if(cG<0&&/guerra/i.test(String(v))) cG=i; }); }
-  const cab='nome;posto;nrPqdt;prioridade;quotas;saltosTri;folga;funcao;om;guerra;total;sa;sl;ultimoPosto;ultimo;datas;situacao;snaps;folgaaux';
+  const cab='nome;posto;nrPqdt;prioridade;quotas;saltosTri;folga;funcao;om;guerra;total;sa;sl;ultimoPosto;ultimo;datas;situacao;snaps;folgaaux;tricota';
   const out=[cab]; const limpa=s=>String(s==null?'':s).replace(/[;\r\n|]+/g,' ').trim();
   for(let r=5;r<G.linhas.length;r++){
     const L=G.linhas[r]; if(!L) continue; const nr=nrp(cel(L,2)); if(!nr) continue;
@@ -751,9 +751,10 @@ async function xlsxPadraoParaCSV(buf){
     const fun=[]; let folga=0, folgaAux=0;
     if(MS[nr]&&!FORA.includes(MS[nr].st)&&MS[nr].f!=null){ fun.push('MS AV','MS EQ'); folga=MS[nr].f; }
     if(AX[nr]&&!FORA.includes(AX[nr].st)&&AX[nr].f!=null){ fun.push('A1','A2','A3'); folgaAux=AX[nr].f; } else folgaAux=folga;
+    const tc=[]; [[15,16],[25,26],[35,36],[45,46]].forEach(([cs,cq],k)=>{ if(String(cel(L,cs)).trim().toUpperCase()==='OK'||num(cel(L,cq))>0) tc.push(k+1); });
     const pri=parseInt(String(cel(L,4)),10); 
     const sit=SIT[String(cel(L,0)).trim().toLowerCase()]||'Pronto';
-    out.push([limpa(cel(L,3)),posto,nr,(pri>=1&&pri<=5)?pri:5,cot,0,folga,fun.join('|'),'',cG>=0?limpa(cel(L,cG)):'',tot,sa,sl,up,ult,ds.map(x=>x.join(':')).join('|'),sit,snaps.join('|'),folgaAux].join(';'));
+    out.push([limpa(cel(L,3)),posto,nr,(pri>=1&&pri<=5)?pri:5,cot,0,folga,fun.join('|'),'',cG>=0?limpa(cel(L,cG)):'',tot,sa,sl,up,ult,ds.map(x=>x.join(':')).join('|'),sit,snaps.join('|'),folgaAux,tc.join('|')].join(';'));
   }
   return out.join('\n');
 }
@@ -875,16 +876,18 @@ function parseCSV(texto){
       baseData:hojeISO(),
       folgaBaseAux:ix('folgaaux')>=0?(Number(v[ix('folgaaux')])||0):(Number(v[ix('folga')])||0),
       baseDataAux:hojeISO(),
-      funcoes:[...new Set(funcoes)]
+      funcoes:[...new Set(funcoes)],
+      _tc:ix('tricota')>=0?(v[ix('tricota')]||'').split('|').map(Number).filter(n=>n>=1&&n<=4):[]
     });
   }
   let tri=null;
   if(todasDatas.length){
     const maxData=todasDatas.map(d=>d.data).sort().pop();
     const ano=Number(maxData.slice(0,4));
-    tri={ano,n:Math.max(...todasDatas.map(d=>d.tri))};
-    rows.forEach(r=>{ r.saltos.forEach(d=>{ d.ano=ano; }); r.triCota={}; r.saltos.forEach(d=>{ r.triCota[ano+'-'+d.tri]=1; }); });
+    tri={ano,n:Math.max(...todasDatas.filter(d=>d.data.slice(0,4)==String(ano)).map(d=>d.tri))};
+    rows.forEach(r=>{ r.saltos.forEach(d=>{ d.ano=Number(d.data.slice(0,4)); }); r.triCota={}; r.saltos.forEach(d=>{ r.triCota[d.ano+'-'+d.tri]=1; }); });
   }
+  { const a0=tri?tri.ano:new Date().getFullYear(); rows.forEach(r=>{ if(r._tc&&r._tc.length){ r.triCota=r.triCota||{}; r._tc.forEach(n=>{ r.triCota[a0+'-'+n]=1; }); } delete r._tc; }); }
   return {rows,invalidas:[...new Set(invalidas)],tri};
 }
 
