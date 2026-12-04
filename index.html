@@ -182,6 +182,8 @@ main>section:not(.hide){flex:1}
 #tab-vagas .missao .row{margin-bottom:4px}
 #tab-vagas button.ghost,#tab-vagas .missao button{padding:9px 12px;font-size:15px;margin:4px 0}
 #tab-vagas button.primary{margin-top:12px;padding:15px;font-size:18px}
+#tab-pq2 .nsb{display:flex;align-items:center;gap:5px;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;font-size:14px;margin:0;cursor:pointer;flex:none}#tab-pq2 .nsb input{width:auto;height:auto;margin:0}#tab-pq2 .nsb.on{background:rgba(155,28,28,.1);border-color:rgba(155,28,28,.5);color:#9b1c1c}
+#pq2Arq .ait{padding:10px 4px;border-top:1px solid var(--line);font-size:15px;cursor:pointer}#pq2Arq .ait:first-child{border-top:0}#pq2Arq .aop{display:flex;gap:8px;padding:0 4px 10px}#pq2Arq .aop button{flex:1;margin:0;height:40px;padding:0 8px;font-size:14px}
 #tab-vagas .fopt{padding:6px 0;font-size:16px}
 .hLogo{height:48px;width:auto;margin:-6px 0;flex:0 0 auto}
 </style>
@@ -231,7 +233,7 @@ main>section:not(.hide){flex:1}
     <div class="small" style="margin-top:6px">Toque em + Adicionar para incluir mais alguém e escolha a função.</div>
     <div id="pq2Salt"></div>
     <div id="pq2Lista"></div>
-    <button type="button" class="chip" id="pq2AddLinha" style="margin-top:6px;padding:4px 10px;font-size:13px">+ Adicionar</button></details>
+    <button type="button" class="chip" id="pq2AddLinha" style="margin-top:6px;padding:4px 10px;font-size:13px">+ Adicionar</button><button type="button" class="chip danger" id="pq2Limpar" style="margin:6px 0 0 6px;padding:4px 10px;font-size:13px;color:#9b1c1c;border-color:rgba(155,28,28,.5)">Limpar lista</button></details>
   </div>
   </div>
   <div class="card">
@@ -239,6 +241,7 @@ main>section:not(.hide){flex:1}
     <div id="pq2Resumo"></div></details>
   </div>
   <div class="card" id="pq2Saiu"></div>
+  <div class="card" id="pq2Arq"></div>
   <button class="primary" id="pq2Pdf">Baixar PDF</button>
   <button class="ghost" id="pq2Doc">Baixar Word</button>
 </section>
@@ -2031,7 +2034,7 @@ if(typeof document!=='undefined'){
       if(t==='pq7'&&abrirPQ7) abrirPQ7();
       if(t==='pq8'&&abrirPQ8) abrirPQ8();
       if(t==='salto') svAbrir();
-      if(t==='pq2'){ if(!pq2.aer&&escalaAtual) puxarDaEscala(); else renderPQ2(); }
+      if(t==='pq2'){ if(!pq2.aer&&escalaAtual) puxarDaEscala(); else renderPQ2(); renderArqPQ2(); }
       window.scrollTo(0,0);
     }
     document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ir(b.dataset.go));
@@ -2178,7 +2181,7 @@ if(typeof document!=='undefined'){
       avisar('Trimestre finalizado. Aberto agora: '+prox.n+'º de '+prox.ano+'.');
     };
     $('expXls').onclick=exportarXls;
-    bindSalto(); bindPQ9(); bindSit(); bindFiltro(); bindCadastro(); bindBuscaMil(); abrirPQ7=montarPQ78('pq7'); abrirPQ8=montarPQ78('pq8');
+    bindArqPQ2(); bindSalto(); bindPQ9(); bindSit(); bindFiltro(); bindCadastro(); bindBuscaMil(); abrirPQ7=montarPQ78('pq7'); abrirPQ8=montarPQ78('pq8');
     $('apagar').onclick=async()=>{
       if(!(await perguntar('Apagar TODOS os dados deste aparelho? Exporte a planilha atualizada antes.'))) return;
       militares=[]; try{ localStorage.removeItem('pq4_imp'); }catch(x){} salvar(); renderLista(); ultimo=null; renderResultado(); renderImpStatus();
@@ -2223,16 +2226,19 @@ if(typeof document!=='undefined'){
     const zerar=(m,fun)=>{ if(fun&&!FUNCOES[fun].salta){ m.folgaBaseAux=0; m.baseDataAux=esc.data; } else { m.folgaBase=0; m.baseData=esc.data; } };
     const reg=(m,aer,fun)=>{ m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:o.salto,aer,fun,cod:pq2.codigo||''}); registrarSalto(m,o.salto,esc.data,triAtual); };
     const escalados=new Set();
-    esc.grupos.forEach(g=>{ if(!g.p) return; const m=alvo(g.p.nrPqdt); if(!m) return; escalados.add(m.nrPqdt);
+    const nsNr=new Set(Object.keys(pq2.ns||{}).filter(k=>/^\d+$/.test(k)));
+    const ehNS=m=>nsNr.has(String(m.nrPqdt||'').replace(/\D/g,''));
+    esc.grupos.forEach(g=>{ if(!g.p) return; const m=alvo(g.p.nrPqdt); if(!m) return; escalados.add(m.nrPqdt); if(ehNS(m)&&FUNCOES[g.fun].salta) return;
       if(tipo==='saiu'){ zerar(m,g.fun); if(FUNCOES[g.fun].salta) reg(m,g.aer,g.fun); }
       else if(o.briefing && !FUNCOES[g.fun].salta) zerar(m,g.fun);
     });
-    esc.normal.forEach(p=>{ if(!p) return; const m=alvo(p.nrPqdt); if(!m) return; escalados.add(m.nrPqdt);
+    esc.normal.forEach(p=>{ if(!p) return; const m=alvo(p.nrPqdt); if(!m) return; escalados.add(m.nrPqdt); if(ehNS(m)) return;
       if(tipo==='saiu') reg(m,(esc.missoes.find(x=>x.mi===p.mi)||{}).aer||'','SALTADOR');
     });
     if(tipo==='nao' && o.rodov) escalados.forEach(nr=>{ const m=alvo(nr); m.imped=m.imped||[]; m.imped.push({tipo:'Rodoviária',de:esc.data,ate:esc.data,obs:'Missão não saiu'}); });
     esc.resultado={tipo,salto:o.salto,briefing:!!o.briefing,rodov:!!o.rodov,em:hojeISO()};
     salvar(); salvarEsc(); renderLista(); saiuNao=false; renderSaiu(); if(ultimo) renderResultado();
+    try{ arquivarPQ2(); }catch(e){}
   }
   function desfazerResultado(){
     let u=null; try{u=JSON.parse(localStorage.getItem(KEY_UNDO)||'null');}catch(e){}
@@ -2282,6 +2288,9 @@ if(typeof document!=='undefined'){
   const TEM_SACAPINO=a=>a==='KC-390'||a==='C-105';
   const ehPrimeiroAv=()=>/^\s*0*1\s*$/.test(String(pq2.nrOrdem||''));
   const obsUp=r=>String(r.obs||'SALTADOR').toUpperCase();
+  const NS_FUNS=['SALTADOR','MS AV','MS EQ'];
+  const nsKey=r=>String(r.nr||'').replace(/\D/g,'')||('n:'+String(r.nome||'').toUpperCase());
+  const temNS=r=>!!(r&&NS_FUNS.includes(obsUp(r))&&pq2.ns&&pq2.ns[nsKey(r)]);
   const rankFun=r=>{ const v=obsUp(r); return v in RANK_FUN?RANK_FUN[v]:15; };
   function ordenarLista(l){ return l.map((r,i)=>[r,i]).sort((a,b)=>rankFun(a[0])-rankFun(b[0])||a[1]-b[1]).map(x=>x[0]); }
   function guardarEquipePrec(){
@@ -2449,13 +2458,15 @@ if(typeof document!=='undefined'){
   function renderListaPQ2(){
     pq2.lista.forEach(r=>{ if(r.obs==='CHEFE DA EQUIPE PREC') r.obs='CH EQ PREC'; });
     $('pq2Lista').innerHTML=pq2.lista.length?pq2.lista.map((r,i)=>`
-      <div class="lrow"><div class="row"><b style="flex:0 0 28px;align-self:center">${i+1}</b>
-        <select data-r="${i}" data-k="obs" style="height:40px;padding:4px 8px">${opcoesFuncao(r.obs)}</select>
-        <button class="mini" style="margin:0" data-rr="${i}">✕</button></div>
-        <div class="grid"><input type="text" data-r="${i}" data-k="om" placeholder="OM" value="${esc(r.om)}">
+      <div class="lrow"><div class="row" style="gap:6px;align-items:center"><b style="flex:0 0 22px">${i+1}</b>
+        <input type="text" data-r="${i}" data-k="om" placeholder="OM" value="${esc(r.om)}">
         <input type="text" data-r="${i}" data-k="posto" placeholder="Posto" value="${esc(r.posto)}">
         <input type="text" data-r="${i}" data-k="nr" placeholder="Nº Pqdt" value="${esc(r.nr)}"></div>
-        <input type="text" data-r="${i}" data-k="nome" placeholder="Nome completo" style="margin-top:6px" value="${esc(r.nome)}"></div>`).join('')
+        <input type="text" data-r="${i}" data-k="nome" placeholder="Nome completo" style="margin-top:6px" value="${esc(r.nome)}">
+        <div class="row" style="margin-top:6px;gap:6px;align-items:center">
+        <select data-r="${i}" data-k="obs" style="height:40px;padding:4px 8px;flex:1">${opcoesFuncao(r.obs)}</select>
+        ${NS_FUNS.includes(obsUp(r))?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}
+        <button class="mini" style="margin:0" data-rr="${i}">✕</button></div></div>`).join('')
       :'';
     $('pq2NLista').textContent=pq2.lista.length;
   }
@@ -2487,7 +2498,7 @@ if(typeof document!=='undefined'){
     const dados=[];
     for(let i=0;i<total;i++){
       const r=todos[i]||{};
-      dados.push(`<tr>${T(i<todos.length||i<17?i+1:'',1,1,'text-align:center')}${T(e(r.om||''),1,1)}${T(e(r.posto||''),1,1)}${T(e(r.nr||''),2,1)}${T(nomeComGuerra({nome:r.nome,guerra:r.guerra||guerraDeNr(r.nr)},esc),5,1,'text-align:left')}${T(e(r.obs==='SALTADOR'?'':(r.obs||'')),1,1)}${T('',1,1)}${T('',1,1)}</tr>`);
+      dados.push(`<tr>${T(i<todos.length||i<17?i+1:'',1,1,'text-align:center')}${T(e(r.om||''),1,1)}${T(e(r.posto||''),1,1)}${T(e(r.nr||''),2,1)}${T(nomeComGuerra({nome:r.nome,guerra:r.guerra||guerraDeNr(r.nr)},esc),5,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
     }
     const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center')}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
     const ctr='text-align:center';
@@ -2515,6 +2526,42 @@ if(typeof document!=='undefined'){
   function pq2Dados(){ pq2.dataFmt=fmtDoc(pq2.data); return pq2HTML(); }
   function nomeArquivo(ext){
     return 'PQ-2_'+(pq2.data||hojeISO())+'_'+(pq2.codigo||'').replace(/[^A-Za-z0-9-]/g,'')+'.'+ext;
+  }
+  const KEY_ARQ='pq4_pq2arq';
+  let pq2Arq=[]; try{ pq2Arq=JSON.parse(localStorage.getItem(KEY_ARQ)||'[]'); }catch(e){}
+  const salvarArq=()=>{ try{localStorage.setItem(KEY_ARQ,JSON.stringify(pq2Arq));}catch(e){} };
+  let arqAberta=null;
+  function arquivarPQ2(){
+    if(!pq2||!pq2.aer) return;
+    const dt=pq2.data||hojeISO(), num=String(pq2.nrMissao||'').trim(), ord=parseInt(String(pq2.nrOrdem||'').replace(/\D/g,''),10)||0;
+    const reg={id:dt+'|'+num+'|'+ord+'|'+pq2.aer,dt,num,ord,aer:pq2.aer,html:pq2Dados()};
+    pq2Arq=pq2Arq.filter(x=>x.id!==reg.id); pq2Arq.push(reg); salvarArq(); renderArqPQ2();
+    avisar('Missão registrada. PQ-2 arquivada.');
+  }
+  function renderArqPQ2(){
+    const d=$('pq2Arq'); if(!d) return;
+    const l=pq2Arq.slice().sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:(a.ord-b.ord));
+    const nome=x=>fmtCurto(x.dt)+' - Missão '+(x.num||'—')+' - '+(x.ord?x.ord+'º Avião':'Avião')+' - '+x.aer;
+    d.innerHTML=`<details class="res"><summary>PQ-2 arquivada · ${l.length}</summary>`+(l.length?l.map((x,i)=>`<div class="ait" data-ai="${esc(x.id)}">${i+1}. ${esc(nome(x))}</div>`+(arqAberta===x.id?`<div class="aop"><button class="ghost" data-aa="pdf" data-id="${esc(x.id)}">PDF</button><button class="ghost" data-aa="doc" data-id="${esc(x.id)}">Word</button><button class="ghost danger" data-aa="del" data-id="${esc(x.id)}">Excluir</button></div>`:'')).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 arquivada ainda. Ela entra aqui quando você registra o resultado da missão.</div>')+'</details>';
+    const dt=d.querySelector('details'); if(dt&&arqAberta) dt.open=true;
+  }
+  function bindArqPQ2(){
+    $('pq2Arq').addEventListener('click',async ev=>{
+      const it=ev.target.closest('[data-ai]'); if(it){ arqAberta=arqAberta===it.dataset.ai?null:it.dataset.ai; renderArqPQ2(); return; }
+      const b=ev.target.closest('[data-aa]'); if(!b) return;
+      const x=pq2Arq.find(y=>y.id===b.dataset.id); if(!x) return;
+      const base='PQ-2 '+x.dt+' Missao '+String(x.num||'').replace(/[^A-Za-z0-9-]/g,'')+' Aviao '+(x.ord||'');
+      if(b.dataset.aa==='pdf'){
+        if(await dlClaude()){ entregarPDF(x.html,base,false); return; }
+        $('printArea').innerHTML=x.html; const t=document.title; document.title=base; window.print(); document.title=t;
+      } else if(b.dataset.aa==='doc'){
+        const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>PQ-2</title></head><body>'+x.html+'</body></html>';
+        baixarArquivo(docxBlob(html,false),base+'.docx');
+      } else if(b.dataset.aa==='del'){
+        if(!(await perguntar('Excluir esta PQ-2 do arquivo?'))) return;
+        pq2Arq=pq2Arq.filter(y=>y.id!==x.id); arqAberta=null; salvarArq(); renderArqPQ2();
+      }
+    });
   }
   function bindPQ2(){
     $('pq2Saiu').addEventListener('click',ev=>{
@@ -2591,17 +2638,24 @@ if(typeof document!=='undefined'){
       pq2.lista=construirLista(); salvarPQ2(); renderListaPQ2();
     });
     $('pq2Lista').addEventListener('input',ev=>{
-      const t=ev.target; if(t.dataset.r===undefined) return;
+      const t=ev.target; if(t.dataset.r===undefined||t.type==='checkbox') return;
       pq2.lista[+t.dataset.r][t.dataset.k]=t.value; guardarEquipePrec(); salvarPQ2();
     });
     $('pq2Lista').addEventListener('change',ev=>{
-      const t=ev.target; if(t.dataset.r===undefined||t.dataset.k!=='obs') return;
+      const t=ev.target; if(t.dataset.r===undefined) return;
+      if(t.dataset.k==='ns'){ const r=pq2.lista[+t.dataset.r]; pq2.ns=pq2.ns||{}; if(t.checked) pq2.ns[nsKey(r)]=true; else delete pq2.ns[nsKey(r)]; salvarPQ2(); renderListaPQ2(); return; }
+      if(t.dataset.k!=='obs') return;
       pq2.lista=ordenarLista(pq2.lista); salvarPQ2(); renderListaPQ2();
     });
     $('pq2Lista').addEventListener('click',ev=>{
       const r=ev.target.dataset.rr; if(r===undefined) return;
       pq2.lista.splice(+r,1); salvarPQ2(); renderListaPQ2();
     });
+    $('pq2Limpar').onclick=async()=>{
+      if(!pq2.lista||!pq2.lista.length){ avisar('A lista já está vazia.'); return; }
+      if(!(await perguntar('Limpar todos os militares desta PQ-2?'))) return;
+      pq2.lista=[]; pq2.ns={}; salvarPQ2(); renderListaPQ2();
+    };
     $('pq2AddLinha').onclick=()=>{ pq2.lista.push({om:'',posto:'',nr:'',nome:'',obs:'SALTADOR'}); salvarPQ2(); renderListaPQ2(); };
     $('pq2Resumo').addEventListener('input',ev=>{
       const i=ev.target.dataset.ab; if(i===undefined) return;
