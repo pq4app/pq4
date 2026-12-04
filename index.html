@@ -861,19 +861,31 @@ function htmlParaDocx(html,paisagem){
     const ncol=Math.max(1,...lin.map(r=>[...r.cells].reduce((s,c)=>s+(c.colSpan||1),0)));
     const mx=Array(ncol).fill(2);
     lin.forEach(r=>{ let k=0; [...r.cells].forEach(c=>{ const cs=c.colSpan||1; if(cs===1&&k<ncol){ const L=Math.max(...String(c.textContent).split(/\s+/).map(x=>x.length),0), T=String(c.textContent).trim().length; mx[k]=Math.max(mx[k],Math.min(T,34),L); } k+=cs; }); });
-    const TOT=paisagem?15900:10200, soma=mx.reduce((a,b)=>a+b,0), larg=mx.map(v=>Math.max(300,Math.floor(TOT*v/soma)));
+    const TOT=paisagem?15900:10200, soma=mx.reduce((a,b)=>a+b,0);
+    const grade=(t.dataset.grid||'').split(',').map(Number).filter(Boolean);
+    const gm=grade.length===ncol, gsum=grade.reduce((a,b)=>a+b,0);
+    const larg=gm?grade.map(v=>Math.max(60,Math.floor(TOT*v/gsum))):mx.map(v=>Math.max(300,Math.floor(TOT*v/soma)));
     o+='<w:tblGrid>'+larg.map(w=>'<w:gridCol w:w="'+w+'"/>').join('')+'</w:tblGrid>';
+    const BD='<w:tcBorders><w:top w:val="single" w:sz="4" w:color="000000"/><w:left w:val="single" w:sz="4" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:color="000000"/><w:right w:val="single" w:sz="4" w:color="000000"/></w:tcBorders>';
+    const pend=Array(ncol).fill(0), spn=Array(ncol).fill(1);
     lin.forEach(r=>{
-      o+='<w:tr>'; let kc=0;
+      const hh=gm?parseInt(r.dataset.h,10):0;
+      o+='<w:tr>'+(hh?`<w:trPr><w:trHeight w:val="${hh}" w:hRule="atLeast"/></w:trPr>`:''); let kc=0;
+      const cont=()=>{ while(gm&&kc<ncol&&pend[kc]>0){ const sp=spn[kc], wc=larg.slice(kc,kc+sp).reduce((a,b)=>a+b,0); o+=`<w:tc><w:tcPr><w:tcW w:w="${wc}" w:type="dxa"/>${sp>1?`<w:gridSpan w:val="${sp}"/>`:''}<w:vMerge/>${BD}</w:tcPr><w:p/></w:tc>`; pend[kc]--; kc+=sp; } };
       [...r.cells].forEach(c=>{
-        const csp=c.colSpan||1, wc=larg.slice(kc,kc+csp).reduce((a,b)=>a+b,0); kc+=csp;
+        cont();
+        const csp=c.colSpan||1, wc=larg.slice(kc,kc+csp).reduce((a,b)=>a+b,0), rs=gm?(c.rowSpan||1):1;
+        if(rs>1){ pend[kc]=rs-1; spn[kc]=csp; }
+        kc+=csp;
         const sty=c.getAttribute('style')||'', bd=/border/.test(sty)&&!/border\s*:\s*(0|none)/.test(sty);
         const st=c.style||{}, jc={center:'center',right:'right'}[st.textAlign]||'left';
+        const va=gm&&st.verticalAlign==='top'?'top':'center';
         const temBloco=[...c.children].some(x=>BLOCOS.test(x.tagName));
         let conteudo=temBloco?blocos(c):`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="${jc}"/></w:pPr>${runs(c,tam(c),neg(c))}</w:p>`;
         if(!conteudo) conteudo='<w:p/>';
-        o+=`<w:tc><w:tcPr><w:tcW w:w="${wc}" w:type="dxa"/>${(c.colSpan||1)>1?`<w:gridSpan w:val="${c.colSpan}"/>`:''}${bd?'<w:tcBorders><w:top w:val="single" w:sz="4" w:color="000000"/><w:left w:val="single" w:sz="4" w:color="000000"/><w:bottom w:val="single" w:sz="4" w:color="000000"/><w:right w:val="single" w:sz="4" w:color="000000"/></w:tcBorders>':''}<w:vAlign w:val="center"/></w:tcPr>${conteudo}</w:tc>`;
+        o+=`<w:tc><w:tcPr><w:tcW w:w="${wc}" w:type="dxa"/>${csp>1?`<w:gridSpan w:val="${csp}"/>`:''}${rs>1?'<w:vMerge w:val="restart"/>':''}${bd?BD:''}<w:vAlign w:val="${va}"/></w:tcPr>${conteudo}</w:tc>`;
       });
+      cont();
       o+='</w:tr>';
     });
     return o+'</w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>';
@@ -2149,21 +2161,35 @@ if(typeof document!=='undefined'){
     const e=v=>esc(String(v==null?'':v).toUpperCase()), c=(t,st)=>`<td style="border:1px solid #000;padding:2px 4px;${st||''}">${t===''?'&nbsp;':t}</td>`;
     const lbl=(n,k)=>`<b>${n}</b> ${k==='altu'?esc(pq2[k]||''):k==='msAv'?msAvHTML():e(pq2[k]||'')}`;
     const todos=pq2.lista;
-    const linhas=[]; const total=Math.max(23,todos.length);
+    const total=Math.max(23,todos.length);
+    const G=[497,1196,783,702,152,557,709,708,1195,1650,1279,709,699], GT=G.reduce((x,y)=>x+y,0);
+    const cols='<colgroup>'+G.map(w=>`<col style="width:${(w*100/GT).toFixed(2)}%">`).join('')+'</colgroup>';
+    const T=(t,span,rs,st)=>`<td${span>1?` colspan="${span}"`:''}${rs>1?` rowspan="${rs}"`:''} style="border:1px solid #000;padding:2px 4px;${st||''}">${t===''?'&nbsp;':t}</td>`;
+    const H=t=>T('<b>'+t+'</b>',1,2,'text-align:center');
+    const dados=[];
     for(let i=0;i<total;i++){
       const r=todos[i]||{};
-      linhas.push(`<tr>${c(i<todos.length||i<17?i+1:'','text-align:center')}${c(e(r.om||''))}${c(e(r.posto||''))}${c(e(r.nr||''))}${c(nomeComGuerra({nome:r.nome,guerra:r.guerra||guerraDeNr(r.nr)},esc),'text-align:left')}${c(e(r.obs==='SALTADOR'?'':(r.obs||'')))}${c('')}${c('')}</tr>`);
+      dados.push(`<tr>${T(i<todos.length||i<17?i+1:'',1,1,'text-align:center')}${T(e(r.om||''),1,1)}${T(e(r.posto||''),1,1)}${T(e(r.nr||''),2,1)}${T(nomeComGuerra({nome:r.nome,guerra:r.guerra||guerraDeNr(r.nr)},esc),5,1,'text-align:left')}${T(e(r.obs==='SALTADOR'?'':(r.obs||'')),1,1)}${T('',1,1)}${T('',1,1)}</tr>`);
     }
     const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center')}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
+    const ctr='text-align:center';
     return `<div style="font-family:'Times New Roman',serif;font-size:11px;color:#000">
-    <table style="width:100%;border-collapse:collapse"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:3px"><div>MINISTÉRIO DA DEFESA</div><div>EXÉRCITO BRASILEIRO</div><div>BRIGADA DE INFANTARIA PÁRA-QUEDISTA</div><div style="font-size:17px;font-weight:bold;text-decoration:underline">MANIFESTO DE VOO E LANÇAMENTO (PQ-2)</div></td></tr>
-    <tr>${c(lbl('1 - DATA:','dataFmt'))}${c(lbl('2 - NR MISSÃO:','nrMissao'))}${c(lbl('3 - TIPO/NR AV:','tipoAv'))}${c('')}</tr>
-    <tr>${c(lbl('4 - NR ORDEM:','nrOrdem'))}${c(lbl('5 - COD MIS:','codigo'))}${c(lbl('6 - ZL:','zl'))}${c('')}</tr>
-    <tr>${c(lbl('7 - ALTU LÇMT:','altu'))}${c(lbl('8 - TIPO LÇMT:','tipoLcmt'))}${c(lbl('9 - NR PSG:','nrPsg'))}${c('')}</tr>
-    <tr>${c(lbl('10 - MS AV:','msAv'))}${c('<b>HORA</b><br>'+lbl('11 - POUSO:','hPouso')+'<br>'+lbl('12 - DECOLAGEM:','hDecol'))}${c(lbl('13 - TEMPO VÔO:','tempoVoo'),'')}${c('')}</tr>
-    <tr>${c('<b>14 - TRIPULAÇÃO:</b><br>1P- '+e(pq2.p1||'')+'<br>2P- '+e(pq2.p2||'')+'<br>MEC - '+e(pq2.mec||'')+'<br>LM - '+e(pq2.lm||''))}${c(lbl('15- UAE:','uae'))}${c(lbl('16- ADRM PART:','adrmPart'))}${c(lbl('17- ADRM CHEG:','adrmCheg'))}</tr></table>
-    <table style="width:100%;border-collapse:collapse;margin-top:-1px"><tr>${['18 ORD','19 OM','20 POSTO GRAD','21 Nº PQDT','22 NOME','23 OBS','24','25'].map(t=>c('<b>'+t+'</b>','text-align:center')).join('')}</tr>${linhas.join('')}
-    <tr>${c('<b>26 - REC PQD</b><br>'+e(pq2.recPqd||''),'height:28px')}<td colspan="5" style="border:1px solid #000"></td>${c('<b>27 - MS AV</b><br>'+msAvHTML(),'')}<td style="border:1px solid #000"></td></tr></table>
+    <table data-grid="${G.join(',')}" style="width:100%;border-collapse:collapse;table-layout:fixed">${cols}
+    <tr><td colspan="13" style="border:1px solid #000;text-align:center;padding:3px"><div style="text-align:center">MINISTÉRIO DA DEFESA</div><div style="text-align:center">EXÉRCITO BRASILEIRO</div><div style="text-align:center">BRIGADA DE INFANTARIA PÁRA-QUEDISTA</div><div style="text-align:center;font-size:17px;font-weight:bold;text-decoration:underline">MANIFESTO DE VOO E LANÇAMENTO (PQ-2)</div></td></tr>
+    <tr>${T(lbl('1 - DATA:','dataFmt'),4,1)}${T(lbl('2 - NR MISSÃO:','nrMissao'),5,1)}${T(lbl('3 - TIPO/NR AV:','tipoAv'),4,1)}</tr>
+    <tr>${T(lbl('4 - NR ORDEM:','nrOrdem'),4,1)}${T(lbl('5 - COD MIS:','codigo'),5,1)}${T(lbl('6 - ZL:','zl'),4,1)}</tr>
+    <tr>${T(lbl('7 - ALTU LÇMT:','altu'),4,1)}${T(lbl('8 - TIPO LÇMT:','tipoLcmt'),5,1)}${T(lbl('9 - NR PSG:','nrPsg'),4,1)}</tr>
+    <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),6,2,'vertical-align:top')}${T('<b>HORA</b>',1,2,ctr)}${T(lbl('11 - POUSO:','hPouso'),3,1)}${T(lbl('13 - TEMPO VÔO:','tempoVoo'),3,2,'vertical-align:top')}</tr>
+    <tr data-h="300">${T(lbl('12 - DECOLAGEM:','hDecol'),3,1)}</tr>
+    <tr>${T('<b>14 -TRIPULAÇÃO:</b>',2,4)}${T('1P- '+e(pq2.p1||''),6,1)}${T(lbl('15- UAE:','uae'),2,4,'vertical-align:top')}${T('<b>16- ADRM PART:</b><br>'+e(pq2.adrmPart||''),1,4,ctr)}${T('<b>17- ADRM CHEG:</b><br>'+e(pq2.adrmCheg||''),2,4,ctr)}</tr>
+    <tr>${T('2P- '+e(pq2.p2||''),6,1)}</tr>
+    <tr>${T('MEC – '+e(pq2.mec||''),6,1)}</tr>
+    <tr>${T('LM – '+e(pq2.lm||''),6,1)}</tr>
+    <tr>${H('18<br>ORD')}${H('19<br>OM')}${H('20<br>POSTO<br>GRAD')}${T('<b>21<br>Nº PQDT</b>',2,2,ctr)}${T('<b>22<br>NOME</b>',5,2,ctr)}${H('23<br>OBS')}${T('<b>PQD</b>',2,1,ctr)}</tr>
+    <tr>${T('<b>24</b>',1,1,ctr)}${T('<b>25</b>',1,1,ctr)}</tr>
+    ${dados.join('')}
+    <tr data-h="437">${T(e(pq2.recPqd||''),5,1,ctr)}${T('',5,1)}${T(msAvHTML(),3,1,ctr)}</tr>
+    <tr>${T('<b>26 - REC PQD</b>',5,1,ctr)}${T('',5,1)}${T('<b>27- MS AV</b>',3,1,ctr)}</tr></table>
     <table style="width:80%;border-collapse:collapse;margin:14px auto 0"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:4px;font-weight:bold">RESUMO DE DISTRIBUIÇÃO DE PARAQUEDAS</td></tr>
     <tr>${['PARAQUEDAS','ABERTURAS','PARAQUEDAS','ABERTURAS'].map(t=>c('<b>'+t+'</b>','text-align:center')).join('')}</tr>${par}
     <tr><td colspan="3" style="border:1px solid #000;text-align:center;padding:3px"><b>TOTAL DE ABERTURAS DA MISSÃO</b></td>${c('<b>'+somaAb()+'</b>','text-align:center')}</tr></table></div>`;
