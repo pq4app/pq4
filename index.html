@@ -1002,6 +1002,12 @@ async function entregarPDF(frag,nome,paisagem,mg){
   try{ return await baixarArquivo(await pdfBlob(frag,paisagem,mg),nome+'.pdf'); }
   catch(e){ const x=document.getElementById('svMsg'); return false; }
 }
+async function pdfOuImprimir(frag,nome,paisagem,mg,imprimir){
+  let blob=null;
+  try{ blob=await pdfBlob(frag,paisagem,mg); }catch(e){ blob=null; }
+  if(blob){ await baixarArquivo(blob,nome+'.pdf'); return; }
+  imprimir();
+}
 /* --- ZIP (sem compressão) e DOCX --- */
 const _crcT=(()=>{ const t=[]; for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
 function crc32(u){ let c=0xFFFFFFFF; for(let i=0;i<u.length;i++) c=_crcT[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
@@ -1346,6 +1352,8 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
     } else x=x.slice(0,m.index)+'<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>'+x.slice(m.index);
   });
   doc[1]=x;
+  // campos variáveis do modelo vêm marcados em vermelho: no documento final tudo é preto
+  arqs.forEach(a=>{ if(typeof a[1]==='string') a[1]=a[1].replace(/FF0000/gi,'000000'); });
   const saida=arqs.map(([nome,d])=>[nome,d]);
   return new Blob([zipStore(saida)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
@@ -1842,9 +1850,8 @@ if(typeof document!=='undefined'){
     $(t+'ObsLista').addEventListener('click',e=>{ const b=e.target.closest('[data-ro]'); if(!b) return; const m=militares[+b.dataset.ro]; delete m.obsPQ[chave()]; salvar(); resumo(); });
     $(t+'Pdf').onclick=async()=>{
       if(!militares.length){ avisar('Nenhum militar cadastrado.'); return; }
-      if(await dlClaude()){ entregarPDF(gerarHTML(),t.toUpperCase().replace('PQ','PQ-')+'_'+val('Ano')+(ehTri?'_T'+val('Tri'):''),true); return; }
-      const tt=document.title; document.title=t.toUpperCase().replace('PQ','PQ-')+'_'+val('Ano')+(ehTri?'_T'+val('Tri'):'');
-      impLandscape(gerarHTML()); document.title=tt;
+      const nmP=t.toUpperCase().replace('PQ','PQ-')+'_'+val('Ano')+(ehTri?'_T'+val('Tri'):'');
+      await pdfOuImprimir(gerarHTML(),nmP,true,null,()=>{ const tt=document.title; document.title=nmP; impLandscape(gerarHTML()); document.title=tt; });
     };
     $(t+'Doc').onclick=async()=>{
       if(!militares.length){ avisar('Nenhum militar cadastrado.'); return; }
@@ -1994,10 +2001,8 @@ if(typeof document!=='undefined'){
     $('pq9Arma').oninput=()=>{ militares[p9Idx].arma=$('pq9Arma').value.trim(); salvar(); pq9Render2(); };
     $('pq9Cmt').oninput=()=>{ try{ localStorage.setItem(KEY_CMT,$('pq9Cmt').value.toUpperCase()); }catch(e){} pq9Render2(); };
     $('pq9Pdf').onclick=async()=>{
-      if(await dlClaude()){ entregarPDF(pq9DocHTML(),'PQ-9_'+(militares[p9Idx].guerra||militares[p9Idx].nome).replace(/[^A-Za-z0-9]/g,''),false,{l:94,r:57,t:51,b:51,uma:true}); return; }
-      $('printArea').innerHTML=pq9DocHTML();
-      const t=document.title; document.title='PQ-9_'+(militares[p9Idx].guerra||militares[p9Idx].nome).replace(/[^A-Za-z0-9]/g,'');
-      window.print(); document.title=t;
+      const nm9p='PQ-9_'+(militares[p9Idx].guerra||militares[p9Idx].nome).replace(/[^A-Za-z0-9]/g,'');
+      await pdfOuImprimir(pq9DocHTML(),nm9p,false,{l:94,r:57,t:51,b:51,uma:true},()=>{ $('printArea').innerHTML=pq9DocHTML(); const t=document.title; document.title=nm9p; window.print(); document.title=t; });
     };
     $('pq9Doc').onclick=async()=>{
       const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>PQ-9</title></head><body>'+pq9DocHTML()+'</body></html>';
@@ -2552,8 +2557,7 @@ if(typeof document!=='undefined'){
       const x=pq2Arq.find(y=>y.id===b.dataset.id); if(!x) return;
       const base='PQ-2 '+x.dt+' Missao '+String(x.num||'').replace(/[^A-Za-z0-9-]/g,'')+' Aviao '+(x.ord||'');
       if(b.dataset.aa==='pdf'){
-        if(await dlClaude()){ entregarPDF(x.html,base,false); return; }
-        $('printArea').innerHTML=x.html; const t=document.title; document.title=base; window.print(); document.title=t;
+        await pdfOuImprimir(x.html,base,false,null,()=>{ $('printArea').innerHTML=x.html; const t=document.title; document.title=base; window.print(); document.title=t; });
       } else if(b.dataset.aa==='doc'){
         const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>PQ-2</title></head><body>'+x.html+'</body></html>';
         baixarArquivo(docxBlob(html,false),base+'.docx');
@@ -2662,10 +2666,8 @@ if(typeof document!=='undefined'){
       pq2.ab[+i]=ev.target.value; $('pq2Total').textContent=$('pq2TotalS').textContent=somaAb(); salvarPQ2();
     });
     $('pq2Pdf').onclick=async()=>{
-      if(await dlClaude()){ entregarPDF(pq2Dados(),nomeArquivo('pdf').replace('.pdf',''),false); return; }
-      $('printArea').innerHTML=pq2Dados();
-      const t=document.title; document.title=nomeArquivo('pdf').replace('.pdf','');
-      window.print(); document.title=t;
+      const nm2=nomeArquivo('pdf').replace('.pdf','');
+      await pdfOuImprimir(pq2Dados(),nm2,false,null,()=>{ $('printArea').innerHTML=pq2Dados(); const t=document.title; document.title=nm2; window.print(); document.title=t; });
     };
     $('pq2Doc').onclick=async()=>{
       const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>PQ-2</title></head><body>'+pq2Dados()+'</body></html>';
