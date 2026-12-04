@@ -423,10 +423,7 @@ main>section:not(.hide){flex:1}
     <button class="ghost pill" id="baixarModelo">Baixar planilha modelo (Excel)</button>
     <div>
     <button class="ghost pill" id="exportarXlsx">Exportar planilha atualizada (Excel)</button>
-    <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="expXls">Saltos (Excel)</button><button class="ghost pill" id="exportar">Backup (JSON)</button></div>
-    <label style="margin-top:12px">Restaurar backup (JSON)</label>
-    <div class="fileRow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;color:var(--muted)"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><div class="fnome"><b id="jsonNome">Nenhum arquivo</b><span>.json</span></div><label for="arqJson" class="fbtn">Escolher</label></div>
-    <input id="arqJson" type="file" accept=".json,application/json" class="fileHide">
+    <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="expXls">Saltos (Excel)</button></div>
     </div>
     </div>
     </details>
@@ -2174,26 +2171,7 @@ if(typeof document!=='undefined'){
     };
     $('baixarModelo').onclick=()=>{ baixarArquivo(modeloXlsx(),'Controle_de_Salto_modelo.xlsx'); };
     $('exportarXlsx').onclick=()=>{ if(!militares.length){ avisar('Não há militares para exportar.'); return; } const d=hojeISO(); baixarArquivo(modeloXlsx(militares,triAtual.ano),'Controle_de_Salto_atualizado_'+d+'.xlsx'); };
-    $('exportar').onclick=()=>{
-      const blob=new Blob([JSON.stringify(militares,null,2)],{type:'application/json'});
-      baixarArquivo(blob,'pq4_backup.json');
-    };
     $('arqCsv').addEventListener('change',e=>{ const f=e.target.files[0]; $('csvNome').textContent=f?f.name:'Nenhum arquivo'; });
-    $('arqJson').addEventListener('change',e=>{ const f=e.target.files[0]; $('jsonNome').textContent=f?f.name:'Nenhum arquivo'; });
-    $('arqJson').onchange=e=>{
-      const f=e.target.files[0]; if(!f) return;
-      const r=new FileReader();
-      r.onload=async()=>{
-        try{
-          const d=JSON.parse(String(r.result));
-          if(!Array.isArray(d)) throw new Error();
-          if(!(await perguntar('Restaurar backup com '+d.length+' militares?'))) return;
-          militares=d.map(migrar);
-          salvar(); renderLista(); renderImpStatus(); avisar('Backup restaurado.');
-        }catch(err){avisar('Arquivo de backup inválido.');}
-      };
-      r.readAsText(f,'utf-8');
-    };
     $('novoTri').onclick=async()=>{
       const prox=proxTri(triAtual);
       if(!(await perguntar('Finalizar o '+triAtual.n+'º trimestre de '+triAtual.ano+'? Os saltos passam a contar para o '+prox.n+'º trimestre de '+prox.ano+'.'))) return;
@@ -2203,7 +2181,7 @@ if(typeof document!=='undefined'){
     $('expXls').onclick=exportarXls;
     bindSalto(); bindPQ9(); bindSit(); bindFiltro(); bindCadastro(); bindBuscaMil(); abrirPQ7=montarPQ78('pq7'); abrirPQ8=montarPQ78('pq8');
     $('apagar').onclick=async()=>{
-      if(!(await perguntar('Apagar TODOS os dados deste aparelho? Faça backup antes.'))) return;
+      if(!(await perguntar('Apagar TODOS os dados deste aparelho? Exporte a planilha atualizada antes.'))) return;
       militares=[]; try{ localStorage.removeItem('pq4_imp'); }catch(x){} salvar(); renderLista(); ultimo=null; renderResultado(); renderImpStatus();
     };
   }
