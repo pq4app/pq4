@@ -2234,14 +2234,16 @@ if(typeof document!=='undefined'){
     const reg=(m,aer,fun)=>{ m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:o.salto,aer,fun,cod:pq2.codigo||''}); registrarSalto(m,o.salto,esc.data,triAtual); };
     const escalados=new Set();
     const nsNr=new Set(Object.keys(pq2.ns||{}).filter(k=>/^\d+$/.test(k)));
+    const nsHit=new Set();
     const ehNS=m=>nsNr.has(String(m.nrPqdt||'').replace(/\D/g,''));
-    esc.grupos.forEach(g=>{ if(!g.p) return; const m=alvo(g.p.nrPqdt); if(!m) return; escalados.add(m.nrPqdt); if(ehNS(m)&&FUNCOES[g.fun].salta) return;
+    esc.grupos.forEach(g=>{ if(!g.p) return; const m=alvo(g.p.nrPqdt); if(!m) return; escalados.add(m.nrPqdt); if(ehNS(m)&&FUNCOES[g.fun].salta){ nsHit.add(m.nrPqdt); return; }
       if(tipo==='saiu'){ zerar(m,g.fun); if(FUNCOES[g.fun].salta) reg(m,g.aer,g.fun); }
       else if(o.briefing && !FUNCOES[g.fun].salta) zerar(m,g.fun);
     });
-    esc.normal.forEach(p=>{ if(!p) return; const m=alvo(p.nrPqdt); if(!m) return; escalados.add(m.nrPqdt); if(ehNS(m)) return;
+    esc.normal.forEach(p=>{ if(!p) return; const m=alvo(p.nrPqdt); if(!m) return; escalados.add(m.nrPqdt); if(ehNS(m)){ nsHit.add(m.nrPqdt); return; }
       if(tipo==='saiu') reg(m,(esc.missoes.find(x=>x.mi===p.mi)||{}).aer||'','SALTADOR');
     });
+    if(tipo==='saiu') nsHit.forEach(nr=>{ const m=alvo(nr); if(!m) return; m.imped=m.imped||[]; m.imped.push({tipo:'Rodoviária',de:esc.data,ate:esc.data,obs:'N/S'}); });
     if(tipo==='nao' && o.rodov) escalados.forEach(nr=>{ const m=alvo(nr); m.imped=m.imped||[]; m.imped.push({tipo:'Rodoviária',de:esc.data,ate:esc.data,obs:'Missão não saiu'}); });
     esc.resultado={tipo,salto:o.salto,briefing:!!o.briefing,rodov:!!o.rodov,em:hojeISO()};
     salvar(); salvarEsc(); renderLista(); saiuNao=false; renderSaiu(); if(ultimo) renderResultado();
