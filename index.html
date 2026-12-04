@@ -1611,7 +1611,7 @@ if(typeof document!=='undefined'){
     const impedidos=militares.filter(p=>filtroOk(p)&&impedimentoEm(p,data));
     const base=militares.filter(p=>filtroOk(p)&&!impedimentoEm(p,data)&&!trocados.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
     // vagas de função (MS e auxiliares): todos que têm a função e não estão impedidos na data
-    const poolFun=militares.filter(p=>funcoesDe(p).length&&!impedimentoEm(p,data)&&!trocados.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
+    const poolFun=militares.filter(p=>funcoesDe(p).length&&disponivel(p)&&!impedimentoEm(p,data)&&!trocados.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
     const rots=rotulosMissoes(missoes);
     // aviões em ordem de período (manhã, tarde, noite) e depois na ordem em que foram adicionados
     const ordem=missoes.map((m,mi)=>({m,mi,per:normPer(m.periodo),label:rots[mi]})).sort((a,b)=>PER_ORD[a.per]-PER_ORD[b.per]||a.mi-b.mi);
