@@ -181,8 +181,15 @@ main>section:not(.hide){flex:1}
 #tab-vagas .card>.small{display:none}
 #tab-vagas .missao .row{margin-bottom:4px}
 #tab-vagas button.ghost,#tab-vagas .missao button{padding:9px 12px;font-size:15px;margin:4px 0}
-#tab-vagas button.primary{margin-top:auto;padding:15px;font-size:18px}
+#tab-vagas button.primary{margin-top:12px;padding:15px;font-size:18px}
 #tab-vagas .fopt{padding:6px 0;font-size:16px}
+#tab-dados:not(.hide){display:flex;flex-direction:column;gap:14px}
+#tab-dados>.card{margin:0}
+#tab-dados>.card:last-child{margin-top:auto}
+#tab-dados .pill{height:44px;font-size:15px!important;margin:10px 0 0!important}
+#tab-dados .fileRow{padding:6px 6px 6px 12px}
+#tab-dados .fbtn{padding:11px 16px;font-size:15px}
+#tab-dados .fnome b{font-size:14px}
 .hLogo{height:48px;width:auto;margin:-6px 0;flex:0 0 auto}
 </style>
 </head>
@@ -347,7 +354,7 @@ main>section:not(.hide){flex:1}
 
 <section id="tab-vagas" class="hide">
   <div class="card">
-    <label for="dataEsc">Data da missão</label>
+    <div class="sec">Data da missão</div>
     <div class="dw"><input id="dataEsc" type="text" readonly placeholder="dd/mm/aa"><input type="date" class="dp" id="dataEscPick" data-dp="esc" aria-label="Data da missão"></div>
   </div>
   <div class="card">
