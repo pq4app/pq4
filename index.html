@@ -153,6 +153,8 @@ html.spOn,html.spOn body{background:#cfdcf7 !important}
 #spVidro.on{opacity:1;transform:scale(1)}
 .spLuz{position:absolute;top:calc(env(safe-area-inset-top) + 18px);width:46px;height:46px;border-radius:50%;opacity:0;transition:opacity .12s}
 .spLuz.on{opacity:1}
+#spVerde.on{animation:spPisca .9s steps(1,end) infinite}
+@keyframes spPisca{0%{opacity:1}50%{opacity:.06}100%{opacity:1}}
 #spVerm{right:18px;background:radial-gradient(circle at 35% 30%,#ffb0a8,#ff2a1f 45%,#8a0600);box-shadow:0 0 22px 8px rgba(255,40,30,.6)}
 #spVerde{left:18px;background:radial-gradient(circle at 35% 30%,#b8ffc0,#22e046 45%,#05731a);box-shadow:0 0 22px 8px rgba(40,230,70,.6)}
 #spFrase{position:absolute;left:0;right:0;top:12%;color:#17479c;font-size:42px;font-weight:800;letter-spacing:1px;text-align:center;opacity:0;transform:translateY(-34px);transition:opacity .14s,transform .22s ease-in;text-shadow:0 0 6px #fff,0 0 12px #fff,0 2px 8px rgba(255,255,255,.9)}
