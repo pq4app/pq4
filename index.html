@@ -1004,6 +1004,19 @@ function vivoAte(m,ano,n){
   return {sa:Math.max(0,v.sa-q(f,false)),sl:Math.max(0,v.sl-q(f,true)),quotas:Math.max(0,v.quotas-fk.length),posto:v.posto,ultimo:ate||v.ultimo};
 }
 
+// observações 6 (antecipado) e 39 (prorrogado) preenchidas pela pílula Trimestres, no estilo do item 39
+function obsPeriodos(ano,n){
+  const MS=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const f=iso=>{ const d=+iso.slice(8,10); return (d===1?'1º':String(d).padStart(2,'0'))+' '+MS[+iso.slice(5,7)-1]+' '+iso.slice(2,4); };
+  const L=n?[n]:[1,2,3,4], ant=[], pro=[];
+  L.forEach(k=>{ const p=periodoTri(ano,k); if(!p.alterado) return; const bi=p.aviso?', publicado no '+p.aviso:'';
+    if(p.ini<p.padrao.ini) ant.push('a partir do dia '+f(p.ini)+bi);
+    if(p.fim>p.padrao.fim) pro.push('até o dia '+f(p.fim)+bi); });
+  return {ant:ant.length?'Antecipado o Plano de Provas de Saltos no trimestre considerado, '+ant.join(' e ')+';':'',
+          pro:pro.length?'Prorrogado o Plano de Provas de Salto para o trimestre considerado, '+pro.join(' e ')+';':''};
+}
+function obsLista(ano,n){ const o=obsPeriodos(ano,n); return OBS46.map((t,i)=>i===5&&o.ant?o.ant:i===38&&o.pro?o.pro:t); }
+
 /* ===== PQ-7 / PQ-8 (cálculo e documento) ===== */
 function chaveTri(ano,n){ return ano+'-'+n; }
 function chaveAnt(ano,n){ return n>1?chaveTri(ano,n-1):chaveTri(ano-1,4); }
@@ -1345,7 +1358,7 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <table style="width:100%;border-collapse:collapse;font-size:10px;line-height:1.2;margin-top:2px">${leg.map(([a,b])=>`<tr><td style="border:1px solid #000;padding:1px 4px;text-align:center;font-weight:bold;width:34px">${a}</td><td style="border:1px solid #000;padding:1px 4px">${esc(b)}</td></tr>`).join('')}</table>
   <div data-quebra="1" style="height:1px"></div>
   <div style="margin-top:6px">OBSERVAÇÃO:</div>
-  <table style="width:100%;border-collapse:collapse;font-size:10px;line-height:1.2;margin-top:2px">${OBS46.map((t,i)=>`<tr><td style="border:1px solid #000;padding:0 4px;text-align:center;font-weight:bold;width:34px">${i+1}.</td><td style="border:1px solid #000;padding:0 4px">${esc(t)}</td></tr>`).join('')}</table>
+  <table style="width:100%;border-collapse:collapse;font-size:10px;line-height:1.2;margin-top:2px">${obsLista(ano,n).map((t,i)=>`<tr><td style="border:1px solid #000;padding:0 4px;text-align:center;font-weight:bold;width:34px">${i+1}.</td><td style="border:1px solid #000;padding:0 4px">${esc(t)}</td></tr>`).join('')}</table>
   <p style="margin-top:14px">- Em consequência:</p>
   <p style="margin:0 0 0 30px">- Secretaria providencie a confecção da cópia autêntica da matéria referente aos militares transferidos deste Comando; e</p>
   <p style="margin:0 0 0 30px">- Os demais interessados tomem conhecimento e providências decorrentes.</p>
@@ -1355,7 +1368,7 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <div style="font-weight:bold;margin-top:6px">LEGENDA${tipo==='pq7'?'S':''}:</div>
   ${leg.map(([a,b])=>`<div style="display:flex;gap:10px"><b style="flex:0 0 18px">${a}</b><span>${esc(b)}</span></div>`).join('')}
   <div style="font-weight:bold;margin-top:8px">OBSERVAÇÃO:</div>
-  ${OBS46.map((t,i)=>`<div style="display:flex;gap:6px"><span style="flex:0 0 22px;text-align:right">${i+1}.</span><span>${esc(t)}</span></div>`).join('')}
+  ${obsLista(ano,n).map((t,i)=>`<div style="display:flex;gap:6px"><span style="flex:0 0 22px;text-align:right">${i+1}.</span><span>${esc(t)}</span></div>`).join('')}
   <p style="margin-top:10px">- Em consequência:</p>
   <p style="margin:0 0 0 30px">- Secretaria providencie a confecção da cópia autêntica da matéria referente aos militares transferidos deste Comando; e</p>
   <p style="margin:0 0 0 30px">- Os demais interessados tomem conhecimento e providências decorrentes.</p>
@@ -1420,6 +1433,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   x=x.split('CENTRO DE INSTRUÇÃO PÁRA-QUEDISTA GENERAL PENHA BRASIL').join(X(om.toUpperCase()));
   if(om!==OM_PAD) x=x.replace(/\s?\(Escola de Pára-quedistas\/1945\)/,'');
   x=comum(x);
+  { const o=obsPeriodos(ano,n); if(o.ant) x=x.replace(/Antecipado o Plano de Provas de Saltos no trimestre considerado;?/,X(o.ant)); if(o.pro) x=x.replace(/Prorrogado o Plano de Provas de Salto para o trimestre considerado;?/,X(o.pro)); }
   // tabela principal (a maior)
   const tabs=[...x.matchAll(/<w:tbl>.*?<\/w:tbl>/gs)].filter(m=>m[0].includes('<!--DATAEND-->'));
   const T=tabs[0], tabXml=T[0], iM=tabXml.indexOf('<!--DATAEND-->');
@@ -1573,7 +1587,7 @@ if(typeof document!=='undefined'){
     el.innerHTML=L.map(t=>{
       const k=t.ano+'-'+t.n, p=periodoTri(t.ano,t.n), ed=trEd===k, atual=t.ano===triAtual.ano&&t.n===triAtual.n;
       let h=`<div style="padding:8px 0;${k!==L[0].ano+'-'+L[0].n?'border-top:1px solid rgba(143,176,236,.35)':''}"><div class="row" style="margin:0;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0"><b>${t.n}º trimestre de ${t.ano}</b>${atual?' <span class="small">(aberto)</span>':''}${p.alterado?' <span style="font-size:11px;font-weight:700;color:#fff;background:#d98200;border-radius:8px;padding:1px 7px">alterado</span>':''}<div class="small">${dataBR(p.ini)} a ${dataBR(p.fim)}${p.aviso?' · '+esc(p.aviso):''}</div></div><button class="ghost pill" data-tred="${k}" style="width:auto;flex:0 0 auto;margin:0;padding:8px 16px">${ed?'Fechar':'Editar'}</button></div>`;
-      if(ed) h+=`<div style="margin-top:8px"><div class="row"><div><label>Começa em</label><div class="dw"><input type="text" readonly id="trIniT" value="${esc(fmtCurto(p.ini))}"><input type="date" class="dp" id="trIni" data-dp="tr" value="${p.ini}" aria-label="Começa em"></div></div><div><label>Prazo final</label><div class="dw"><input type="text" readonly id="trFimT" value="${esc(fmtCurto(p.fim))}"><input type="date" class="dp" id="trFim" data-dp="tr" value="${p.fim}" aria-label="Prazo final"></div></div></div><label style="margin-top:8px">Aviso (opcional)</label><input type="text" id="trAviso" placeholder="Ex.: Of nº 15 do Cmdo Bda" value="${esc(p.aviso)}"><div class="row" style="margin-top:8px;gap:8px"><button class="primary" id="trSalvar" style="margin:0">Salvar</button>${p.alterado||p.aviso?'<button class="ghost" id="trPadrao" style="margin:0">Voltar ao calendário padrão</button>':''}</div><div class="small" style="margin-top:6px">Digite as mesmas datas que o escalão superior divulgou. Os saltos já registrados são reorganizados pelas novas datas.</div></div>`;
+      if(ed){ const fs='padding:9px 12px;font-size:14px', ls='margin:6px 0 2px;font-size:13px'; h+=`<div style="margin-top:4px"><div class="row" style="margin:0;gap:8px"><label style="${ls}">Começa em<div class="dw"><input type="text" readonly id="trIniT" style="${fs}" value="${esc(fmtCurto(p.ini))}"><input type="date" class="dp" id="trIni" data-dp="tr" value="${p.ini}" aria-label="Começa em"></div></label><label style="${ls}">Prazo final<div class="dw"><input type="text" readonly id="trFimT" style="${fs}" value="${esc(fmtCurto(p.fim))}"><input type="date" class="dp" id="trFim" data-dp="tr" value="${p.fim}" aria-label="Prazo final"></div></label></div><label style="${ls}">Boletim (antecipação e prorrogação)<input type="text" id="trAviso" style="${fs}" placeholder="BI Nr 12, de 10 de fevereiro de 2026, do Cmdo Bda Inf Pqdt" value="${esc(p.aviso)}"></label><div class="row" style="margin:0;gap:8px"><button class="ghost pill" id="trSalvar" style="margin:8px 0 0;flex:1">Salvar</button>${p.alterado||p.aviso?'<button class="ghost pill" id="trPadrao" style="margin:8px 0 0;flex:1">Calendário padrão</button>':''}</div></div>`; }
       return h+'</div>';
     }).join('');
   }
@@ -3063,7 +3077,7 @@ if(typeof document!=='undefined'){
   // tudo o que for digitado em campo de texto vira maiúsculo (exceto a altura de lançamento, que é "1000 ft")
   document.addEventListener('input',e=>{
     const t=e.target;
-    if(!t||t.tagName!=='INPUT'||t.type!=='text'||t.readOnly||t.dataset.p==='altu'||t.id==='pq9Arma'||/^(cf|d)(Sigla|Pqdt|Subs)$/.test(t.id)) return;
+    if(!t||t.tagName!=='INPUT'||t.type!=='text'||t.readOnly||t.dataset.p==='altu'||t.id==='pq9Arma'||t.id==='trAviso'||/^(cf|d)(Sigla|Pqdt|Subs)$/.test(t.id)) return;
     const u=t.value.toUpperCase(); if(u===t.value) return;
     const a=t.selectionStart,b=t.selectionEnd; t.value=u;
     try{ t.setSelectionRange(a,b); }catch(x){}
