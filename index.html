@@ -2449,7 +2449,7 @@ if(typeof document!=='undefined'){
         if(jaEsc){ avisar(nomeG(p)+' já está nesta escala.'); return; }
         const mis=ultimo&&ultimo.missoes.find(x=>x.mi===mi), fs=(mis?AERONAVES[mis.aer]||[]:[]).filter(f=>qualifica(p,f));
         if(!fs.length){ manuais.push({nr:p.nrPqdt,mi}); const y=window.scrollY; gerar(true); window.scrollTo(0,y); return; }
-        t.parentElement.innerHTML=`<div style="display:flex;gap:6px;align-items:center"><span class="small" style="flex:1;min-width:0">${esc(p.posto)} <b>${esc(nomeG(p))}</b></span><select data-addfun style="flex:0 0 auto;max-width:120px"><option value="">Saltador</option>${fs.map(f=>`<option>${esc(f)}</option>`).join('')}</select><button class="mini" style="margin:0" data-addok="${mi}|${esc(p.nrPqdt)}">OK</button></div><button class="mini" style="margin:8px 0 0" data-add="${mi}">+ Escalar</button>`;
+        t.parentElement.innerHTML=`<div class="item"><div><b>${esc(p.posto)} ${esc(nomeG(p))}</b></div><span style="display:flex;gap:6px;align-items:center;flex:0 0 auto"><select data-addfun style="margin:0;width:auto;height:30px;min-height:0;padding:0 24px 0 10px;font-size:13px;border-radius:10px"><option value="">Saltador</option>${fs.map(f=>`<option>${esc(f)}</option>`).join('')}</select><button class="mini" style="margin:0" data-addok="${mi}|${esc(p.nrPqdt)}">OK</button></span></div><button class="mini" style="margin:8px 0 0" data-add="${mi}">+ Escalar</button>`;
       });
     });
     $('resultado').addEventListener('click',e=>{
