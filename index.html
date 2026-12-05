@@ -907,6 +907,8 @@ function parseCSV(texto){
     const ano=Math.max(...todasDatas.map(d=>d.ano));
     tri={ano,n:Math.max(...todasDatas.filter(d=>d.ano===ano).map(d=>d.tri))};
     rows.forEach(r=>{ r.triCota={}; r.saltos.forEach(d=>{ r.triCota[d.ano+'-'+d.tri]=1; }); });
+    // saltos já feitos no trimestre aberto contam para o contador do trimestre
+    rows.forEach(r=>{ const q=r.saltos.filter(d=>d.ano===tri.ano&&d.tri===tri.n).reduce((t,d)=>t+qtdSalto(d),0); r.saltosTri=Math.max(Number(r.saltosTri)||0,q); });
   }
   { const a0=tri?tri.ano:new Date().getFullYear(); rows.forEach(r=>{ if(r._tc&&r._tc.length){ r.triCota=r.triCota||{}; r._tc.forEach(n=>{ r.triCota[a0+'-'+n]=1; }); } delete r._tc; }); }
   return {rows,invalidas:[...new Set(invalidas)],tri};
