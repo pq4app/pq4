@@ -161,7 +161,11 @@ html.spOn,html.spOn body{background:#cfdcf7 !important}
 #spFrase.on{opacity:1;transform:translateY(0)}
 #spFrase.verde{color:#0d8a2c}
 #spFrase.grande{font-size:64px}
-#tab-home:not(.hide){display:flex;flex-direction:column;min-height:calc(100vh - 116px);min-height:calc(100dvh - 116px);justify-content:center}
+#tab-home:not(.hide){display:flex;flex-direction:column;min-height:calc(100vh - 116px);min-height:calc(100dvh - 116px);justify-content:flex-start}
+.hRes{margin:0 0 12px;padding:12px 14px}
+.hBig{font-size:24px;font-weight:700;color:var(--accent);line-height:1.25}
+.hNum{font-size:18px;font-weight:400;color:var(--accent)}
+.hSub{font-size:14px;color:var(--muted,#5a6482)}
 .hTopo{margin-top:0;margin-bottom:12px}
 .hMeio{display:flex;flex-direction:column;padding:4px 0 16px}
 .hFim{margin-top:0}
@@ -214,6 +218,7 @@ main>section:not(.hide){flex:1}
 <main>
 
 <section id="tab-home">
+  <div class="card hRes" id="homeResumo"></div>
   <div class="row hTopo">
     <button class="ghost" data-go="lista">Militares</button>
     <button class="ghost" data-go="dados">Dados</button>
@@ -1430,6 +1435,11 @@ if(typeof document!=='undefined'){
     const c={ok:['#1e7a3c','rgba(120,200,140,.35)'],no:['#5a6482','rgba(255,255,255,.4)'],load:['#8a5300','rgba(250,215,120,.45)'],err:['#9b1c1c','rgba(240,150,150,.4)']}[cor||'no'];
     el.style.background=c[1]; el.style.color=c[0]; el.style.fontWeight='600'; el.textContent=msg;
   }
+  function renderHomeResumo(){
+    const el=$('homeResumo'); if(!el) return;
+    const om=getSigla()||getOM();
+    el.innerHTML=(om?`<div class="hBig">${esc(om)}</div>`:'')+`<div><span class="hNum">${militares.length}</span> <span class="hSub">militares carregados</span></div><div class="hSub">${triAtual.n}º trimestre de ${triAtual.ano}</div>`;
+  }
   function renderTriInfo(){ const el=$('triInfo'); if(el) el.textContent='Trimestre aberto: '+triAtual.n+'º de '+triAtual.ano; }
   let missoes=[{aer:'KC-390',funs:[],periodo:'manha',nSalt:0,data:hojeISO()}];
   const dataMis=m=>(m&&m.data)||hojeISO();
@@ -2094,6 +2104,7 @@ if(typeof document!=='undefined'){
   function bind(){
     const TELAS={vagas:'ESCALA',pq2:'PQ-2',pq7:'PQ-7',pq8:'PQ-8',pq9:'PQ-9',lista:'Militares',dados:'Dados',salto:'Registrar salto'};
     function ir(t){
+      if(t==='home') renderHomeResumo();
       ['home','vagas','pq2','pq7','pq8','pq9','lista','dados','salto'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
       $('barra').classList.toggle('hide',t==='home');
       $('tituloTela').textContent=TELAS[t]||'';
@@ -2808,7 +2819,7 @@ if(typeof document!=='undefined'){
   }
 
   militares=carregar();
-  carregarTri(); carregarSit();
+  carregarTri(); carregarSit(); renderHomeResumo();
   // seletor de calendário: campo de texto com o <input type=date> transparente por cima
   document.addEventListener('click',e=>{ const d=e.target.closest&&e.target.closest('input.dp'); if(!d) return;
     
