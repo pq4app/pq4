@@ -1112,7 +1112,7 @@ function htmlParaDocx(html,paisagem){
 function docxBlob(html,paisagem,mg){
   mg=Object.assign({l:paisagem?450:850,r:paisagem?450:850,t:paisagem?450:850,b:paisagem?450:850},mg||{});
   const imgs=[]; window.__docxImgs=imgs;
-  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${htmlParaDocx(html,paisagem)}<w:sectPr>${paisagem?'<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>':'<w:pgSz w:w="11906" w:h="16838"/>'}<w:pgMar w:top="${mg.t}" w:right="${mg.r}" w:bottom="${mg.b}" w:left="${mg.l}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${htmlParaDocx(html,paisagem)}<w:sectPr>${paisagem?'<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>':'<w:pgSz w:w="11906" w:h="16838"/>'}<w:pgMar w:top="${mg.t}" w:right="${mg.r}" w:bottom="${mg.b}" w:left="${mg.l}" w:header="0" w:footer="0" w:gutter="0"/>${mg.vc?'<w:vAlign w:val="center"/>':''}</w:sectPr></w:body></w:document>`;
   const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
   const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
   const drels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+imgs.map((m,i)=>`<Relationship Id="rIdImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/img${i+1}.png"/>`).join('')+'</Relationships>';
@@ -1151,7 +1151,7 @@ async function pdfBlob(frag,paisagem,mg){
   for(let p=0;p<paginas;p++){
     const c=document.createElement('canvas'); c.width=Math.round(PW*ESC); c.height=Math.round(PH*ESC);
     const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
-    if(uma){ const k=Math.min(1,area/Hc); g.drawImage(img,0,0,W,H,mg.l*ESC,mg.t*ESC,W*k*ESC,H*k*ESC); }
+    if(uma){ const k=Math.min(1,area/Hc), dy=mg.vc?Math.max(0,(area-Hc*k)/2):0; g.drawImage(img,0,0,W,H,mg.l*ESC,(mg.t+dy)*ESC,W*k*ESC,H*k*ESC); }
     else { const sy=p*area, sh=Math.min(area,H-sy); g.drawImage(img,0,sy,W,sh,mg.l*ESC,mg.t*ESC,W*ESC,sh*ESC); }
     const b=atob(c.toDataURL('image/jpeg',0.82).split(',')[1]), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i);
     jpgs.push({u,w:c.width,h:c.height});
@@ -2089,12 +2089,12 @@ if(typeof document!=='undefined'){
     $('pq9Cmt').oninput=()=>{ try{ localStorage.setItem(KEY_CMT,$('pq9Cmt').value.toUpperCase()); }catch(e){} pq9Render2(); };
     $('pq9Pdf').onclick=async()=>{
       const nm9p='PQ-9_'+(militares[p9Idx].guerra||militares[p9Idx].nome).replace(/[^A-Za-z0-9]/g,'');
-      await pdfOuImprimir(pq9DocHTML(),nm9p,false,{l:94,r:57,t:51,b:51,uma:true},()=>{ $('printArea').innerHTML=pq9DocHTML(); const t=document.title; document.title=nm9p; window.print(); document.title=t; });
+      await pdfOuImprimir(pq9DocHTML(),nm9p,false,{l:75,r:75,t:51,b:51,uma:true,vc:true},()=>{ $('printArea').innerHTML=pq9DocHTML(); const t=document.title; document.title=nm9p; window.print(); document.title=t; });
     };
     $('pq9Doc').onclick=async()=>{
       const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>PQ-9</title></head><body>'+pq9DocHTML()+'</body></html>';
       const nm9='PQ-9_'+(militares[p9Idx].guerra||militares[p9Idx].nome).replace(/[^A-Za-z0-9]/g,'');
-      baixarArquivo(docxBlob(html,false,{l:1418,r:851,t:766,b:766}),nm9+'.docx');
+      baixarArquivo(docxBlob(html,false,{l:1135,r:1135,t:766,b:766,vc:true}),nm9+'.docx');
     };
   }
   function pq9Render2(){ $('pq9Prev').innerHTML='<div style="font-size:13px;line-height:1.45">'+pq9Dados().itens.map(x=>`<p style="margin:0 0 8px">${esc(x)}</p>`).join('')+'</div>'; }
