@@ -1774,8 +1774,8 @@ if(typeof document!=='undefined'){
     if(!ultimo){$('resultado').innerHTML='';return;}
     let h='';
     const linha=x=>`<div class="item"><div><b>${esc(x.p.posto)} ${esc(nomeG(x.p))}</b>${x.motivo==='mantido'?' <span class="small">· mantido</span>':''}${x.motivo==='manual'?' <span class="small">· manual</span>':''}</div>
-        <span style="display:flex;gap:6px;flex:0 0 auto">${x.motivo==='manual'?`<button class="mini" style="margin:0" data-radd="${esc(x.p.nrPqdt)}">Remover</button>`:`<button class="mini" style="margin:0" data-troc="${esc(x.p.nrPqdt)}">Trocar</button>
-        <button class="mini" style="margin:0" data-imp="${esc(x.p.nrPqdt)}">Impedir</button>${x.fk?`<button class="mini" style="margin:0" data-fesc="${esc(x.fk)}">Escolher</button>`:''}`}</span></div>`;
+        <span style="display:flex;gap:6px;flex:0 0 auto">${x.motivo==='manual'?`<button class="mini" style="margin:0;width:26px;height:26px;min-height:0;padding:0;font-size:12px;line-height:1;border-radius:8px" aria-label="Remover" data-radd="${esc(x.p.nrPqdt)}">✕</button>`:`<button class="mini" style="margin:0" data-troc="${esc(x.p.nrPqdt)}">Trocar</button>
+        <button class="mini" style="margin:0" data-imp="${esc(x.p.nrPqdt)}">Impedir</button>`}</span></div>`;
     const vazio='<div class="item"><span class="warn">nenhum militar elegível</span></div>';
     // relatório único: um cartão, seções por linha (aeronave > função > nomes)
     const travada=!!(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado);
@@ -1784,7 +1784,7 @@ if(typeof document!=='undefined'){
       h+=`<div class="sec" style="margin-top:${idx?14:6}px;${idx?'border-top:1px solid var(--line);padding-top:12px':''}">${esc(m.label)} · ${rotPer(m.periodo)} (${ehDiurno(m.periodo)?'diurno':'noturno'})</div>`;
       const funs=[];
       ultimo.grupos.filter(g=>g.mi===m.mi).forEach(g=>{ let f=funs.find(x=>x.fun===g.fun); if(!f){f={fun:g.fun,its:[],falta:0};funs.push(f);} if(g.itens[0]) f.its.push(g.itens[0]); else { f.falta++; (f.fks=f.fks||[]).push(g.fk); } });
-      funs.forEach(f=>{ h+=`<div style="margin-top:8px"><b>${esc(f.fun)}</b></div>`+f.its.map(linha).join('')+(f.fks||[]).map(k=>vazio.replace('</span></div>',`</span><button class="mini" style="margin:0" data-fesc="${esc(k)}">Escolher</button></div>`)).join(''); });
+      funs.forEach(f=>{ h+=`<div style="margin-top:8px"><b>${esc(f.fun)}</b></div>`+f.its.map(linha).join('')+(f.fks||[]).map(k=>vazio).join(''); });
       if(m.nTotal){
         const nl=ultimo.normal.filter(x=>x.mi===m.mi);
         h+=`<div style="margin-top:10px"><b>Saltadores</b> · ${m.nN} de ${m.nTotal}${m.msSaltam?' (já inclui '+m.msSaltam+' MS)':''}</div>`+linhasSub(nl,linha);
@@ -2424,7 +2424,9 @@ if(typeof document!=='undefined'){
         const p=militares[i];
         const jaEsc=ultimo&&(ultimo.normal.some(x=>x.p.nrPqdt===p.nrPqdt)||ultimo.grupos.some(g=>g.itens[0]&&g.itens[0].p.nrPqdt===p.nrPqdt));
         if(jaEsc){ avisar(nomeG(p)+' já está nesta escala.'); return; }
-        manuais.push({nr:p.nrPqdt,mi}); const y=window.scrollY; gerar(true); window.scrollTo(0,y);
+        const fs=[]; (ultimo?ultimo.grupos:[]).filter(g=>g.mi===mi).forEach(g=>{ if(!fs.includes(g.fun)&&qualifica(p,g.fun)) fs.push(g.fun); });
+        if(!fs.length){ manuais.push({nr:p.nrPqdt,mi}); const y=window.scrollY; gerar(true); window.scrollTo(0,y); return; }
+        res.innerHTML=`<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span class="small" style="flex:1;min-width:0">${esc(p.posto)} <b>${esc(nomeG(p))}</b></span><select data-addfun style="flex:0 0 auto;max-width:120px"><option value="">Saltador</option>${fs.map(f=>`<option>${esc(f)}</option>`).join('')}</select><button class="mini" style="margin:0" data-addok="${mi}|${esc(p.nrPqdt)}">OK</button></div>`;
       });
     });
     $('resultado').addEventListener('click',e=>{
@@ -2435,6 +2437,17 @@ if(typeof document!=='undefined'){
         if(it.nextElementSibling&&it.nextElementSibling.dataset.fwrap!==undefined){ it.nextElementSibling.remove(); return; }
         it.insertAdjacentHTML('afterend',`<div data-fwrap style="margin:6px 0"><input type="text" data-fq="${esc(b.dataset.fesc)}" placeholder="Nome ou nº Pqdt" autocomplete="off" style="padding:8px 10px;font-size:14px"><div data-addres></div></div>`);
         it.nextElementSibling.querySelector('input').focus(); return;
+      }
+      if(b.dataset.addok!==undefined){
+        const [mi0,nr]=b.dataset.addok.split('|'), mi=+mi0, fun=b.parentElement.querySelector('[data-addfun]').value;
+        if(!fun){ manuais.push({nr,mi}); }
+        else {
+          const gs=ultimo.grupos.filter(g=>g.mi===mi&&g.fun===fun);
+          const g=gs.find(x=>!x.itens[0])||gs.find(x=>x.itens[0]&&x.itens[0].motivo!=='manual')||gs[0];
+          const k=g?+g.fk.split('|')[2]:0;
+          manuais=manuais.filter(x=>!(x.fun===fun&&x.mi===mi&&x.k===k)); manuais.push({nr,mi,fun,k});
+        }
+        const y=window.scrollY; gerar(true); window.scrollTo(0,y); return;
       }
       if(b.dataset.add!==undefined){
         const w=b.parentElement; w.innerHTML=`<input type="text" data-addq="${esc(b.dataset.add)}" placeholder="Nome ou nº Pqdt" autocomplete="off" style="padding:8px 10px;font-size:14px"><div data-addres></div>`;
