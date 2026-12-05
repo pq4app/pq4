@@ -698,8 +698,16 @@ async function lerAbas(buf){
   const z=await lerZip(buf), dp=new DOMParser(), xml=t=>dp.parseFromString(t,'application/xml');
   const wb=xml(await z.__ler('xl/workbook.xml')), rel=xml(await z.__ler('xl/_rels/workbook.xml.rels'));
   const alvos={}; for(const r of rel.getElementsByTagName('Relationship')){ const t=r.getAttribute('Target'); alvos[r.getAttribute('Id')]=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,''); }
-  const ss=[]; const sst=await z.__ler('xl/sharedStrings.xml');
-  if(sst) for(const si of xml(sst).getElementsByTagName('si')) ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+  const ss=[], ssRuns=[]; const sst=await z.__ler('xl/sharedStrings.xml');
+  if(sst) for(const si of xml(sst).getElementsByTagName('si')){
+    ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+    ssRuns.push([...si.getElementsByTagName('r')].map(r=>{ const rp=r.getElementsByTagName('rPr')[0], bb=rp&&rp.getElementsByTagName('b')[0]; return {t:[...r.getElementsByTagName('t')].map(x=>x.textContent).join(''),rp:!!rp,b:!!bb&&bb.getAttribute('val')!=='0'&&bb.getAttribute('val')!=='false'}; }));
+  }
+  // estilos: quais formatos de célula são em negrito (corrida sem formatação própria herda o da célula)
+  const xfNeg=[]; try{ const sty=xml(await z.__ler('xl/styles.xml')); const fn=[...sty.getElementsByTagName('fonts')[0].getElementsByTagName('font')].map(f=>!!f.getElementsByTagName('b')[0]);
+    const cx=sty.getElementsByTagName('cellXfs')[0]; if(cx) [...cx.getElementsByTagName('xf')].forEach(x=>xfNeg.push(!!fn[+x.getAttribute('fontId')])); }catch(e){}
+  // nome de guerra = trechos em negrito do nome (texto formatado da célula)
+  const negDe=(k,s)=>{ const rs=ssRuns[k]||[]; if(rs.length<2) return ''; const cb=!!xfNeg[+s], ng=[], nn=[]; rs.forEach(r=>{ ((r.rp?r.b:cb)?ng:nn).push(r.t); }); return (ng.length&&nn.join('').trim())?ng.map(x=>x.trim()).filter(Boolean).join(' '):''; };
   const col=r=>{ let n=0; for(const ch of r.replace(/\d/g,'')) n=n*26+ch.charCodeAt(0)-64; return n-1; };
   const abas={};
   for(const sh of wb.getElementsByTagName('sheet')){
@@ -714,7 +722,7 @@ async function lerAbas(buf){
         const t=c.getAttribute('t'), vEl=c.getElementsByTagName('v')[0]; let v=vEl?vEl.textContent:'';
         if(t==='inlineStr') v=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');
         else if(v==='') { L[i]=''; continue; }
-        else if(t==='s') v=ss[+v]||'';
+        else if(t==='s'){ const k=+v; v=ss[k]||''; const ng=negDe(k,c.getAttribute('s')); if(ng){ L.neg=L.neg||{}; L.neg[i]=ng; } }
         else if(t!=='str'&&t!=='b'&&t!=='e'&&v!==''&&!isNaN(+v)) v=+v;
         L[i]=v;
       }
@@ -788,7 +796,7 @@ async function xlsxPadraoParaCSV(buf){
     const tc=[]; [[15,16],[25,26],[35,36],[45,46]].forEach(([cs,cq],k)=>{ if(String(cel(L,cs)).trim().toUpperCase()==='OK'||num(cel(L,cq))>0) tc.push(k+1); });
     const pri=parseInt(String(cel(L,4)),10); 
     const sit=SIT[String(cel(L,0)).trim().toLowerCase()]||'Pronto';
-    out.push([limpa(cel(L,3)),posto,nr,(pri>=1&&pri<=5)?pri:5,cot,0,folga,fun.join('|'),'',cG>=0?limpa(cel(L,cG)):'',tot,sa,sl,up,ult,ds.map(x=>x.join(':')+':'+(Number(x[0].slice(0,4))>=ANO-1?ANO:x[0].slice(0,4))).join('|'),sit,snaps.join('|'),folgaAux,tc.join('|')].join(';'));
+    out.push([limpa(cel(L,3)),posto,nr,(pri>=1&&pri<=5)?pri:5,cot,0,folga,fun.join('|'),'',(cG>=0&&limpa(cel(L,cG)))||limpa(L.neg&&L.neg[3])||'',tot,sa,sl,up,ult,ds.map(x=>x.join(':')+':'+(Number(x[0].slice(0,4))>=ANO-1?ANO:x[0].slice(0,4))).join('|'),sit,snaps.join('|'),folgaAux,tc.join('|')].join(';'));
   }
   return out.join('\n');
 }
