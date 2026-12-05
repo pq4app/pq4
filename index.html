@@ -1810,6 +1810,12 @@ if(typeof document!=='undefined'){
       </div>`;
   }
   let listaAberta=false;
+  // cores das etiquetas de situação, iguais às da planilha (Cmt, Scmt, Adj Cmdo e as demais ficam no padrão do app)
+  function corSit(n){
+    const k=String(n||'').toLowerCase().trim();
+    const C={'curso prec':['#f7c1c1','#791f1f'],'curso dompsa':['#fbe9a0','#6b4f00'],'formação básica':['#b5d4f4','#0c447c'],      'curso salto livre':['#c0dd97','#27500a'],'rtms':['#d3d1c7','#444441'],'rtbs/rtms':['#d3d1c7','#444441'],'fora - baixado':['#e24b4a','#ffffff']};
+    const c=C[k]; return c?'background:'+c[0]+';color:'+c[1]:'background:rgba(240,150,150,.5);color:#9b1c1c';
+  }
   function renderLista(){
     const el=$('lista');
     if(!militares.length){ el.innerHTML='<div class="card small">Nenhum militar cadastrado. Importe um CSV na aba Dados.</div>'; return; }
@@ -1821,7 +1827,7 @@ if(typeof document!=='undefined'){
       const aberto=m===mlSel, ativo=impedimentoEm(m,hojeISO());
       return `<div class="mil"><button type="button" data-open="${i}" style="all:unset;display:flex;width:100%;align-items:center;gap:8px;cursor:pointer;padding:4px 0">
         <span style="flex:1"><b>${esc(m.posto)} ${esc(nomeG(m))}</b></span>
-        ${!disponivel(m)?`<span class="pill" style="background:rgba(240,150,150,.5);color:#9b1c1c">${esc(m.situacao)}</span>`:''}
+        ${!disponivel(m)?`<span class="pill" style="${corSit(m.situacao)}">${esc(m.situacao)}</span>`:''}
         ${ativo?'<span class="pill" style="background:rgba(240,150,150,.5);color:#9b1c1c">Impedido</span>':''}
         <span style="color:var(--muted)">${aberto?'▴':'▾'}</span></button>${aberto?cardMil(m,i):''}</div>`;
     }).join(''):'<div class="small" style="padding:8px 0">Nenhum militar encontrado.</div>')+'</details></div>';
