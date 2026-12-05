@@ -979,6 +979,8 @@ function triPadrao(data){ const [y,m]=data.split('-').map(Number); return {ano:y
 function trisDaData(data){ const y=+data.slice(0,4), L=[]; for(let a=y-1;a<=y+1;a++) for(let n=1;n<=4;n++){ const p=periodoTri(a,n); if(p.ini<=data&&data<=p.fim) L.push({ano:a,n}); } return L; }
 // trimestre a que um salto da data pertence; jaTem(chave) diz se o militar já tem salto naquele trimestre
 function triParaData(data,jaTem){ const c=trisDaData(data); if(!c.length) return triPadrao(data); if(c.length===1) return c[0]; return jaTem(c[0].ano+'-'+c[0].n)?c[c.length-1]:c[0]; }
+// na sobreposição, vários saltos na mesma data de quem ainda não saltou no trimestre antigo: 1 no antigo e o resto no novo
+function divisaoSalto(m,data,qtd){ if(!(qtd>1)) return null; const c=trisDaData(data); if(c.length<2) return null; if(triJaTem(m,data)(c[0].ano+'-'+c[0].n)) return null; return {A:c[0],B:c[c.length-1]}; }
 function triJaTem(m,data){ return k=>(m.saltos||[]).some(x=>x.data<=data&&(x.ano+'-'+x.tri)===k); }
 // recalcula o trimestre dos saltos com data em [a,b] (menos os escolhidos na mão); aplicar=false só simula
 function recalcTriMil(m,a,b,aplicar,cur){
@@ -987,17 +989,20 @@ function recalcTriMil(m,a,b,aplicar,cur){
   ord.forEach(i=>{
     const x=S[i];
     const t=triParaData(x.data,k=>S.some((y,j)=>j!==i&&(y.data<x.data||(y.data===x.data&&j<i))&&key[j]===k));
-    const nk=t.ano+'-'+t.n;
-    if(nk!==key[i]){ ch.push({i,de:key[i],para:nk,t}); key[i]=nk; }
+    const nk=t.ano+'-'+t.n, cs=trisDaData(x.data), sp=qtdSalto(x)>1&&cs.length>1&&nk===cs[0].ano+'-'+cs[0].n;
+    if(nk!==key[i]||sp){ ch.push({i,de:key[i],para:nk,t,B:sp?cs[cs.length-1]:null}); key[i]=nk; }
   });
   if(aplicar&&ch.length){
     m.triCota=m.triCota||{}; const ck=cur.ano+'-'+cur.n;
     const orig=ch.map(c=>({i:c.i,de:c.de}));
+    const parte=[];
+    ch.forEach(c=>{ const x=S[c.i]; if(c.B){ const q=qtdSalto(x); delete x.qtd; parte.push({data:x.data,tipo:x.tipo,tri:c.B.n,ano:c.B.ano,...(q-1>1?{qtd:q-1}:{})}); } });
     ch.forEach(c=>{ S[c.i].ano=c.t.ano; S[c.i].tri=c.t.n; if(c.de===ck) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1); if(c.para===ck) m.saltosTri=(Number(m.saltosTri)||0)+1; });
+    parte.forEach(x=>{ S.push(x); if((x.ano+'-'+x.tri)===ck) m.saltosTri=(Number(m.saltosTri)||0)+1; });
     [...new Set(orig.map(o=>o.de))].forEach(k=>{
       if(m.triCota[k]&&!S.some(x=>(x.ano+'-'+x.tri)===k)){ delete m.triCota[k]; m.quotas=Math.max(0,(Number(m.quotas)||0)-1); ch.forEach(c=>{ if(c.de===k) c.cotaPerdida=true; }); }
     });
-    [...new Set(ch.map(c=>c.para))].forEach(k=>{
+    [...new Set([...ch.map(c=>c.para),...parte.map(x=>x.ano+'-'+x.tri)])].forEach(k=>{
       if(!m.triCota[k]&&(knTri(k)>=knTri(ck)||ch.some(c=>c.para===k&&c.cotaPerdida))){ m.triCota[k]=1; m.quotas=(Number(m.quotas)||0)+1; }
     });
     recalcUltimo(m);
@@ -1608,7 +1613,7 @@ if(typeof document!=='undefined'){
     if(mudouData){
       const lo=ant.ini<nw.ini?ant.ini:nw.ini, hi=ant.fim>nw.fim?ant.fim:nw.fim, kc=triAtual.ano*4+triAtual.n;
       sim=militares.map(m=>({m,lo,hi,ch:recalcTriMil(m,lo,hi,false,triAtual)})).filter(x=>x.ch.length);
-      if(sim.some(x=>x.ch.some(c=>knTri(c.de)<kc||knTri(c.para)<kc))){
+      if(sim.some(x=>x.ch.some(c=>knTri(c.de)<kc||knTri(c.para)<kc||(c.B&&knTri(c.B.ano+'-'+c.B.n)<kc)))){
         if(!(await perguntar('Esta mudança mexe em saltos de um trimestre já finalizado. O PQ-7 desse trimestre não é refeito. Continuar?'))){ if(antCfg) cfgTri[k]=antCfg; else delete cfgTri[k]; return; }
       }
       sim.forEach(x=>recalcTriMil(x.m,x.lo,x.hi,true,triAtual));
@@ -2209,7 +2214,7 @@ if(typeof document!=='undefined'){
     const c=trisDaData(d);
     if(sel!==k) h='Trimestre escolhido na mão (o app sugeria o '+t.n+'º de '+t.ano+').';
     else {
-      h='Conta para o '+t.n+'º trimestre de '+t.ano+'.';
+      h='Conta para o '+t.n+'º trimestre de '+t.ano+'.'; { const q=Math.trunc(Number($('svQtd').value)), dv=divisaoSalto(m,d,q); if(dv) h='Com '+q+' saltos: 1 no '+dv.A.n+'º trimestre de '+dv.A.ano+' e '+(q-1)+' no '+dv.B.n+'º de '+dv.B.ano+'.'; }
       if(c.length>1){ const A=c[0], kA=A.ano+'-'+A.n, j=(m.saltos||[]).filter(x=>x.data<=d&&(x.ano+'-'+x.tri)===kA).sort((a,b)=>a.data<b.data?1:-1)[0];
         h+=j?(' Já tem salto no '+A.n+'º trimestre de '+A.ano+' ('+dataBR(j.data)+').'):(' Ainda sem salto no '+A.n+'º trimestre de '+A.ano+'.'); }
     }
@@ -2268,6 +2273,7 @@ if(typeof document!=='undefined'){
     $('svBusca').oninput=()=>listaAchados($('svAchados'),$('svBusca').value,i=>{ svIdx=i; $('svBusca').value=''; svRender(); $('svMsg').textContent=''; });
     $('svData').addEventListener('change',()=>{ $('svDataT').value=fmtCurto($('svData').value); if(svIdx>=0){ const man=$('svTri').dataset.man==='1', sel=$('svTri').value; svTriOpcoes(); if(man&&[...$('svTri').options].some(o=>o.value===sel)) $('svTri').value=sel; else svAplicaSug(); svCotaPadrao(); svDica(); } });
     $('svTri').addEventListener('change',()=>{ $('svTri').dataset.man='1'; svCotaPadrao(); svDica(); });
+    $('svQtd').addEventListener('input',svDica);
     $('svCotaBox').addEventListener('change',e=>{ const t=e.target; if(t.checked) document.querySelectorAll('#svCotaBox input').forEach(c=>{ if(c!==t) c.checked=false; }); });
     $('svOk').onclick=()=>{
       const m=militares[svIdx]; if(!m) return;
@@ -2276,11 +2282,20 @@ if(typeof document!=='undefined'){
       const qtd=Math.trunc(Number($('svQtd').value)); if(!(qtd>=1)){ $('svMsg').textContent='Informe a quantidade de saltos (mínimo 1).'; return; }
       const [ta,tn]=($('svTri').value||(triAtual.ano+'-'+triAtual.n)).split('-').map(Number); const tr={ano:ta,n:tn};
       const sg=svSugestao(), manual=!!sg&&(sg.ano!==ta||sg.n!==tn);
-      const r=registrarSalto(m,$('svTipo').value,d,tr,jaCota?false:(auto?true:marc.dataset.cota==='1'),qtd);
-      if(manual) m.saltos[m.saltos.length-1].man=1;
-      if(!(ta===triAtual.ano&&tn===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1);
+      const dv=manual?null:divisaoSalto(m,d,qtd), fora=t=>{ if(!(t.ano===triAtual.ano&&t.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1); };
+      let r, aviso;
+      if(dv){
+        r=registrarSalto(m,$('svTipo').value,d,dv.A,jaCota?false:(auto?true:marc.dataset.cota==='1'),1); fora(dv.A);
+        registrarSalto(m,$('svTipo').value,d,dv.B,knTri(dv.B.ano+'-'+dv.B.n)>=triAtual.ano*4+triAtual.n,qtd-1); fora(dv.B);
+        aviso=qtd+' saltos registrados: 1 no '+dv.A.n+'º trimestre de '+dv.A.ano+' e '+(qtd-1)+' no '+dv.B.n+'º trimestre de '+dv.B.ano+'.';
+      } else {
+        r=registrarSalto(m,$('svTipo').value,d,tr,jaCota?false:(auto?true:marc.dataset.cota==='1'),qtd);
+        if(manual) m.saltos[m.saltos.length-1].man=1;
+        fora(tr);
+        aviso=(qtd>1?qtd+' saltos registrados':'Salto registrado')+' no '+tn+'º trimestre de '+ta+'.'+(r.cota?' Cota do '+tn+'º trimestre computada.':'');
+      }
       $('svTri').dataset.man=''; salvar(); svRender(); svCotaPadrao();
-      $('svQtd').value=1; $('svMsg').textContent=(qtd>1?qtd+' saltos registrados':'Salto registrado')+' no '+tn+'º trimestre de '+ta+'.'+(r.cota?' Cota do '+tn+'º trimestre computada.':'');
+      $('svQtd').value=1; $('svMsg').textContent=aviso;
     };
     $('svHist').onclick=async ev=>{
       const b=ev.target.closest('[data-rs]'); if(!b) return;
