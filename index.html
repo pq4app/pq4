@@ -489,8 +489,8 @@ function folgaAtual(p,ref,aux){
 const TIPOS_IMP=['Serviço','Férias','Baixado','Missão','Rodoviária','Outro'];
 const IMP_LONGO=['Férias','Baixado'];
 function impLongo(t){ return IMP_LONGO.includes(t); }
-let SITUACOES=[['Pronto',1],['MS',1],['Cmt',0],['Scmt',0],['Adj Cmdo',0],['Formação Básica',0],['Curso Dompsa',0],['Curso Prec',0],['Curso Salto Livre',0],['RTBS/RTMS',0],['RTMS',0],['Fora - Baixado',0],['Fora - Na rota',0],['Transferido',0]];
-function carregarSit(){ try{ const c=JSON.parse(localStorage.getItem('pq4_sit')||'null'); if(Array.isArray(c)&&c.length) SITUACOES=c; }catch(e){} }
+let SITUACOES=[['Pronto',1],['MS',1],['Cmt',0],['SCmt',0],['Adj Cmdo',0],['Formação Básica',0],['Curso Dompsa',0],['Curso Prec',0],['Curso Salto Livre',0],['RTBS/RTMS',0],['RTMS',0],['Fora - Baixado',0],['Fora - Na rota',0],['Transferido',0]];
+function carregarSit(){ try{ const c=JSON.parse(localStorage.getItem('pq4_sit')||'null'); if(Array.isArray(c)&&c.length) SITUACOES=c.map(x=>x&&x[0]==='Scmt'?['SCmt',x[1]]:x); }catch(e){} }
 function salvarSit(){ try{ localStorage.setItem('pq4_sit',JSON.stringify(SITUACOES)); }catch(e){} }
 function disponivel(p){ const s=SITUACOES.find(x=>x[0].toLowerCase()===String(p.situacao||'Pronto').toLowerCase()); return s?!!s[1]:true; }
 const PRIORIDADES=[[1,'Carreira cota incompleta'],[2,'Temp cota incompleta'],[3,'NB cota incompleta'],[4,'Efetivo variável'],[5,'Cota completa']];
@@ -506,6 +506,7 @@ function impedimentoEm(p,data){
   return (p.imped||[]).find(i=>i.de<=data && (impLongo(i.tipo)||data<=i.ate))||null;
 }
 function migrar(p){
+  if(p.situacao==='Scmt') p.situacao='SCmt';
   if(!Array.isArray(p.funcoes)) p.funcoes=p.funcao?[p.funcao]:[];
   delete p.funcao;
   if(p.folgaBase===undefined){ p.folgaBase=Number(p.folga)||0; p.baseData=hojeISO(); }
@@ -760,7 +761,7 @@ async function xlsxPadraoParaCSV(buf){
     for(let r=4;r<A.linhas.length;r++){ const L=A.linhas[r]; const nr=nrp(cel(L,3)); if(!nr) continue;
       const g=cel(L,6); d[nr]={st:String(cel(L,1)).trim().toLowerCase(), f:typeof g==='number'?Math.trunc(g):null}; } return d; };
   const MS=lerEsc(nM), AX=lerEsc(nA), FORA=['rtbs/rtms','rtms','fora'];
-  const SIT={}; ['Pronto','MS','Cmt','Scmt','Adj Cmdo','Formação Básica','Curso Dompsa','Curso Prec','Curso Salto Livre','RTBS/RTMS','RTMS'].forEach(x=>SIT[x.toLowerCase()]=x); SIT['fora - baixado']='Fora - Baixado';
+  const SIT={}; ['Pronto','MS','Cmt','SCmt','Adj Cmdo','Formação Básica','Curso Dompsa','Curso Prec','Curso Salto Livre','RTBS/RTMS','RTMS'].forEach(x=>SIT[x.toLowerCase()]=x); SIT['fora - baixado']='Fora - Baixado';
   const BL=[[108,109,110,111,112,113],[87,88,89,90,91,92],[74,75,76,77,78,79],[61,62,63,64,65,66]];
   const SB=[[(ANO-1)+'-4',94,95,null,96,null,null],[ANO+'-1',61,62,63,64,65,66],[ANO+'-2',74,75,76,77,78,79],[ANO+'-3',87,88,89,90,91,92],[ANO+'-4',108,109,110,111,112,113]];
   let cG=-1; for(let r=2;r<5&&cG<0;r++){ (G.linhas[r]||[]).forEach((v,i)=>{ if(cG<0&&/guerra/i.test(String(v))) cG=i; }); }
