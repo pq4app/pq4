@@ -1912,6 +1912,14 @@ if(typeof document!=='undefined'){
       if(itens[0]) itens[0]={...itens[0],fk:v.mi+'|'+v.fun+'|'+v.k};
       grupos.push({mi:v.mi,aer:v.aer,fun:v.fun,n:1,itens,fk:v.mi+'|'+v.fun+'|'+v.k});
     }
+    // funções escolhidas na mão que não estavam marcadas na missão: entram como vaga extra
+    manuais.filter(x=>x.fun).forEach(x=>{
+      if(vagas.some(v=>v.mi===x.mi&&v.fun===x.fun&&v.k===x.k)) return;
+      const o=ordem.find(q=>q.mi===x.mi), pm=militares.find(q=>q.nrPqdt===x.nr); if(!o||!pm) return;
+      const it={p:{...pm,folga:folgaAtual(pm,data),folgaAux:folgaAtual(pm,data,true)},motivo:'manual',fk:x.mi+'|'+x.fun+'|'+x.k};
+      grupos.push({mi:x.mi,aer:o.m.aer,fun:x.fun,n:1,itens:[it],fk:it.fk});
+    });
+    grupos.sort((a,b)=>TODAS_FUNCOES.indexOf(a.fun)-TODAS_FUNCOES.indexOf(b.fun));
     // saltadores normais de cada avião; MS AV e MS EQ ocupam vagas do total
     const normal=[], infos=[];
     // divisão de vagas por subunidade (só saltadores normais)
@@ -2439,9 +2447,9 @@ if(typeof document!=='undefined'){
         const p=militares[i];
         const jaEsc=ultimo&&(ultimo.normal.some(x=>x.p.nrPqdt===p.nrPqdt)||ultimo.grupos.some(g=>g.itens[0]&&g.itens[0].p.nrPqdt===p.nrPqdt));
         if(jaEsc){ avisar(nomeG(p)+' já está nesta escala.'); return; }
-        const fs=[]; (ultimo?ultimo.grupos:[]).filter(g=>g.mi===mi).forEach(g=>{ if(!fs.includes(g.fun)&&qualifica(p,g.fun)) fs.push(g.fun); });
+        const mis=ultimo&&ultimo.missoes.find(x=>x.mi===mi), fs=(mis?AERONAVES[mis.aer]||[]:[]).filter(f=>qualifica(p,f));
         if(!fs.length){ manuais.push({nr:p.nrPqdt,mi}); const y=window.scrollY; gerar(true); window.scrollTo(0,y); return; }
-        res.innerHTML=`<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span class="small" style="flex:1;min-width:0">${esc(p.posto)} <b>${esc(nomeG(p))}</b></span><select data-addfun style="flex:0 0 auto;max-width:120px"><option value="">Saltador</option>${fs.map(f=>`<option>${esc(f)}</option>`).join('')}</select><button class="mini" style="margin:0" data-addok="${mi}|${esc(p.nrPqdt)}">OK</button></div>`;
+        t.parentElement.innerHTML=`<div style="display:flex;gap:6px;align-items:center"><span class="small" style="flex:1;min-width:0">${esc(p.posto)} <b>${esc(nomeG(p))}</b></span><select data-addfun style="flex:0 0 auto;max-width:120px"><option value="">Saltador</option>${fs.map(f=>`<option>${esc(f)}</option>`).join('')}</select><button class="mini" style="margin:0" data-addok="${mi}|${esc(p.nrPqdt)}">OK</button></div><button class="mini" style="margin:8px 0 0" data-add="${mi}">+ Escalar</button>`;
       });
     });
     $('resultado').addEventListener('click',e=>{
@@ -2459,7 +2467,7 @@ if(typeof document!=='undefined'){
         else {
           const gs=ultimo.grupos.filter(g=>g.mi===mi&&g.fun===fun);
           const g=gs.find(x=>!x.itens[0])||gs.find(x=>x.itens[0]&&x.itens[0].motivo!=='manual')||gs[0];
-          const k=g?+g.fk.split('|')[2]:0;
+          const k=g?+g.fk.split('|')[2]:(manuais.filter(x=>x.mi===mi&&x.fun===fun).reduce((a,x)=>Math.max(a,x.k+1),0));
           manuais=manuais.filter(x=>!(x.fun===fun&&x.mi===mi&&x.k===k)); manuais.push({nr,mi,fun,k});
         }
         const y=window.scrollY; gerar(true); window.scrollTo(0,y); return;
