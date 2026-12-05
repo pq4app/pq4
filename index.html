@@ -432,6 +432,7 @@ main>section:not(.hide){flex:1}
     <div>
     <button class="ghost pill" id="exportarXlsx">Exportar planilha atualizada (Excel)</button>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="expXls">Saltos (Excel)</button></div>
+    <div id="arqAnos" style="margin-top:12px"></div>
     </div>
     </div>
     </details>
@@ -1472,6 +1473,13 @@ if(typeof document!=='undefined'){
     const om=getSigla()||getOM();
     el.innerHTML=(om?`<div class="hBig">${esc(om)}</div>`:'')+`<div><span class="hNum">${militares.length}</span> <span class="hSub">militares carregados</span></div><div class="hSub">${triAtual.n}º trimestre de ${triAtual.ano}</div>`;
   }
+  const KEY_ANOS='pq4_arq_anos';
+  function lerAnos(){ try{ const a=JSON.parse(localStorage.getItem(KEY_ANOS)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
+  function renderArqAnos(){
+    const el=$('arqAnos'); if(!el) return; const L=lerAnos().sort((a,b)=>b.ano-a.ano);
+    if(!L.length){ el.innerHTML=''; return; }
+    el.innerHTML='<div class="small" style="margin-bottom:6px;color:var(--muted)">Anos arquivados</div>'+L.map(a=>`<div class="row" style="margin:0 0 6px;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0"><b>${a.ano}</b><div class="small">${a.n} militares · fechado em ${dataBR(a.em)}</div></div><button class="ghost pill" data-arqano="${a.ano}" style="width:auto;margin:0;padding:8px 14px">Baixar</button></div>`).join('');
+  }
   function renderTriInfo(){ const el=$('triInfo'); if(el) el.textContent='Trimestre aberto: '+triAtual.n+'º de '+triAtual.ano; }
   let missoes=[{aer:'KC-390',funs:[],periodo:'manha',nSalt:0,data:hojeISO()}];
   const dataMis=m=>(m&&m.data)||hojeISO();
@@ -2161,7 +2169,7 @@ if(typeof document!=='undefined'){
       $('barra').classList.toggle('hide',t==='home');
       $('tituloTela').textContent=TELAS[t]||'';
       if(t==='lista'){ mlSel=null; mlFiltro=''; $('mlBusca').value=''; renderLista(); }
-      if(t==='dados'){ renderTriInfo(); renderImpStatus(); }
+      if(t==='dados'){ renderTriInfo(); renderImpStatus(); renderArqAnos(); }
       if(t==='pq9') pq9Abrir();
       if(t==='pq7'&&abrirPQ7) abrirPQ7();
       if(t==='pq8'&&abrirPQ8) abrirPQ8();
@@ -2329,12 +2337,20 @@ if(typeof document!=='undefined'){
     $('exportarXlsx').onclick=()=>{ if(!militares.length){ avisar('Não há militares para exportar.'); return; } const d=hojeISO(); baixarArquivo(modeloXlsx(militares,triAtual.ano),'Controle_de_Salto_atualizado_'+d+'.xlsx'); };
     $('arqCsv').addEventListener('change',e=>{ const f=e.target.files[0]; $('csvNome').textContent=f?f.name:'Nenhum arquivo'; });
     $('novoTri').onclick=async()=>{
-      const prox=proxTri(triAtual);
-      if(!(await perguntar('Finalizar o '+triAtual.n+'º trimestre de '+triAtual.ano+'? Os saltos passam a contar para o '+prox.n+'º trimestre de '+prox.ano+'.'))) return;
-      militares.forEach(p=>{ p.snap=p.snap||{}; p.snap[triAtual.ano+'-'+triAtual.n]={sa:p.sa||0,sl:p.sl||0,quotas:p.quotas||0,posto:p.ultimoPosto||p.posto,ultimo:p.ultimo||''}; p.saltosTri=0; }); triAtual=prox; salvarTri(); salvar(); renderLista(); renderTriInfo();
-      avisar('Trimestre finalizado. Aberto agora: '+prox.n+'º de '+prox.ano+'.');
+      const prox=proxTri(triAtual), fechaAno=triAtual.n>=4;
+      if(!(await perguntar(fechaAno?('Finalizar o 4º trimestre e arquivar '+triAtual.ano+'? O ano fica guardado em Planilhas e '+prox.ano+' abre com os mesmos militares, no '+prox.n+'º trimestre.'):('Finalizar o '+triAtual.n+'º trimestre de '+triAtual.ano+'? Os saltos passam a contar para o '+prox.n+'º trimestre de '+prox.ano+'.')))) return;
+      militares.forEach(p=>{ p.snap=p.snap||{}; p.snap[triAtual.ano+'-'+triAtual.n]={sa:p.sa||0,sl:p.sl||0,quotas:p.quotas||0,posto:p.ultimoPosto||p.posto,ultimo:p.ultimo||''}; p.saltosTri=0; });
+      let arqOk=true;
+      if(fechaAno){
+        const L=lerAnos().filter(a=>a.ano!==triAtual.ano); L.push({ano:triAtual.ano,em:hojeISO(),n:militares.length,mil:JSON.parse(JSON.stringify(militares))});
+        try{ localStorage.setItem(KEY_ANOS,JSON.stringify(L)); }catch(e){ arqOk=false; }
+      }
+      triAtual=prox; salvarTri(); salvar(); renderLista(); renderTriInfo(); renderArqAnos();
+      avisar(fechaAno?(arqOk?('Ano arquivado. Aberto agora: '+prox.n+'º de '+prox.ano+'.'):('Não coube no armazenamento do aparelho. Baixe antes a planilha do ano. Aberto agora: '+prox.n+'º de '+prox.ano+'.')):('Trimestre finalizado. Aberto agora: '+prox.n+'º de '+prox.ano+'.'));
     };
     $('expXls').onclick=exportarXls;
+    $('arqAnos').addEventListener('click',e=>{ const b=e.target.closest('[data-arqano]'); if(!b) return; const a=lerAnos().find(x=>x.ano===+b.dataset.arqano); if(a) baixarArquivo(modeloXlsx(a.mil,a.ano),'Controle_de_Salto_'+a.ano+'_arquivado.xlsx'); });
+    renderArqAnos();
     $('pq2Escalas').addEventListener('click',ev=>{ const b=ev.target.closest('[data-esc]'); if(b) ativarEscala(+b.dataset.esc); });
     bindArqPQ2(); bindSalto(); bindPQ9(); bindSit(); bindFiltro(); bindCadastro(); bindBuscaMil(); abrirPQ7=montarPQ78('pq7'); abrirPQ8=montarPQ78('pq8');
     $('apagar').onclick=async()=>{
