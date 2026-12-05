@@ -281,7 +281,7 @@ main>section:not(.hide){flex:1}
     </details>
   </div>
   <div class="card small" id="pq7Resumo" style="display:none"></div>
-  <div class="row" style="gap:10px"><button class="primary" id="pq7Pdf" style="margin:0">Baixar PDF</button><button class="ghost" id="pq7Doc" style="margin:0">Baixar Word</button></div>
+  <div class="row" style="gap:10px"><button class="primary" id="pq7Pdf" style="margin:0">Baixar PDF</button><button class="ghost" id="pq7Doc" style="margin:0;padding:14px;font-size:16px;font-weight:600;letter-spacing:.4px">Baixar Word</button></div>
 </section>
 <section id="tab-pq8" class="hide">
   <div class="card">
@@ -308,7 +308,7 @@ main>section:not(.hide){flex:1}
     </details>
   </div>
   <div class="card small" id="pq8Resumo" style="display:none"></div>
-  <div class="row" style="gap:10px"><button class="primary" id="pq8Pdf" style="margin:0">Baixar PDF</button><button class="ghost" id="pq8Doc" style="margin:0">Baixar Word</button></div>
+  <div class="row" style="gap:10px"><button class="primary" id="pq8Pdf" style="margin:0">Baixar PDF</button><button class="ghost" id="pq8Doc" style="margin:0;padding:14px;font-size:16px;font-weight:600;letter-spacing:.4px">Baixar Word</button></div>
 </section>
 <section id="tab-pq9" class="hide">
   <div class="card">
@@ -1127,8 +1127,8 @@ async function pdfBlob(frag,paisagem,mg){
   const host=document.createElement('div');
   host.style.cssText='position:absolute;left:-99999px;top:0;width:'+(PW-mg.l-mg.r)+'px;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:12px;-webkit-text-size-adjust:100%;text-size-adjust:100%';
   host.innerHTML=frag; document.body.appendChild(host);
-  const W=PW-mg.l-mg.r, H=Math.max(host.scrollHeight,10);
-  const hT=host.getBoundingClientRect().top, bordas=[...host.querySelectorAll('tr,p,div')].map(r=>r.getBoundingClientRect().bottom-hT);   // fim de cada linha da tabela: a página nunca corta uma linha ao meio
+  const W=PW-mg.l-mg.r, H=Math.max(host.scrollHeight,10)+(uma?0:40);   // folga embaixo: nada do fim do texto é cortado
+  const hT=host.getBoundingClientRect().top, quebras=[...host.querySelectorAll('[data-quebra]')].map(r=>r.getBoundingClientRect().top-hT), bordas=[...host.querySelectorAll('tr,p,div')].map(r=>r.getBoundingClientRect().bottom-hT);   // fim de cada linha da tabela: a página nunca corta uma linha ao meio
   const thE=host.querySelector('thead'), tbE=host.querySelector('table'), thR=thE?thE.getBoundingClientRect():null, thTop=thR?thR.top-hT:0, thH=thR?thR.height:0, tbBot=tbE?tbE.getBoundingClientRect().bottom-hT:0;   // cabeçalho da tabela: repete nas páginas seguintes
   host.style.position='static'; host.style.left='0';
   const xml=new XMLSerializer().serializeToString(host);
@@ -1149,7 +1149,7 @@ async function pdfBlob(frag,paisagem,mg){
     }catch(e){}
   }
   const pgs=[];
-  if(!uma){ let sy=0; while(sy<H-1){ const rp=thH>0&&sy>0&&sy<tbBot-5, lim=sy+area-(rp?thH:0); if(lim>=H){ pgs.push([sy,H-sy,rp]); break; } const cand=bordas.filter(b=>b>sy+20&&b<=lim); const cut=cand.length?Math.max(...cand):lim; pgs.push([sy,cut-sy,rp]); sy=cut; } if(!pgs.length) pgs.push([0,H,false]); }
+  if(!uma){ let sy=0; while(sy<H-1){ const rp=thH>0&&sy>0&&sy<tbBot-5, lim=sy+area-(rp?thH:0); const qb=quebras.find(b=>b>sy+5&&b<=lim); if(qb!==undefined){ pgs.push([sy,qb-sy,rp]); sy=qb; continue; } if(lim>=H){ pgs.push([sy,H-sy,rp]); break; } const cand=bordas.filter(b=>b>sy+20&&b<=lim); const cut=cand.length?Math.max(...cand):lim; pgs.push([sy,cut-sy,rp]); sy=cut; } if(!pgs.length) pgs.push([0,H,false]); }
   const paginas=uma?1:pgs.length, jpgs=[];
   for(let p=0;p<paginas;p++){
     const c=document.createElement('canvas'); c.width=Math.round(PW*ESC); c.height=Math.round(PH*ESC);
@@ -1264,7 +1264,18 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <p style="text-align:center;font-weight:bold">HOMOLOGAÇÃO DE CADASTRO DE SALTOS COM PARAQUEDAS DE AERONAVE MILITAR EM VOO E QUOTAS DE COMPENSAÇÃO ORGÂNICA PARAQUEDISTA.</p>
   <p style="text-align:justify;text-indent:30px">${tipo==='pq7'?'Publico':'Público'} o número de saltos realizados e quotas incorporadas pelos Oficiais e Praças Paraquedistas pertencentes a este Comando, bem como à sua disposição, <b>${refere},</b> ${artigos} do Plano de Provas para a Atividade Especial de Salto com Paraquedas no Cumprimento de Missão Militar, e seu Anexo A, aprovado pela Port Cmt Ex Nr 2341, de 9 Out 24 (EB 10-P-01.003) 4ª Edição 2024:</p>
   <table style="width:100%;border-collapse:collapse;font-size:9px;line-height:1.15"><thead style="display:table-header-group">${cab}</thead><tbody>${rows}</tbody></table>
-  <div style="page-break-before:always"></div>
+  ${pdf?`<div data-quebra="1" style="height:1px"></div>
+  <div style="margin-top:6px">LEGENDA${tipo==='pq7'?'S':''}:</div>
+  <table style="width:100%;border-collapse:collapse;font-size:10px;line-height:1.2;margin-top:2px">${leg.map(([a,b])=>`<tr><td style="border:1px solid #000;padding:1px 4px;text-align:center;font-weight:bold;width:34px">${a}</td><td style="border:1px solid #000;padding:1px 4px">${esc(b)}</td></tr>`).join('')}</table>
+  <div data-quebra="1" style="height:1px"></div>
+  <div style="margin-top:6px">OBSERVAÇÃO:</div>
+  <table style="width:100%;border-collapse:collapse;font-size:10px;line-height:1.2;margin-top:2px">${OBS46.map((t,i)=>`<tr><td style="border:1px solid #000;padding:0 4px;text-align:center;font-weight:bold;width:34px">${i+1}.</td><td style="border:1px solid #000;padding:0 4px">${esc(t)}</td></tr>`).join('')}</table>
+  <p style="margin-top:14px">- Em consequência:</p>
+  <p style="margin:0 0 0 30px">- Secretaria providencie a confecção da cópia autêntica da matéria referente aos militares transferidos deste Comando; e</p>
+  <p style="margin:0 0 0 30px">- Os demais interessados tomem conhecimento e providências decorrentes.</p>
+  <div style="text-align:center;margin-top:18px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:340px">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</span></div><div style="text-align:center;margin-top:8px">- Sem alteração</div>
+  <div style="text-align:center;margin-top:12px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:340px">4ª PARTE – JUSTIÇA E DISCIPLINA</span></div><div style="text-align:center;margin-top:8px">- Sem alteração.</div>
+  <div style="text-align:center;margin-top:46px"><span style="display:inline-block;border-top:1px solid #000;padding-top:3px;min-width:330px;font-weight:bold">${esc(String(cfg.cmt||'').toUpperCase())}</span><br><span style="font-size:10px">Cmt ${esc(getSigla())}</span></div></div>`:`<div style="page-break-before:always"></div>
   <div style="font-weight:bold;margin-top:6px">LEGENDA${tipo==='pq7'?'S':''}:</div>
   ${leg.map(([a,b])=>`<div style="display:flex;gap:10px"><b style="flex:0 0 18px">${a}</b><span>${esc(b)}</span></div>`).join('')}
   <div style="font-weight:bold;margin-top:8px">OBSERVAÇÃO:</div>
@@ -1274,7 +1285,7 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <p style="margin:0 0 0 30px">- Os demais interessados tomem conhecimento e providências decorrentes.</p>
   <div style="text-align:center;font-weight:bold;margin-top:10px">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</div><div style="text-align:center">Sem alteração.</div>
   <div style="text-align:center;font-weight:bold;margin-top:8px">4ª PARTE – JUSTIÇA E DISCIPLINA</div><div style="text-align:center">Sem alteração.</div>
-  <div style="text-align:center;margin-top:36px">${esc(String(cfg.cmt||'').toUpperCase())}<br>Cmt ${esc(getSigla())}</div></div>`;
+  <div style="text-align:center;margin-top:36px">${esc(String(cfg.cmt||'').toUpperCase())}<br>Cmt ${esc(getSigla())}</div></div>`}`;
 }
 
 
@@ -1380,7 +1391,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   // campos variáveis do modelo vêm marcados em vermelho: no documento final tudo é preto
   arqs.forEach(a=>{ if(typeof a[1]==='string') a[1]=a[1].replace(/FF0000/gi,'000000'); });
   // compatibilidade com Word 2007/2010: start/end (ISO) viram left/right
-  arqs.forEach(a=>{ if(typeof a[1]==='string'&&/\.xml$/.test(a[0])) a[1]=a[1].replace(/(\sw:)start="/g,'$1left="').replace(/(\sw:)end="/g,'$1right="').replace(/<w:start (w:w=)/g,'<w:left $1').replace(/<w:end (w:w=)/g,'<w:right $1'); });
+  arqs.forEach(a=>{ if(typeof a[1]==='string'&&/\.xml$/.test(a[0])) a[1]=a[1].replace(/(\sw:)start="/g,'$1left="').replace(/(\sw:)end="/g,'$1right="').replace(/<w:start (w:w=)/g,'<w:left $1').replace(/<w:end (w:w=)/g,'<w:right $1').replace(/ (title|descr)=""/g,''); });
   const saida=arqs.map(([nome,d])=>[nome,d]);
   return new Blob([zipStore(saida)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
 }
