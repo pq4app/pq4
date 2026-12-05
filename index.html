@@ -1126,16 +1126,30 @@ async function pdfBlob(frag,paisagem,mg){
   const host=document.createElement('div');
   host.style.cssText='position:absolute;left:-99999px;top:0;width:'+(PW-mg.l-mg.r)+'px;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:12px;-webkit-text-size-adjust:100%;text-size-adjust:100%';
   host.innerHTML=frag; document.body.appendChild(host);
-  const W=PW-mg.l-mg.r, H=Math.max(host.scrollHeight,10)+(uma?0:40);   // folga embaixo: nada do fim do texto é cortado
-  const hT=host.getBoundingClientRect().top, quebras=[...host.querySelectorAll('[data-quebra]')].map(r=>r.getBoundingClientRect().top-hT), bordas=[...host.querySelectorAll('tr,p,div')].map(r=>r.getBoundingClientRect().bottom-hT);   // fim de cada linha da tabela: a página nunca corta uma linha ao meio
-  const thE=host.querySelector('thead'), tbE=host.querySelector('table'), thR=thE?thE.getBoundingClientRect():null, thTop=thR?thR.top-hT:0, thH=thR?thR.height:0, tbBot=tbE?tbE.getBoundingClientRect().bottom-hT:0;   // cabeçalho da tabela: repete nas páginas seguintes
+  const W=PW-mg.l-mg.r; let H=Math.max(host.scrollHeight,10)+(uma?0:40);   // folga embaixo: nada do fim do texto é cortado
+  const fimE=host.querySelector('[data-fim]'); const hT=host.getBoundingClientRect().top, fimTop=fimE?fimE.getBoundingClientRect().top-hT:0; let quebras=[...host.querySelectorAll('[data-quebra]')].map(r=>r.getBoundingClientRect().top-hT), bordas=[...host.querySelectorAll('tr,p,div')].map(r=>r.getBoundingClientRect().bottom-hT);   // fim de cada linha da tabela: a página nunca corta uma linha ao meio
+  const thE=host.querySelector('thead'), tbE=host.querySelector('table'), thR=thE?thE.getBoundingClientRect():null; let thTop=thR?thR.top-hT:0, thH=thR?thR.height:0, tbBot=tbE?tbE.getBoundingClientRect().bottom-hT:0;   // cabeçalho da tabela: repete nas páginas seguintes
   host.style.position='static'; host.style.left='0';
   const xml=new XMLSerializer().serializeToString(host);
   host.remove();
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%">${xml}</foreignObject></svg>`;
+  const Hs=uma?H:Math.ceil(H*1.2)+120, svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hs}"><foreignObject width="100%" height="100%">${xml}</foreignObject></svg>`;
   const img=new Image(); img.decoding='sync';
   await new Promise((ok,er)=>{ img.onload=ok; img.onerror=()=>er(new Error('render')); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); });
   const area=PH-mg.t-mg.b;
+  // o navegador (ex.: iPhone) pode desenhar o texto com altura diferente da medida: acha a faixa quase branca do fim e ajusta onde cada página corta
+  if(!uma&&fimE){
+    try{
+      const m=document.createElement('canvas'); m.width=W; m.height=Hs; const g2=m.getContext('2d',{willReadFrequently:true});
+      g2.fillStyle='#fff'; g2.fillRect(0,0,W,Hs); g2.drawImage(img,0,0,W,Hs);
+      const d=g2.getImageData(0,0,W,Hs).data; let hit=-1;
+      for(let y=Hs-1;y>=0&&hit<0;y--){ const r0=y*W*4; for(let x=0;x<W;x+=3){ const i=r0+x*4; if(d[i]>=253&&d[i]<=254&&d[i+1]>=253&&d[i+1]<=254&&d[i+2]>=252&&d[i+2]<=253){ hit=y; break; } } }
+      if(hit>0){
+        const k=Math.min(1.3,Math.max(0.85,(hit-3)/Math.max(1,fimTop)));
+        if(Math.abs(k-1)>0.002){ quebras=quebras.map(b=>b*k); bordas=bordas.map(b=>b*k); thTop*=k; thH*=k; tbBot*=k; }
+        H=Math.min(Hs,Math.ceil(hit+30));
+      } else H=Hs;
+    }catch(e){ H=Math.min(Hs,Math.ceil(H*1.1)+60); }
+  }
   // uma página: mede onde o conteúdo realmente termina (pixels não brancos), não a altura do contêiner
   let Hc=H;
   if(uma){
@@ -1274,7 +1288,7 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <p style="margin:0 0 0 30px">- Os demais interessados tomem conhecimento e providências decorrentes.</p>
   <div style="text-align:center;margin-top:18px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:340px">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</span></div><div style="text-align:center;margin-top:8px">- Sem alteração</div>
   <div style="text-align:center;margin-top:12px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:340px">4ª PARTE – JUSTIÇA E DISCIPLINA</span></div><div style="text-align:center;margin-top:8px">- Sem alteração.</div>
-  <div style="text-align:center;margin-top:46px"><span style="display:inline-block;border-top:1px solid #000;padding-top:3px;min-width:330px;font-weight:bold">${esc(String(cfg.cmt||'').toUpperCase())}</span><br><span style="font-size:10px">Cmt ${esc(getSigla())}</span></div></div>`:`<div style="page-break-before:always"></div>
+  <div style="text-align:center;margin-top:46px"><span style="display:inline-block;border-top:1px solid #000;padding-top:3px;min-width:330px;font-weight:bold">${esc(String(cfg.cmt||'').toUpperCase())}</span><br><span style="font-size:10px">Cmt ${esc(getSigla())}</span></div><div data-fim style="height:4px;background:rgb(254,254,253)"></div></div>`:`<div style="page-break-before:always"></div>
   <div style="font-weight:bold;margin-top:6px">LEGENDA${tipo==='pq7'?'S':''}:</div>
   ${leg.map(([a,b])=>`<div style="display:flex;gap:10px"><b style="flex:0 0 18px">${a}</b><span>${esc(b)}</span></div>`).join('')}
   <div style="font-weight:bold;margin-top:8px">OBSERVAÇÃO:</div>
