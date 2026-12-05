@@ -165,7 +165,7 @@ html.spOn,html.spOn body{background:#cfdcf7 !important}
 .hRes{margin:0 0 12px;padding:12px 14px}
 .hBig{font-size:24px;font-weight:700;color:var(--accent);line-height:1.25}
 .hNum{font-size:18px;font-weight:400;color:var(--accent)}
-.hSub{font-size:14px;color:var(--muted,#5a6482)}
+.hSub{font-size:14px;color:var(--accent)}
 .hTopo{margin-top:0;margin-bottom:12px}
 .hMeio{display:flex;flex-direction:column;padding:4px 0 16px}
 .hFim{margin-top:0}
@@ -1784,9 +1784,13 @@ if(typeof document!=='undefined'){
     </details>`;
   }
   let mlSel=null, mlFiltro='';
+  function triUltimo(p){
+    const x=(p.saltos||[]).filter(s=>s.data===p.ultimo).pop();
+    return x&&x.tri&&x.ano?' · '+x.tri+'º tri '+x.ano:'';
+  }
   function cardMil(p,i){
     return `<div class="card" style="margin:6px 0 10px;box-shadow:inset 2px 2px 6px rgba(37,70,143,.12)">
-        <div class="small">Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}</div>
+        <div class="small">Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}${triUltimo(p)}</div>
         <label>Situação<select data-i="${i}" data-c="situacao">${SITUACOES.map(([n,d])=>`<option ${n.toLowerCase()===String(p.situacao||'Pronto').toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
         ${disponivel(p)?'':'<div class="warn" style="margin-top:4px">Indisponível para salto: não entra na escala.</div>'}
         ${impedimentosHTML(p,i)}
