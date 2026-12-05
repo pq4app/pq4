@@ -2007,7 +2007,6 @@ if(typeof document!=='undefined'){
     return `<div class="card" style="margin:6px 0 10px;box-shadow:inset 2px 2px 6px rgba(37,70,143,.12)">
         <div class="small">Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}${triUltimo(p)}</div>
         <label>Situação<select data-i="${i}" data-c="situacao">${SITUACOES.map(([n,d])=>`<option ${n.toLowerCase()===String(p.situacao||'Pronto').toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select></label>
-        ${disponivel(p)?'':'<div class="warn" style="margin-top:4px">Indisponível para salto: não entra na escala.</div>'}
         <details class="res" style="margin-top:12px"><summary>Mais dados</summary>
         <div class="grid">
           <label>Saltos no trimestre<input type="number" min="0" data-i="${i}" data-c="saltosTri" value="${esc(p.saltosTri)}"></label>
