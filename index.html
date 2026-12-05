@@ -1137,11 +1137,12 @@ async function pdfBlob(frag,paisagem,mg){
   await new Promise((ok,er)=>{ img.onload=ok; img.onerror=()=>er(new Error('render')); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); });
   const area=PH-mg.t-mg.b;
   // o navegador (ex.: iPhone) pode desenhar o texto com altura diferente da medida: acha a faixa quase branca do fim e ajusta onde cada página corta
+  let pix=null;
   if(!uma&&fimE){
     try{
       const m=document.createElement('canvas'); m.width=W; m.height=Hs; const g2=m.getContext('2d',{willReadFrequently:true});
       g2.fillStyle='#fff'; g2.fillRect(0,0,W,Hs); g2.drawImage(img,0,0,W,Hs);
-      const d=g2.getImageData(0,0,W,Hs).data; let hit=-1;
+      const d=g2.getImageData(0,0,W,Hs).data; pix=d; let hit=-1;
       for(let y=Hs-1;y>=0&&hit<0;y--){ const r0=y*W*4; for(let x=0;x<W;x+=3){ const i=r0+x*4; if(d[i]>=253&&d[i]<=254&&d[i+1]>=253&&d[i+1]<=254&&d[i+2]>=252&&d[i+2]<=253){ hit=y; break; } } }
       if(hit>0){
         const k=Math.min(1.3,Math.max(0.85,(hit-3)/Math.max(1,fimTop)));
@@ -1162,7 +1163,10 @@ async function pdfBlob(frag,paisagem,mg){
     }catch(e){}
   }
   const pgs=[];
-  if(!uma){ let sy=0; while(sy<H-1){ const rp=thH>0&&sy>0&&sy<tbBot-5, lim=sy+area-(rp?thH:0); const qb=quebras.find(b=>b>sy+5&&b<=lim); if(qb!==undefined){ pgs.push([sy,qb-sy,rp]); sy=qb; continue; } if(lim>=H){ pgs.push([sy,H-sy,rp]); break; } const cand=bordas.filter(b=>b>sy+20&&b<=lim); const cut=cand.length?Math.max(...cand):lim; pgs.push([sy,cut-sy,rp]); sy=cut; } if(!pgs.length) pgs.push([0,H,false]); }
+  // a página só corta numa linha em branco (entre linhas de texto) ou em cima de uma linha de tabela: nunca no meio de um texto
+  const escuro=y=>{ let n=0,t=0; const r0=y*W*4; for(let x=0;x<W;x+=2){ t++; const i=r0+x*4; if(pix[i]<200||pix[i+1]<200||pix[i+2]<200) n++; } return n/t; };
+  const ajusta=(c,sy,lim)=>{ if(!pix) return c; const y0=Math.round(c); for(let dd=0;dd<=24;dd++) for(const sg of (dd?[-1,1]:[0])){ const y=y0+sg*dd; if(y<=lim&&y>sy+20&&y<Hs){ const f=escuro(y); if(f<0.01||f>0.95) return y; } } return c; };
+  if(!uma){ let sy=0; while(sy<H-1){ const rp=thH>0&&sy>0&&sy<tbBot-5, lim=sy+area-(rp?thH:0); const qb=quebras.find(b=>b>sy+5&&b<=lim); if(qb!==undefined){ pgs.push([sy,qb-sy,rp]); sy=qb; continue; } if(lim>=H){ pgs.push([sy,H-sy,rp]); break; } const cand=bordas.filter(b=>b>sy+20&&b<=lim); let cut=cand.length?Math.max(...cand):lim; cut=ajusta(cut,sy,lim); pgs.push([sy,cut-sy,rp]); sy=cut; } if(!pgs.length) pgs.push([0,H,false]); }
   const paginas=uma?1:pgs.length, jpgs=[];
   for(let p=0;p<paginas;p++){
     const c=document.createElement('canvas'); c.width=Math.round(PW*ESC); c.height=Math.round(PH*ESC);
@@ -1288,7 +1292,7 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <p style="margin:0 0 0 30px">- Os demais interessados tomem conhecimento e providências decorrentes.</p>
   <div style="text-align:center;margin-top:18px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:340px">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</span></div><div style="text-align:center;margin-top:8px">- Sem alteração</div>
   <div style="text-align:center;margin-top:12px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:340px">4ª PARTE – JUSTIÇA E DISCIPLINA</span></div><div style="text-align:center;margin-top:8px">- Sem alteração.</div>
-  <div style="text-align:center;margin-top:46px"><span style="display:inline-block;border-top:1px solid #000;padding-top:3px;min-width:330px;font-weight:bold">${esc(String(cfg.cmt||'').toUpperCase())}</span><br><span style="font-size:10px">Cmt ${esc(getSigla())}</span></div><div data-fim style="height:4px;background:rgb(254,254,253)"></div></div>`:`<div style="page-break-before:always"></div>
+  <div style="text-align:center;margin-top:46px"><span style="display:inline-block;font-weight:bold">${esc(String(cfg.cmt||'').toUpperCase())}</span><br><span style="font-size:10px">Cmt ${esc(getSigla())}</span></div><div data-fim style="height:4px;background:rgb(254,254,253)"></div></div>`:`<div style="page-break-before:always"></div>
   <div style="font-weight:bold;margin-top:6px">LEGENDA${tipo==='pq7'?'S':''}:</div>
   ${leg.map(([a,b])=>`<div style="display:flex;gap:10px"><b style="flex:0 0 18px">${a}</b><span>${esc(b)}</span></div>`).join('')}
   <div style="font-weight:bold;margin-top:8px">OBSERVAÇÃO:</div>
