@@ -551,6 +551,12 @@ function promoverMS(p){
 function funcoesDe(p){
   return Array.isArray(p.funcoes)?p.funcoes:[];
 }
+// Qualquer vaga de auxiliar (A1, A2, A3, AUX MS, OP INTER) é puxada da escala de Aux MS: quem tem uma função de auxiliar serve para todas. MS AV e MS EQ continuam exatas.
+function qualifica(p,funcao){
+  const f=funcoesDe(p);
+  if(FUNCOES[funcao]&&!FUNCOES[funcao].salta) return f.some(x=>FUNCOES[x]&&!FUNCOES[x].salta);
+  return f.includes(funcao);
+}
 // Saltador normal = nenhuma função de MS ou Auxiliar
 function ehSaltadorNormal(p){
   return funcoesDe(p).length===0;
@@ -607,7 +613,7 @@ function selectNormal(lista,n,periodo){
    "excluir" evita repetir quem já foi escalado em outra vaga da mesma escala. */
 function selectFolga(lista,n,funcao,excluir){
   const pool=lista
-    .filter(p=>funcoesDe(p).includes(funcao) && !(excluir&&excluir.has(p.nrPqdt)))
+    .filter(p=>qualifica(p,funcao) && !(excluir&&excluir.has(p.nrPqdt)))
     .map(p=>({...p,escalado:false}));
   const out=[];
   while(out.length<n){
@@ -831,7 +837,7 @@ function modeloXlsx(mil,anoRef){
       datas(Lv.c,r,LB,sal,'SL');
     });
     const esc=(sh,pred,aux)=>{ let k=0; mil.filter(m=>(m.funcoes||[]).some(pred)).forEach(m=>{ const r=4+k++, pr=Number(m.prioridade)||5; sh.c.push([r,0,k,0],[r,1,'PRONTO',0],[r,2,m.posto||'',0],[r,3,String(m.nrPqdt),0],[r,4,m.nome||'',0],[r,5,pr+' ('+pt(pr)+')',0],[r,6,folgaAtual(m,hj,aux),0]); }); };
-    esc(M,f=>f==='MS AV'||f==='MS EQ',false); esc(A,f=>/^A[123]$/.test(f),true);
+    esc(M,f=>f==='MS AV'||f==='MS EQ',false); esc(A,f=>/^(A[123]|AUX MS|OP INTER)$/.test(f),true);
   }
   const sheet=a=>{
     const por={}; a.c.forEach(([r,c,t,b])=>{ (por[r]=por[r]||[]).push([c,t,b]); });
@@ -2243,7 +2249,7 @@ if(typeof document!=='undefined'){
         const [fmi,ffun,fk]=t.dataset.fq.split('|');
         listaAchados(res,t.value,i=>{
           const p=militares[i];
-          if(!funcoesDe(p).includes(ffun)){ avisar(nomeG(p)+' não tem a função '+ffun+'.'); return; }
+          if(!qualifica(p,ffun)){ avisar(nomeG(p)+' não tem a função '+ffun+'.'); return; }
           const jaEsc=ultimo&&(ultimo.normal.some(x=>x.p.nrPqdt===p.nrPqdt)||ultimo.grupos.some(g=>g.itens[0]&&g.itens[0].p.nrPqdt===p.nrPqdt));
           if(jaEsc){ avisar(nomeG(p)+' já está nesta escala.'); return; }
           manuais=manuais.filter(x=>!(x.fun===ffun&&x.mi===+fmi&&x.k===+fk));
