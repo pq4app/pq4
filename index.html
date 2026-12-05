@@ -403,7 +403,7 @@ main>section:not(.hide){flex:1}
     <details class="res"><summary>Situações disponíveis para salto</summary>
       <div class="small" style="margin-top:6px">Marque as situações que entram na escala. As desmarcadas ficam fora.</div>
       <div id="sitLista" class="checks" style="grid-template-columns:1fr"></div>
-      <div class="row" style="margin-top:8px"><input type="text" id="sitNova" placeholder="Nova situação"><button class="ghost" id="sitAdd" style="margin:0;flex:0 0 auto;width:auto;padding:0 16px">Adicionar</button></div>
+      <div class="row" style="margin-top:8px;align-items:center"><input type="text" id="sitNova" placeholder="Nova situação" style="display:none"><button class="mini" id="sitAdd" style="margin:0;align-self:center;width:auto">+ Adicionar</button></div>
     </details>
   </div>
 </section>
@@ -2242,9 +2242,11 @@ if(typeof document!=='undefined'){
     carregarSit(); renderSit();
     $('sitLista').addEventListener('change',e=>{ const i=e.target.dataset.sit; if(i===undefined) return; SITUACOES[+i][1]=e.target.checked?1:0; salvarSit(); renderFiltro(); });
     $('sitAdd').onclick=()=>{
-      const n=$('sitNova').value.trim(); if(!n) return;
+      const inp=$('sitNova'), btn=$('sitAdd');
+      if(inp.style.display==='none'){ inp.style.display=''; btn.textContent='+ Salvar'; inp.focus(); return; }
+      const n=inp.value.trim(); if(!n){ inp.style.display='none'; btn.textContent='+ Adicionar'; return; }
       if(SITUACOES.some(x=>x[0].toLowerCase()===n.toLowerCase())){ avisar('Essa situação já existe.'); return; }
-      SITUACOES.push([n,1]); salvarSit(); renderSit(); $('sitNova').value='';
+      SITUACOES.push([n,1]); salvarSit(); renderSit(); inp.value=''; inp.style.display='none'; btn.textContent='+ Adicionar';
       const cs=$('cdSit'); if(cs) cs.innerHTML=SITUACOES.map(([x])=>`<option>${esc(x)}</option>`).join(''); renderFiltro();
     };
   }
