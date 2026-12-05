@@ -2020,6 +2020,7 @@ if(typeof document!=='undefined'){
           <label><input type="checkbox" data-i="${i}" data-f="${esc(f)}" ${funcoesDe(p).includes(f)?'checked':''}>${esc(f)}</label>`).join('')}
         </div>
         </details>`:''}
+        <div style="margin-top:10px"><button class="mini" style="margin:0" data-excl="${i}">Excluir militar</button></div>
       </div>`;
   }
   let listaAberta=false;
@@ -2252,6 +2253,9 @@ if(typeof document!=='undefined'){
   }
   function bindBuscaMil(){
     $('mlBusca').oninput=()=>{ mlFiltro=$('mlBusca').value; renderLista(); };
+    $('lista').addEventListener('click',async e=>{ const x=e.target.closest('[data-excl]'); if(!x) return; const m=militares[+x.dataset.excl]; if(!m) return;
+      if(!(await caixa('Excluir este militar? '+m.posto+' '+nomeG(m)+' sai da lista e da escala. Não dá para desfazer.',[['Cancelar',false,'ghost'],['Excluir',true,'ghost danger']]))) return;
+      militares.splice(militares.indexOf(m),1); if(mlSel===m) mlSel=null; salvar(); renderLista(); });
     $('lista').addEventListener('click',e=>{ const b=e.target.closest('[data-open]'); if(!b) return; const m=militares[+b.dataset.open]; mlSel=(mlSel===m)?null:m; renderLista(); });
   }
   function bindCadastro(){
