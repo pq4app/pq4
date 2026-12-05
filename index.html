@@ -1477,8 +1477,9 @@ if(typeof document!=='undefined'){
   function lerAnos(){ try{ const a=JSON.parse(localStorage.getItem(KEY_ANOS)||'[]'); return Array.isArray(a)?a:[]; }catch(e){ return []; } }
   function renderArqAnos(){
     const el=$('arqAnos'); if(!el) return; const L=lerAnos().sort((a,b)=>b.ano-a.ano);
-    if(!L.length){ el.innerHTML=''; return; }
-    el.innerHTML='<div class="small" style="margin-bottom:6px;color:var(--muted)">Anos arquivados</div>'+L.map(a=>`<div class="row" style="margin:0 0 6px;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0"><b>${a.ano}</b><div class="small">${a.n} militares · fechado em ${dataBR(a.em)}</div></div><button class="ghost pill" data-arqano="${a.ano}" style="width:auto;margin:0;padding:8px 14px">Baixar</button></div>`).join('');
+    const tit='<div class="small" style="margin-bottom:6px;color:var(--muted)">Arquivados</div>';
+    if(!L.length){ el.innerHTML=tit+'<div class="small">Nenhum ano arquivado ainda. O ano é arquivado ao finalizar o 4º trimestre.</div>'; return; }
+    el.innerHTML=tit+L.map(a=>`<div class="row" style="margin:0 0 6px;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0"><b>${a.ano}</b><div class="small">${a.n} militares · fechado em ${dataBR(a.em)}</div></div><button class="ghost pill" data-arqano="${a.ano}" style="width:auto;margin:0;padding:8px 14px">Baixar</button></div>`).join('');
   }
   function renderTriInfo(){ const el=$('triInfo'); if(el) el.textContent='Trimestre aberto: '+triAtual.n+'º de '+triAtual.ano; }
   let missoes=[{aer:'KC-390',funs:[],periodo:'manha',nSalt:0,data:hojeISO()}];
