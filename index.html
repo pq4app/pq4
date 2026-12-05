@@ -22,7 +22,7 @@ nav button.on{color:var(--accent);font-weight:700;box-shadow:inset 0 -3px 0 var(
 main{padding:14px;max-width:640px;margin:0 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
 label{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
-input[type=number],input[type=text],select{width:100%;padding:12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:#fff}
+input[type=number],input[type=text],select{width:100%;height:42px;padding:0 12px;font-size:16px;border:1px solid var(--line);border-radius:8px;background:#fff}
 .row{display:flex;gap:8px;align-items:flex-start}.row>*{flex:1;min-width:0}
 button.primary{width:100%;padding:14px;font-size:16px;background:var(--accent);color:#fff;border:0;border-radius:10px;margin-top:12px}
 button.ghost{width:100%;padding:12px;font-size:15px;background:#fff;color:var(--accent);border:1px solid var(--accent);border-radius:10px;margin-top:8px}
@@ -43,7 +43,7 @@ button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .checks input{width:20px;height:20px}
 .fdrop{margin-top:0}
 .fdrop .fsel{font-size:16px;height:48px;padding:0 12px;display:flex;align-items:center;border-radius:8px}
-.row select{height:52px}
+.row select{height:42px}
 .fdrop .fsel{height:52px}
 .fsel{list-style:none;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-size:16px;color:var(--ink)}
 .fsel::-webkit-details-marker{display:none}
@@ -412,10 +412,10 @@ main>section:not(.hide){flex:1}
   <div id="impStatus" class="card" style="padding:10px 14px"></div>
   <div class="card" style="padding:10px 14px">
     <details class="res" id="omDet"><summary>Minha OM</summary>
-    <label style="margin:6px 0 2px;font-size:13px">OM<input type="text" id="dOm" style="padding:9px 12px;font-size:14px"></label>
-    <label style="margin:6px 0 2px;font-size:13px">Sigla OM<input type="text" id="dSigla" style="padding:9px 12px;font-size:14px"></label>
-    <label style="margin:6px 0 2px;font-size:13px">Sigla OM Pqdt<input type="text" id="dPqdt" style="padding:9px 12px;font-size:14px"></label>
-    <label style="margin:6px 0 2px;font-size:13px">Subunidades (separe por vírgula)<input type="text" id="dSubs" placeholder="1ª Cia, 2ª Cia, 3ª Cia, Base, CCAP" style="padding:9px 12px;font-size:14px"></label>
+    <label style="margin:6px 0 2px;font-size:13px">OM<input type="text" id="dOm"></label>
+    <label style="margin:6px 0 2px;font-size:13px">Sigla OM<input type="text" id="dSigla"></label>
+    <label style="margin:6px 0 2px;font-size:13px">Sigla OM Pqdt<input type="text" id="dPqdt"></label>
+    <label style="margin:6px 0 2px;font-size:13px">Subunidades (separe por vírgula)<input type="text" id="dSubs" placeholder="1ª Cia, 2ª Cia, 3ª Cia, Base, CCAP"></label>
     </details>
   </div>
   <div class="card" style="padding:10px 14px">
@@ -1600,7 +1600,7 @@ if(typeof document!=='undefined'){
     el.innerHTML=L.map(t=>{
       const k=t.ano+'-'+t.n, p=periodoTri(t.ano,t.n), ed=trEd===k, atual=t.ano===triAtual.ano&&t.n===triAtual.n;
       let h=`<div style="padding:8px 0;${k!==L[0].ano+'-'+L[0].n?'border-top:1px solid rgba(143,176,236,.35)':''}"><div class="row" style="margin:0;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0"><b>${t.n}º trimestre de ${t.ano}</b>${atual?' <span class="small">(aberto)</span>':''}${p.alterado?' <span style="font-size:11px;font-weight:700;color:#fff;background:#d98200;border-radius:8px;padding:1px 7px">alterado</span>':''}<div class="small">${dataBR(p.ini)} a ${dataBR(p.fim)}${p.aviso?' · '+esc(p.aviso):''}</div></div><button class="ghost pill" data-tred="${k}" style="width:auto;flex:0 0 auto;margin:0;padding:8px 16px">${ed?'Fechar':'Editar'}</button></div>`;
-      if(ed){ const fs='padding:9px 12px;font-size:14px', ls='margin:6px 0 2px;font-size:13px'; h+=`<div style="margin-top:4px"><div class="row" style="margin:0;gap:8px"><label style="${ls}">Começa em<div class="dw"><input type="text" readonly id="trIniT" style="${fs}" value="${esc(fmtCurto(p.ini))}"><input type="date" class="dp" id="trIni" data-dp="tr" value="${p.ini}" aria-label="Começa em"></div></label><label style="${ls}">Prazo final<div class="dw"><input type="text" readonly id="trFimT" style="${fs}" value="${esc(fmtCurto(p.fim))}"><input type="date" class="dp" id="trFim" data-dp="tr" value="${p.fim}" aria-label="Prazo final"></div></label></div><label style="${ls}">Boletim (antecipação e prorrogação)<input type="text" id="trAviso" style="${fs}" placeholder="BI Nr 12, de 10 de fevereiro de 2026, do Cmdo Bda Inf Pqdt" value="${esc(p.aviso)}"></label><div class="row" style="margin:0;gap:8px"><button class="ghost pill" id="trSalvar" style="margin:8px 0 0;flex:1">Salvar</button>${p.alterado||p.aviso?'<button class="ghost pill" id="trPadrao" style="margin:8px 0 0;flex:1">Calendário padrão</button>':''}</div></div>`; }
+      if(ed){ const fs='', ls='margin:6px 0 2px;font-size:13px'; h+=`<div style="margin-top:4px"><div class="row" style="margin:0;gap:8px"><label style="${ls}">Começa em<div class="dw"><input type="text" readonly id="trIniT" style="${fs}" value="${esc(fmtCurto(p.ini))}"><input type="date" class="dp" id="trIni" data-dp="tr" value="${p.ini}" aria-label="Começa em"></div></label><label style="${ls}">Prazo final<div class="dw"><input type="text" readonly id="trFimT" style="${fs}" value="${esc(fmtCurto(p.fim))}"><input type="date" class="dp" id="trFim" data-dp="tr" value="${p.fim}" aria-label="Prazo final"></div></label></div><label style="${ls}">Boletim (antecipação e prorrogação)<input type="text" id="trAviso" style="${fs}" placeholder="BI Nr 12, de 10 de fevereiro de 2026, do Cmdo Bda Inf Pqdt" value="${esc(p.aviso)}"></label><div class="row" style="margin:0;gap:8px"><button class="ghost pill" id="trSalvar" style="margin:8px 0 0;flex:1">Salvar</button>${p.alterado||p.aviso?'<button class="ghost pill" id="trPadrao" style="margin:8px 0 0;flex:1">Calendário padrão</button>':''}</div></div>`; }
       return h+'</div>';
     }).join('');
   }
@@ -2037,7 +2037,7 @@ if(typeof document!=='undefined'){
     const q=norm(mlFiltro).trim();
     const ls=militares.map((m,i)=>({m,i})).filter(({m})=>!q||norm(m.nome+' '+(m.guerra||'')+' '+m.nrPqdt).includes(q));
     const abre=listaAberta||!!q||!!mlSel;
-    el.innerHTML=`<div class="card" style="padding:6px 14px"><details class="res" id="listaDet" ${abre?'open':''}><summary class="lsum">Lista de militares (${ls.length})</summary>`+(ls.length?ls.map(({m,i})=>{
+    el.innerHTML=`<div class="card"><details class="res" id="listaDet" ${abre?'open':''}><summary class="lsum">Lista de militares (${ls.length})</summary>`+(ls.length?ls.map(({m,i})=>{
       const aberto=m===mlSel, ativo=impedimentoEm(m,hojeISO());
       return `<div class="mil"><button type="button" data-open="${i}" style="all:unset;display:flex;width:100%;align-items:center;gap:8px;cursor:pointer;padding:4px 0">
         <span style="flex:1"><b>${esc(m.posto)} ${esc(nomeG(m))}</b></span>
