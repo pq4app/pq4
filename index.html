@@ -235,7 +235,7 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
     <button class="primary big" data-go="pq8">PQ-8</button>
     <button class="primary big" data-go="pq9">PQ-9</button>
   </div>
-  <div class="row hFim"><button class="ghost" data-go="salto">Registrar salto</button><button class="ghost" data-go="hist">Histórico</button></div>
+  <div class="row hFim"><button class="ghost" data-go="salto">Registrar salto</button><button class="ghost" data-go="drive" id="homeDrive">Drive AET</button></div>
 </section>
 
 <section id="tab-pq2" class="hide">
@@ -313,14 +313,20 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
   <div class="card small" id="pq8Resumo" style="display:none"></div>
   <div class="row" style="gap:10px"><button class="primary" id="pq8Pdf" style="margin:0">Baixar PDF</button><button class="ghost" id="pq8Doc" style="margin:0;padding:14px;font-size:16px;font-weight:600;letter-spacing:.4px">Baixar Word</button></div>
 </section>
-<section id="tab-hist" class="hide">
+<section id="tab-drive" class="hide">
   <div class="card">
-    <label>Militar</label>
-    <input type="text" id="hiBusca" placeholder="Nome, nome de guerra ou Nº Pqdt" autocomplete="off">
-    <div id="hiAchados"></div>
+    <div id="qgView"></div>
+    <div class="small" id="qgUlt" style="margin-top:6px"></div>
+    <div class="row" style="margin-top:10px;gap:8px"><button class="ghost pill" id="qgCopiar" style="margin:0">Copiar linha</button><button class="primary pill" id="qgEnviar" style="margin:0">Enviar ao Drive AET</button></div>
+    <div class="small" id="qgMsg" style="margin-top:6px"></div>
+    <details class="res" id="qgCfgDet" style="margin-top:10px"><summary>Configuração</summary>
+    <label style="margin:6px 0 2px;font-size:13px">Endereço do Drive AET (link do script)<input type="text" id="qgUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
+    <label style="margin:6px 0 2px;font-size:13px">Nome da OM na planilha<input type="text" id="qgNome" placeholder="CIP"></label>
+    <label style="margin:6px 0 2px;font-size:13px">Chave da OM<input type="text" id="qgChave" placeholder="fornecida pelo Adj Ant"></label>
+    <label style="margin:6px 0 2px;font-size:13px">Capacidade da OM<input type="number" min="0" id="qgCap" placeholder="0"></label>
+    <div class="small" style="margin-top:6px">Grupos A a E = prioridades 1 a 5. Pronto = ainda não saltou no trimestre, situação que salta e sem impedimento hoje (Férias, Baixado, Missão, Viagem, Outro, Serviço). Rodoviária não desconta.</div>
+    </details>
   </div>
-  <div class="card" id="hiRes" style="display:none;position:relative"></div>
-  <div id="hiBtns" style="display:none"><button class="primary" id="hiPdf">Baixar PDF</button></div>
 </section>
 
 <section id="tab-pq9" class="hide">
@@ -445,22 +451,6 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
     <button class="ghost pill" id="arqBtn">Arquivados</button>
     <div id="arqAnos" style="display:none;margin-top:6px"></div>
     </div>
-    </div>
-    </details>
-  </div>
-  <div class="card" style="padding:10px 14px">
-    <details class="res" id="qgDet"><summary>Quadro do QG</summary>
-    <div style="margin-top:8px">
-    <div id="qgView"></div>
-    <div class="row" style="margin-top:8px;gap:8px"><button class="ghost pill" id="qgCopiar">Copiar linha</button><button class="primary pill" id="qgEnviar" style="margin:0">Enviar ao Drive Aet</button></div>
-    <div class="small" id="qgMsg" style="margin-top:6px"></div>
-    <details class="res" style="margin-top:10px"><summary>Configuração</summary>
-    <label style="margin:6px 0 2px;font-size:13px">Endereço do Drive Aet (link do script)<input type="text" id="qgUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
-    <label style="margin:6px 0 2px;font-size:13px">Nome da OM na planilha<input type="text" id="qgNome" placeholder="CIP"></label>
-    <label style="margin:6px 0 2px;font-size:13px">Chave da OM<input type="text" id="qgChave" placeholder="fornecida pelo Adj Ant"></label>
-    <label style="margin:6px 0 2px;font-size:13px">Capacidade da OM<input type="number" min="0" id="qgCap" placeholder="0"></label>
-    <div class="small" style="margin-top:6px">Grupos A a E = prioridades 1 a 5. Pronto = ainda não saltou no trimestre, situação que salta e sem impedimento hoje (Férias, Baixado, Missão, Viagem, Outro, Serviço). Rodoviária não desconta.</div>
-    </details>
     </div>
     </details>
   </div>
@@ -1602,6 +1592,7 @@ if(typeof document!=='undefined'){
   }
   function renderHomeResumo(){
     const el=$('homeResumo'); if(!el) return;
+    try{ qgHomeBtn(); }catch(e){}
     const om=getSigla()||getOM();
     const e=estadoTri();
     el.innerHTML=(om?`<div class="hBig">${esc(om)}</div>`:'')+`<div><span class="hNum">${militares.length}</span> <span class="hSub">militares carregados</span></div><div class="hSub">${triAtual.n}º trimestre de ${triAtual.ano}${e.tag?' <span style="font-size:12px;font-weight:600;color:'+e.cor+'">['+esc(e.tag)+']</span>':''}</div>`+(e.sub?`<div class="hSub" style="font-size:12px;${e.subCor?'color:'+e.subCor:''}">${esc(e.sub)}</div>`:'');
@@ -1677,7 +1668,7 @@ if(typeof document!=='undefined'){
     el.innerHTML=L.length?('<div style="max-height:190px;overflow:auto;padding:0 6px">'+L.map((a,i)=>`<div class="row" style="margin:0;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;${i?'border-top:1px solid rgba(143,176,236,.35)':''}"><div style="min-width:0"><b>${a.ano}</b><div class="small">fechado em ${dataBR(a.em)}</div></div><button class="ghost pill" data-arqano="${a.ano}" style="width:auto;flex:0 0 auto;margin:0;padding:8px 16px">Baixar</button></div>`).join('')+'</div>'):'<div class="small" style="padding:4px 6px">Nenhum ano arquivado ainda.</div>';
   }
   function renderTriInfo(){ const el=$('triInfo'); if(!el) return; const e=estadoTri(); el.innerHTML='Trimestre aberto: '+triAtual.n+'º de '+triAtual.ano+(e.tag?' <a href="#" id="triTag" style="font-size:12px;font-weight:700;color:'+e.cor+';text-decoration:none">['+esc(e.tag)+']</a>':'')+(e.sub?'<div style="font-size:12px;'+(e.subCor?'color:'+e.subCor:'')+'">'+esc(e.sub)+'</div>':''); }
-  /* ===== Quadro do QG (Drive Aet) ===== */
+  /* ===== Quadro do QG (Drive AET) ===== */
   const KEY_QG='pq4_qg';
   function qgCfg(){ try{ const c=JSON.parse(localStorage.getItem(KEY_QG)||'null'); return c&&typeof c==='object'?c:{}; }catch(e){ return {}; } }
   function qgSalvarCfg(c){ try{ localStorage.setItem(KEY_QG,JSON.stringify(c)); }catch(e){} }
@@ -1697,27 +1688,35 @@ if(typeof document!=='undefined'){
     const c=qgCfg();
     return {om:(c.nome||getSigla()||'').trim(),tri:triAtual.n+'º Trim '+triAtual.ano,grupos:g,saltadoresPronto:prontoOM,capacidade:Number(c.cap)||0,msPronto,gdh:qgGDH()};
   }
+  function qgSig(q){ return JSON.stringify([q.tri,q.grupos.map(g=>[g.apto,g.saltou,g.pronto]),q.saltadoresPronto,q.capacidade,q.msPronto]); }
+  function qgUlt(){ try{ return JSON.parse(localStorage.getItem(KEY_QG+'_ult')||'null'); }catch(e){ return null; } }
+  function qgHomeBtn(){
+    const b=document.getElementById('homeDrive'); if(!b) return;
+    const u=qgUlt(), ok=!!u&&u.sig===qgSig(qgCalc());
+    b.style.color=ok?'#0A3FA6':'#9b1c1c'; b.style.borderColor=ok?'#0A3FA6':'#9b1c1c';
+  }
   function qgTexto(q){
     return q.om+' · '+q.tri+'\n'+q.grupos.map(x=>'Grupo '+x.L+': Apto '+x.apto+' · Saltou '+x.saltou+' · Pronto '+x.pronto).join('\n')+'\nSaltadores Pronto na OM: '+q.saltadoresPronto+'\nCapacidade da OM: '+q.capacidade+'\nMS Pronto na OM: '+q.msPronto+'\nGDH: '+q.gdh;
   }
   function renderQG(){
-    const el=document.getElementById('qgView'); if(!el) return;
+    qgHomeBtn(); const el=document.getElementById('qgView'); if(!el) return;
     const q=qgCalc(), c=qgCfg();
     const ini=document.getElementById('qgUrl'); if(ini&&document.activeElement!==ini){ ini.value=c.url||''; document.getElementById('qgNome').value=c.nome||''; document.getElementById('qgChave').value=c.chave||''; document.getElementById('qgCap').value=c.cap||''; }
+    const u=qgUlt(), ue=document.getElementById('qgUlt'); if(ue) ue.textContent=u?'Última atualização: '+u.gdh+(u.sig===qgSig(q)?' · em dia':' · há mudanças a enviar'):'Ainda não enviado.';
     const th='padding:3px 6px;text-align:center;font-size:12px', td='padding:3px 6px;text-align:center;font-size:14px';
     el.innerHTML='<div class="small" style="margin-bottom:4px">'+esc(q.om||'(defina o nome da OM)')+' · '+esc(q.tri)+'</div><div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%"><tr><th style="'+th+'"></th><th style="'+th+'">Apto</th><th style="'+th+'">Saltou</th><th style="'+th+'">Pronto</th></tr>'+q.grupos.map(x=>'<tr><td style="'+td+';font-weight:700">'+x.L+'</td><td style="'+td+'">'+x.apto+'</td><td style="'+td+'">'+x.saltou+'</td><td style="'+td+'">'+x.pronto+'</td></tr>').join('')+'</table></div><div class="small" style="margin-top:6px">Saltadores Pronto na OM: <b>'+q.saltadoresPronto+'</b> · Capacidade: <b>'+q.capacidade+'</b> · MS Pronto: <b>'+q.msPronto+'</b></div>';
   }
   function qgMsg(t,erro){ const m=document.getElementById('qgMsg'); if(m){ m.textContent=t; m.style.color=erro?'#9b1c1c':''; } }
   async function enviarQG(){
     const c=qgCfg(), q=qgCalc();
-    if(!c.url||!c.chave||!q.om){ qgMsg('Preencha em Configuração: endereço do Drive Aet, nome da OM e chave.',true); const d=document.getElementById('qgDet'); if(d) d.open=true; return false; }
+    if(!c.url||!c.chave||!q.om){ qgMsg('Preencha em Configuração: endereço do Drive AET, nome da OM e chave.',true); const d=document.getElementById('qgCfgDet'); if(d) d.open=true; return false; }
     q.chave=c.chave; qgMsg('Enviando…');
     try{
       const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q)});
       const j=await r.json();
-      if(j&&j.ok){ try{ localStorage.removeItem(KEY_QG+'_pend'); }catch(e){} qgMsg('Enviado ao Drive Aet · GDH '+q.gdh+(j.aba?' · aba '+j.aba:'')); return true; }
-      qgMsg('O Drive Aet recusou: '+((j&&j.erro)||'resposta inesperada'),true); return false;
-    }catch(e){ try{ localStorage.setItem(KEY_QG+'_pend','1'); }catch(_){} qgMsg('Sem conexão. Toque em Enviar ao Drive Aet quando tiver sinal.',true); return false; }
+      if(j&&j.ok){ try{ localStorage.setItem(KEY_QG+'_ult',JSON.stringify({sig:qgSig(q),gdh:q.gdh})); }catch(e){} qgMsg('Enviado ao Drive AET · GDH '+q.gdh+(j.aba?' · aba '+j.aba:'')); return true; }
+      qgMsg('O Drive AET recusou: '+((j&&j.erro)||'resposta inesperada'),true); return false;
+    }catch(e){ try{ localStorage.setItem(KEY_QG+'_pend','1'); }catch(_){} qgMsg('Sem conexão. Toque em Enviar ao Drive AET quando tiver sinal.',true); return false; }
   }
   (function(){
     const g=id=>document.getElementById(id);
@@ -2097,7 +2096,7 @@ if(typeof document!=='undefined'){
           <label><input type="checkbox" data-i="${i}" data-f="${esc(f)}" ${funcoesDe(p).includes(f)?'checked':''}>${esc(f)}</label>`).join('')}
         </div>
         </details>`:''}
-        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${(p.imped||[]).some(x=>impLongo(x.tipo)||x.ate>=hojeISO())?'':`<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impc="${i}">Impedir</button>`}<button class="mini" style="margin:0" data-excl="${i}">Excluir militar</button></div>
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${(p.imped||[]).some(x=>impLongo(x.tipo)||x.ate>=hojeISO())?'':`<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impc="${i}">Impedir</button>`}<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-histb="${i}">Histórico</button><button class="mini" style="margin:0" data-excl="${i}">Excluir militar</button></div><div data-hpanel="${i}"></div>
       </div>`;
   }
   let listaAberta=false;
@@ -2269,7 +2268,6 @@ if(typeof document!=='undefined'){
   }
 
 /* ===== Histórico ===== */
-  let hiIdx=-1;
   function histLinhas(m){
     const hs=(m.hist||[]).map(h=>({...h,_u:false}));
     const L=[];
@@ -2291,16 +2289,14 @@ if(typeof document!=='undefined'){
   const HI_RES={aux:['Saiu','Missão saiu, sem salto'],nbrief:['Não saiu','Missão não saiu · briefing feito'],nrodov:['Não saiu','Missão não saiu · rodoviária, sem briefing'],ncancel:['Cancelada','Cancelada antes da rodoviária'],ns:['N/S','Não se apresentou']};
   const histTag=l=>l.res==='saltou'||l.res==='mao'?l.tipo:HI_RES[l.res][0];
   const histTxt=l=>l.res==='saltou'?'Saltou ('+l.tipo+')':(l.res==='mao'?'Salto ('+l.tipo+')':HI_RES[l.res][1]);
-  function histAbrir(){ hiIdx=-1; $('hiBusca').value=''; $('hiAchados').innerHTML=''; $('hiRes').style.display='none'; $('hiBtns').style.display='none'; }
-  function histRender(){
-    const m=militares[hiIdx]; if(!m) return; const L=histLinhas(m);
-    $('hiRes').style.display='block'; $('hiBtns').style.display='block';
-    $('hiRes').innerHTML=`<div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(m.posto)} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>
+  function histCorpo(m){
+    const L=histLinhas(m);
+    return `<div style="position:relative;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(m.posto)} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>
       <div class="small" style="margin-bottom:6px">Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}</div>`
-      +(L.length?histGrupos(L).map(G=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:14px;margin:14px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)"><span style="white-space:nowrap">${G.n}º Trimestre de ${G.ano}</span><span class="small" style="font-weight:400;text-align:right">${esc(histResumo(G))}</span></div>`+G.linhas.map(l=>`<div class="item"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><span class="pill">${esc(histTag(l))}</span></div>`).join('')).join(''):'<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>');
+      +(L.length?histGrupos(L).map(G=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:14px;margin:14px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)"><span style="white-space:nowrap">${G.n}º Trimestre de ${G.ano}</span><span class="small" style="font-weight:400;text-align:right">${esc(histResumo(G))}</span></div>`+G.linhas.map(l=>`<div class="item"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><span class="pill">${esc(histTag(l))}</span></div>`).join('')).join(''):'<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>')+`<button class="primary" data-hpdf style="margin-top:12px">Baixar PDF</button></div>`;
   }
-  function histPdfHTML(){
-    const m=militares[hiIdx], L=histLinhas(m), om=getOM()||getSigla()||'';
+  function histPdfHTML(m){
+    const L=histLinhas(m), om=getOM()||getSigla()||'';
     const td='border:1px solid #444;padding:4px 6px;font-size:12px';
     return `<div style="font-family:'Times New Roman',Times,serif;color:#000">
       <p style="margin:0;text-align:center;font-size:14px;font-weight:700">${esc(String(om).toUpperCase())}</p>
@@ -2312,12 +2308,14 @@ if(typeof document!=='undefined'){
       <p style="margin:12px 0 0;font-size:11px;color:#444">Gerado em ${dataBR(hojeISO())} pelo PQ4 · Controle de Saltos</p></div>`;
   }
   function bindHist(){
-    $('hiBusca').oninput=()=>listaAchados($('hiAchados'),$('hiBusca').value,i=>{ hiIdx=i; $('hiBusca').value=''; histRender(); });
-    $('hiRes').addEventListener('click',e=>{ if(!e.target.closest('[data-hix]')) return; histAbrir(); $('hiBusca').focus(); });
-    $('hiPdf').onclick=async()=>{
-      const m=militares[hiIdx]; if(!m) return; const nm='Historico_'+(m.guerra||m.nome||'militar').replace(/[^A-Za-z0-9]/g,'');
-      await pdfOuImprimir(histPdfHTML(),nm,false,null,()=>{ $('printArea').innerHTML=histPdfHTML(); const t=document.title; document.title=nm; window.print(); document.title=t; });
-    };
+    $('lista').addEventListener('click',async e=>{
+      const hb=e.target.closest('[data-histb]');
+      if(hb){ const m=militares[+hb.dataset.histb], pn=hb.closest('.card').querySelector('[data-hpanel]'); if(!m||!pn) return; pn.innerHTML=pn.innerHTML?'':histCorpo(m); return; }
+      if(e.target.closest('[data-hix]')){ const pn=e.target.closest('[data-hpanel]'); if(pn) pn.innerHTML=''; return; }
+      const pb=e.target.closest('[data-hpdf]');
+      if(pb){ const pn=pb.closest('[data-hpanel]'); const m=militares[+pn.dataset.hpanel]; if(!m) return; const nm='Historico_'+(m.guerra||m.nome||'militar').replace(/[^A-Za-z0-9]/g,'');
+        await pdfOuImprimir(histPdfHTML(m),nm,false,null,()=>{ $('printArea').innerHTML=histPdfHTML(m); const t=document.title; document.title=nm; window.print(); document.title=t; }); }
+    });
   }
 
     /* ===== Registrar salto ===== */
@@ -2505,16 +2503,16 @@ if(typeof document!=='undefined'){
   }
 
   function bind(){
-    const TELAS={vagas:'ESCALA',pq2:'PQ-2',pq7:'PQ-7',pq8:'PQ-8',pq9:'PQ-9',lista:'Militares',dados:'Dados',salto:'Registrar salto',hist:'Histórico'};
+    const TELAS={vagas:'ESCALA',pq2:'PQ-2',pq7:'PQ-7',pq8:'PQ-8',pq9:'PQ-9',lista:'Militares',dados:'Dados',salto:'Registrar salto',drive:'Drive AET'};
     function ir(t){
       if(t==='home') renderHomeResumo();
-      ['home','vagas','pq2','pq7','pq8','pq9','lista','dados','salto','hist'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
+      ['home','vagas','pq2','pq7','pq8','pq9','lista','dados','salto','drive'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
       $('barra').classList.toggle('hide',t==='home');
       $('tituloTela').textContent=TELAS[t]||'';
       if(t==='lista'){ mlSel=null; mlFiltro=''; $('mlBusca').value=''; renderLista(); }
-      if(t==='dados'){ renderQG(); renderTriInfo(); renderTriLista(); renderImpStatus(); renderArqAnos(); }
+      if(t==='dados'){ renderTriInfo(); renderTriLista(); renderImpStatus(); renderArqAnos(); }
       if(t==='pq9') pq9Abrir();
-      if(t==='hist') histAbrir();
+      if(t==='drive') renderQG();
       if(t==='pq7'&&abrirPQ7) abrirPQ7();
       if(t==='pq8'&&abrirPQ8) abrirPQ8();
       if(t==='salto') svAbrir();
@@ -2840,7 +2838,7 @@ if(typeof document!=='undefined'){
       const r=e.resultado;
       const txt=r.tipo==='saiu'?`Missão saiu (${r.salto}). Saltos registrados, folga zerada para os escalados e PQ-7/PQ-8 atualizadas.`
         :`Missão não saiu. ${r.briefing?'Com briefing: auxiliares contaram a escala. ':(r.rodov?'Sem briefing, com rodoviária. ':'Cancelada com antecedência: todos mantêm a vez na escala.')}${r.rodov?'Escalados indisponíveis por 24h.':''}`;
-      c=`<p style="margin:8px 0">${esc_(txt)}</p><div class="row" style="margin-top:0;gap:8px">${r.tipo==='saiu'?'<button class="ghost" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-sa="qg">Enviar ao Drive Aet</button>':''}<button class="ghost danger" style="margin:0" data-sa="desfazer">Desfazer</button></div>`;
+      c=`<p style="margin:8px 0">${esc_(txt)}</p><div class="row" style="margin-top:0;gap:8px"><button class="ghost danger" style="margin:0" data-sa="desfazer">Desfazer</button></div>`;
     } else c=`<div style="margin-top:8px"><b>Missão saiu?</b></div>
       <div class="row"><div><label>Tipo de salto</label><select id="saTipo"><option>SA</option><option>SL</option></select></div></div>
       <div class="row" style="margin-top:8px"><button class="primary" style="margin:0" data-sa="sim">Sim, saiu</button><button class="ghost" style="margin:0" data-sa="nao">Não saiu</button></div>
@@ -3149,11 +3147,10 @@ if(typeof document!=='undefined'){
     $('pq2Saiu').addEventListener('click',ev=>{
       const a=ev.target.dataset&&ev.target.dataset.sa; if(!a) return;
       const salto=(document.getElementById('saTipo')||{}).value||'SA';
-      if(a==='sim') aplicarResultado('saiu',{salto});
+      if(a==='sim'){ aplicarResultado('saiu',{salto}); caixa('Conferir no Drive AET?',[['Depois',false,'ghost'],['Conferir',true,'primary']]).then(v=>{ if(v) ir('drive'); }); }
       if(a==='nao'){ saiuNao=true; renderSaiu(); }
       if(a==='aplicarNao') { const op=(document.querySelector('input[name=saOp]:checked')||{}).value||'antes'; aplicarResultado('nao',{salto,briefing:op==='brief',rodov:op!=='antes'}); };
       if(a==='desfazer') desfazerResultado();
-      if(a==='qg') enviarQG().then(ok=>{ if(!ok){ const m=document.getElementById('qgMsg'); avisar(m&&m.textContent||'Não enviado.'); } else avisar('Enviado ao Drive Aet.'); });
     });
     $('pq2Wrap').addEventListener('input',ev=>{
       const t=ev.target;
