@@ -532,6 +532,7 @@ function migrar(p){
   if(p.folgaBaseAux===undefined){ p.folgaBaseAux=p.folgaBase; p.baseDataAux=p.baseData; }
   delete p.folga;
   if(!Array.isArray(p.imped)) p.imped=[];
+  if(String(p.situacao||'').toLowerCase()==='ms' && !p.msTodas){ const f=new Set(p.funcoes); ['MS AV','MS EQ','A1','A2','A3','AUX MS','OP INTER'].forEach(x=>f.add(x)); p.funcoes=[...f]; p.msTodas=true; }
   { const hj=hojeISO();
     p.imped.forEach(x=>{ if(x.tipo==='Dispensa') x.tipo='Baixado'; if(impLongo(x.tipo)) x.ate=null; });
     p.imped=p.imped.filter(x=>impLongo(x.tipo)||!x.ate||x.ate>=hj); }
@@ -571,7 +572,7 @@ function cmpAntiguidade(a,b){
 function promoverMS(p){
   const f=new Set(Array.isArray(p.funcoes)?p.funcoes:[]);
   ['MS AV','MS EQ','A1','A2','A3','AUX MS','OP INTER'].forEach(x=>f.add(x));
-  p.funcoes=[...f];
+  p.funcoes=[...f]; p.msTodas=true;
   p.folgaBase=1000; p.baseData=hojeISO(); p.folgaBaseAux=1000; p.baseDataAux=hojeISO();
 }
 function funcoesDe(p){
