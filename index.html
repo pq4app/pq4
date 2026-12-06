@@ -1692,9 +1692,8 @@ if(typeof document!=='undefined'){
   function qgSig(q){ return JSON.stringify([q.tri,q.grupos.map(g=>[g.apto,g.saltou,g.pronto]),q.saltadoresPronto,q.capacidade,q.msPronto]); }
   function qgUlt(){ try{ return JSON.parse(localStorage.getItem(KEY_QG+'_ult')||'null'); }catch(e){ return null; } }
   function qgHomeBtn(){
-    const b=document.getElementById('homeDrive'); if(!b) return;
     const u=qgUlt(), ok=!!u&&u.sig===qgSig(qgCalc());
-    b.style.color=ok?'#0A3FA6':'#9b1c1c'; b.style.borderColor=ok?'#0A3FA6':'#9b1c1c';
+    ['homeDrive'].forEach(id=>{ const b=document.getElementById(id); if(!b) return; b.style.color=ok?'#0A3FA6':'#9b1c1c'; b.style.borderColor=ok?'#0A3FA6':'#9b1c1c'; });
   }
   function qgTexto(q){
     return q.om+' · '+q.tri+'\n'+q.grupos.map(x=>'Grupo '+x.L+': Apto '+x.apto+' · Saltou '+x.saltou+' · Pronto '+x.pronto).join('\n')+'\nSaltadores Pronto na OM: '+q.saltadoresPronto+'\nCapacidade da OM: '+q.capacidade+'\nMS Pronto na OM: '+q.msPronto+'\nGDH: '+q.gdh;
@@ -2517,7 +2516,7 @@ if(typeof document!=='undefined'){
       if(t==='pq7'&&abrirPQ7) abrirPQ7();
       if(t==='pq8'&&abrirPQ8) abrirPQ8();
       if(t==='salto') svAbrir();
-      if(t==='pq2'){ if(!pq2.aer&&escalaAtual) puxarDaEscala(); else renderPQ2(); renderArqPQ2(); renderEscalasPQ2(); }
+      if(t==='pq2'){ if(!pq2.aer&&escalaAtual) puxarDaEscala(); else renderPQ2(); renderArqPQ2(); renderEscalasPQ2(); qgHomeBtn(); }
       window.scrollTo(0,0);
     }
     document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ir(b.dataset.go));
@@ -2839,7 +2838,7 @@ if(typeof document!=='undefined'){
       const r=e.resultado;
       const txt=r.tipo==='saiu'?`Missão saiu (${r.salto}). Saltos registrados, folga zerada para os escalados e PQ-7/PQ-8 atualizadas.`
         :`Missão não saiu. ${r.briefing?'Com briefing: auxiliares contaram a escala. ':(r.rodov?'Sem briefing, com rodoviária. ':'Cancelada com antecedência: todos mantêm a vez na escala.')}${r.rodov?'Escalados indisponíveis por 24h.':''}`;
-      c=`<p style="margin:8px 0">${esc_(txt)}</p><div class="row" style="margin-top:0;gap:8px"><button class="ghost danger" style="margin:0" data-sa="desfazer">Desfazer</button></div>`;
+      c=`<p style="margin:8px 0">${esc_(txt)}</p><div class="row" style="margin-top:0;gap:8px">${r.tipo==='saiu'?'<button class="ghost" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-sa="drive" id="saDrive">Drive AET</button>':''}<button class="ghost danger" style="margin:0" data-sa="desfazer">Desfazer</button></div>`;
     } else c=`<div style="margin-top:8px"><b>Missão saiu?</b></div>
       <div class="row"><div><label>Tipo de salto</label><select id="saTipo"><option>SA</option><option>SL</option></select></div></div>
       <div class="row" style="margin-top:8px"><button class="primary" style="margin:0" data-sa="sim">Sim, saiu</button><button class="ghost" style="margin:0" data-sa="nao">Não saiu</button></div>
@@ -2848,7 +2847,7 @@ if(typeof document!=='undefined'){
         <label><input type="radio" name="saOp" value="rodov"> Sem briefing, mas foi à rodoviária (todos 24h indisponíveis)</label>
         <label><input type="radio" name="saOp" value="antes"> Cancelada com antecedência, antes da rodoviária (todos mantêm a vez na escala)</label></div>
       <button class="primary" data-sa="aplicarNao">Aplicar</button>`:''}`;
-    d.innerHTML=`<details class="res"${ab?' open':''}><summary>Resultado da missão</summary>${c}</details>`;
+    d.innerHTML=`<details class="res"${ab?' open':''}><summary>Resultado da missão</summary>${c}</details>`; try{ qgHomeBtn(); }catch(e){}
   }
   const esc_=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -3148,7 +3147,8 @@ if(typeof document!=='undefined'){
     $('pq2Saiu').addEventListener('click',ev=>{
       const a=ev.target.dataset&&ev.target.dataset.sa; if(!a) return;
       const salto=(document.getElementById('saTipo')||{}).value||'SA';
-      if(a==='sim'){ aplicarResultado('saiu',{salto}); caixa('Conferir no Drive AET?',[['Depois',false,'ghost'],['Conferir',true,'primary']]).then(v=>{ if(v) ir('drive'); }); }
+      if(a==='sim'){ aplicarResultado('saiu',{salto}); }
+      if(a==='drive') document.getElementById('homeDrive').click();
       if(a==='nao'){ saiuNao=true; renderSaiu(); }
       if(a==='aplicarNao') { const op=(document.querySelector('input[name=saOp]:checked')||{}).value||'antes'; aplicarResultado('nao',{salto,briefing:op==='brief',rodov:op!=='antes'}); };
       if(a==='desfazer') desfazerResultado();
