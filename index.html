@@ -506,6 +506,7 @@ function filtroOk(p){
 function impedimentoEm(p,data){
   return (p.imped||[]).find(i=>i.de<=data && (impLongo(i.tipo)||data<=i.ate))||null;
 }
+function desimpedir(p,data){ p.imped=(p.imped||[]).filter(i=>!(i.de<=data && (impLongo(i.tipo)||data<=i.ate))); }
 function migrar(p){
   if(p.situacao==='Scmt') p.situacao='SCmt';
   if(!Array.isArray(p.funcoes)) p.funcoes=p.funcao?[p.funcao]:[];
@@ -1800,7 +1801,7 @@ if(typeof document!=='undefined'){
     });
     h+='</div>';
     if(ultimo.reservados) h+=`<p class="small">${ultimo.reservados} militar(es) já escalado(s) em outra data pendente ficaram fora desta escala.</p>`;
-    if(ultimo.impedidos) h+=`<p class="small">${ultimo.impedidos} militar(es) impedido(s) nesta data ficaram fora da escala.</p>`;
+    if(ultimo.impedidos) h+=`<p class="small">${ultimo.impedidos} militar(es) impedido(s) nesta data ficaram fora da escala.</p>`+(ultimo.impLista||[]).map(x=>`<div class="item"><div><b>${esc(x.txt)}</b>${x.tipo?` <span class="small">· ${esc(x.tipo)}</span>`:''}</div><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimpnr="${esc(x.nr)}">Desimpedir</button></div>`).join('');
     if(!ultimo.grupos.length && !ultimo.missoes.some(m=>m.nTotal)) h='<p class="small">Marque ao menos uma função ou informe saltadores normais.</p>';
     else if(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado)
       h+='<div class="card small">Resultado da missão já registrado. Para alterar, use "Desfazer" na PQ-2.</div>';
@@ -1936,7 +1937,7 @@ if(typeof document!=='undefined'){
       extra.forEach(p=>normal.push({p:{...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)},mi:o.mi,motivo:'manual'}));
       infos.push({mi:o.mi,aer:o.m.aer,label:o.label,periodo:o.per,nN:nEf+extra.length,nTotal:nT+extra.length,msSaltam:ms,extras:extra.length});
     });
-    return {missoes:infos,grupos,normal,data,impedidos:impedidos.length,reservados:militares.filter(p=>reserv.has(p.nrPqdt)&&filtroOk(p)).length};
+    return {missoes:infos,grupos,normal,data,impedidos:impedidos.length,impLista:impedidos.map(p=>({nr:p.nrPqdt,txt:p.posto+' '+nomeG(p),tipo:(impedimentoEm(p,data)||{}).tipo||''})),reservados:militares.filter(p=>reserv.has(p.nrPqdt)&&filtroOk(p)).length};
   }
 
   function confirmar(){
@@ -2006,6 +2007,7 @@ if(typeof document!=='undefined'){
   function cardMil(p,i){
     return `<div class="card" style="margin:6px 0 10px;box-shadow:inset 2px 2px 6px rgba(37,70,143,.12)">
         <div class="small">Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}${triUltimo(p)}</div>
+        ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impLongo(x.tipo)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>`:'';})()}
         <div class="row"><div><label>Situação<select data-i="${i}" data-c="situacao">${SITUACOES.map(([n,d])=>`<option ${n.toLowerCase()===String(p.situacao||'Pronto').toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
         <div><label>Saltos no trimestre<input type="number" min="0" data-i="${i}" data-c="saltosTri" value="${esc(p.saltosTri)}"></label></div></div>
         <label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label>
@@ -2489,6 +2491,10 @@ if(typeof document!=='undefined'){
       } else if(b.dataset.imp!==undefined){
         const nr=b.dataset.imp;
         b.outerHTML=`<span style="display:flex;gap:6px;align-items:center;flex:1;justify-content:flex-end"><select data-impsel style="flex:1;min-width:118px;max-width:140px">${TIPOS_IMP.map(t=>`<option>${t}</option>`).join('')}</select><button class="mini" style="margin:0" data-impok="${nr}">OK</button></span>`;
+      } else if(b.dataset.desimpnr!==undefined){
+        const m=militares.find(p=>String(p.nrPqdt)===b.dataset.desimpnr);
+        if(m){ desimpedir(m,ultimo?ultimo.data:hojeISO()); salvar(); }
+        const y=window.scrollY; gerar(true); window.scrollTo(0,y);
       } else if(b.dataset.impok!==undefined){
         const m=militares.find(p=>p.nrPqdt===b.dataset.impok);
         const tipo=b.parentElement.querySelector('select').value;
@@ -2499,6 +2505,7 @@ if(typeof document!=='undefined'){
     });
     $('lista').addEventListener('click',e=>{
       const b=e.target.closest('button'); if(!b) return;
+      if(b.dataset.desimp!==undefined){ const m=militares[+b.dataset.desimp]; if(m){ const hj=hojeISO(); m.imped=(m.imped||[]).filter(x=>!(impLongo(x.tipo)||x.ate>=hj)); salvar(); renderLista(); } return; }
       if(b.dataset.iadd!==undefined){
         const i=+b.dataset.iadd, box=b.parentElement, p=militares[i];
         const de=box.querySelector('[data-id]').value, tp=box.querySelector('[data-it]').value, ate=impLongo(tp)?null:de;
