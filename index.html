@@ -77,7 +77,7 @@ button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .pq2g label,.prec label{display:block;margin:0 0 2px;font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pq2g input,.pq2g select,.prec input{height:38px;padding:6px 8px;font-size:16px;border-radius:8px;min-width:0}
 .pq2g input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;font-size:14px;padding:6px 4px;overflow:hidden}
-input[type=text]:not([data-p="altu"]):not(#pq9Arma):not(#cfSigla):not(#cfPqdt):not(#dSigla):not(#dPqdt):not(#dSubs){text-transform:uppercase}
+input[type=text]:not([data-p="altu"]):not(#pq9Arma):not(#cfSigla):not(#cfPqdt):not(#dSigla):not(#dPqdt):not(#dSubs):not(#qgUrl):not(#qgNome):not(#qgChave){text-transform:uppercase}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chip{padding:8px 12px;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:999px;font-size:14px}
 .chip.on{background:var(--accent);color:#fff}
@@ -319,7 +319,7 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
     <input type="text" id="hiBusca" placeholder="Nome, nome de guerra ou Nº Pqdt" autocomplete="off">
     <div id="hiAchados"></div>
   </div>
-  <div class="card" id="hiRes" style="display:none"></div>
+  <div class="card" id="hiRes" style="display:none;position:relative"></div>
   <div id="hiBtns" style="display:none"><button class="primary" id="hiPdf">Baixar PDF</button></div>
 </section>
 
@@ -445,6 +445,22 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
     <button class="ghost pill" id="arqBtn">Arquivados</button>
     <div id="arqAnos" style="display:none;margin-top:6px"></div>
     </div>
+    </div>
+    </details>
+  </div>
+  <div class="card" style="padding:10px 14px">
+    <details class="res" id="qgDet"><summary>Quadro do QG</summary>
+    <div style="margin-top:8px">
+    <div id="qgView"></div>
+    <div class="row" style="margin-top:8px;gap:8px"><button class="ghost pill" id="qgCopiar">Copiar linha</button><button class="primary pill" id="qgEnviar" style="margin:0">Enviar ao Drive Aet</button></div>
+    <div class="small" id="qgMsg" style="margin-top:6px"></div>
+    <details class="res" style="margin-top:10px"><summary>Configuração</summary>
+    <label style="margin:6px 0 2px;font-size:13px">Endereço do Drive Aet (link do script)<input type="text" id="qgUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
+    <label style="margin:6px 0 2px;font-size:13px">Nome da OM na planilha<input type="text" id="qgNome" placeholder="CIP"></label>
+    <label style="margin:6px 0 2px;font-size:13px">Chave da OM<input type="text" id="qgChave" placeholder="fornecida pelo Adj Ant"></label>
+    <label style="margin:6px 0 2px;font-size:13px">Capacidade da OM<input type="number" min="0" id="qgCap" placeholder="0"></label>
+    <div class="small" style="margin-top:6px">Grupos A a E = prioridades 1 a 5. Pronto = ainda não saltou no trimestre, situação que salta e sem impedimento hoje (Férias, Baixado, Missão, Viagem, Outro, Serviço). Rodoviária não desconta.</div>
+    </details>
     </div>
     </details>
   </div>
@@ -1661,6 +1677,54 @@ if(typeof document!=='undefined'){
     el.innerHTML=L.length?('<div style="max-height:190px;overflow:auto;padding:0 6px">'+L.map((a,i)=>`<div class="row" style="margin:0;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;${i?'border-top:1px solid rgba(143,176,236,.35)':''}"><div style="min-width:0"><b>${a.ano}</b><div class="small">fechado em ${dataBR(a.em)}</div></div><button class="ghost pill" data-arqano="${a.ano}" style="width:auto;flex:0 0 auto;margin:0;padding:8px 16px">Baixar</button></div>`).join('')+'</div>'):'<div class="small" style="padding:4px 6px">Nenhum ano arquivado ainda.</div>';
   }
   function renderTriInfo(){ const el=$('triInfo'); if(!el) return; const e=estadoTri(); el.innerHTML='Trimestre aberto: '+triAtual.n+'º de '+triAtual.ano+(e.tag?' <a href="#" id="triTag" style="font-size:12px;font-weight:700;color:'+e.cor+';text-decoration:none">['+esc(e.tag)+']</a>':'')+(e.sub?'<div style="font-size:12px;'+(e.subCor?'color:'+e.subCor:'')+'">'+esc(e.sub)+'</div>':''); }
+  /* ===== Quadro do QG (Drive Aet) ===== */
+  const KEY_QG='pq4_qg';
+  function qgCfg(){ try{ const c=JSON.parse(localStorage.getItem(KEY_QG)||'null'); return c&&typeof c==='object'?c:{}; }catch(e){ return {}; } }
+  function qgSalvarCfg(c){ try{ localStorage.setItem(KEY_QG,JSON.stringify(c)); }catch(e){} }
+  function qgGDH(d){ d=d||new Date(); const p=n=>String(n).padStart(2,'0'); return p(d.getDate())+' '+p(d.getHours())+p(d.getMinutes())+' '+['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'][d.getMonth()]+' '+String(d.getFullYear()).slice(2); }
+  function qgCalc(){
+    const hj=hojeISO(), g=[1,2,3,4,5].map(n=>({n,L:'ABCDE'[n-1],apto:0,saltou:0,pronto:0}));
+    let prontoOM=0, msPronto=0;
+    const imp=p=>(p.imped||[]).some(i=>i.tipo!=='Rodoviária' && i.de<=hj && (impLongo(i.tipo)||hj<=i.ate));
+    militares.forEach(p=>{
+      if(!disponivel(p)) return;
+      const k=Math.min(5,Math.max(1,Number(p.prioridade)||5)), x=g[k-1];
+      const saltou=(Number(p.saltosTri)||0)>0, livre=!imp(p);
+      x.apto++; if(saltou) x.saltou++;
+      if(!saltou && livre) x.pronto++;
+      if(livre){ prontoOM++; if(String(p.situacao||'').toLowerCase()==='ms') msPronto++; }
+    });
+    const c=qgCfg();
+    return {om:(c.nome||getSigla()||'').trim(),tri:triAtual.n+'º Trim '+triAtual.ano,grupos:g,saltadoresPronto:prontoOM,capacidade:Number(c.cap)||0,msPronto,gdh:qgGDH()};
+  }
+  function qgTexto(q){
+    return q.om+' · '+q.tri+'\n'+q.grupos.map(x=>'Grupo '+x.L+': Apto '+x.apto+' · Saltou '+x.saltou+' · Pronto '+x.pronto).join('\n')+'\nSaltadores Pronto na OM: '+q.saltadoresPronto+'\nCapacidade da OM: '+q.capacidade+'\nMS Pronto na OM: '+q.msPronto+'\nGDH: '+q.gdh;
+  }
+  function renderQG(){
+    const el=document.getElementById('qgView'); if(!el) return;
+    const q=qgCalc(), c=qgCfg();
+    const ini=document.getElementById('qgUrl'); if(ini&&document.activeElement!==ini){ ini.value=c.url||''; document.getElementById('qgNome').value=c.nome||''; document.getElementById('qgChave').value=c.chave||''; document.getElementById('qgCap').value=c.cap||''; }
+    const th='padding:3px 6px;text-align:center;font-size:12px', td='padding:3px 6px;text-align:center;font-size:14px';
+    el.innerHTML='<div class="small" style="margin-bottom:4px">'+esc(q.om||'(defina o nome da OM)')+' · '+esc(q.tri)+'</div><div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%"><tr><th style="'+th+'"></th><th style="'+th+'">Apto</th><th style="'+th+'">Saltou</th><th style="'+th+'">Pronto</th></tr>'+q.grupos.map(x=>'<tr><td style="'+td+';font-weight:700">'+x.L+'</td><td style="'+td+'">'+x.apto+'</td><td style="'+td+'">'+x.saltou+'</td><td style="'+td+'">'+x.pronto+'</td></tr>').join('')+'</table></div><div class="small" style="margin-top:6px">Saltadores Pronto na OM: <b>'+q.saltadoresPronto+'</b> · Capacidade: <b>'+q.capacidade+'</b> · MS Pronto: <b>'+q.msPronto+'</b></div>';
+  }
+  function qgMsg(t,erro){ const m=document.getElementById('qgMsg'); if(m){ m.textContent=t; m.style.color=erro?'#9b1c1c':''; } }
+  async function enviarQG(){
+    const c=qgCfg(), q=qgCalc();
+    if(!c.url||!c.chave||!q.om){ qgMsg('Preencha em Configuração: endereço do Drive Aet, nome da OM e chave.',true); const d=document.getElementById('qgDet'); if(d) d.open=true; return false; }
+    q.chave=c.chave; qgMsg('Enviando…');
+    try{
+      const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q)});
+      const j=await r.json();
+      if(j&&j.ok){ try{ localStorage.removeItem(KEY_QG+'_pend'); }catch(e){} qgMsg('Enviado ao Drive Aet · GDH '+q.gdh+(j.aba?' · aba '+j.aba:'')); return true; }
+      qgMsg('O Drive Aet recusou: '+((j&&j.erro)||'resposta inesperada'),true); return false;
+    }catch(e){ try{ localStorage.setItem(KEY_QG+'_pend','1'); }catch(_){} qgMsg('Sem conexão. Toque em Enviar ao Drive Aet quando tiver sinal.',true); return false; }
+  }
+  (function(){
+    const g=id=>document.getElementById(id);
+    ['qgUrl','qgNome','qgChave','qgCap'].forEach(id=>{ const e=g(id); if(e) e.addEventListener('input',()=>{ qgSalvarCfg({url:g('qgUrl').value.trim(),nome:g('qgNome').value.trim(),chave:g('qgChave').value.trim(),cap:g('qgCap').value}); renderQG(); }); });
+    const cp=g('qgCopiar'); if(cp) cp.onclick=async()=>{ const t=qgTexto(qgCalc()); try{ await navigator.clipboard.writeText(t); qgMsg('Linha copiada.'); }catch(e){ const a=document.createElement('textarea'); a.value=t; document.body.appendChild(a); a.select(); try{ document.execCommand('copy'); qgMsg('Linha copiada.'); }catch(_){ qgMsg(t); } a.remove(); } };
+    const en=g('qgEnviar'); if(en) en.onclick=()=>{ enviarQG(); };
+  })();
   let missoes=[{aer:'KC-390',funs:[],periodo:'manha',nSalt:0,data:hojeISO()}];
   const dataMis=m=>(m&&m.data)||hojeISO();
 
@@ -2033,7 +2097,7 @@ if(typeof document!=='undefined'){
           <label><input type="checkbox" data-i="${i}" data-f="${esc(f)}" ${funcoesDe(p).includes(f)?'checked':''}>${esc(f)}</label>`).join('')}
         </div>
         </details>`:''}
-        <div style="margin-top:10px"><button class="mini" style="margin:0" data-excl="${i}">Excluir militar</button></div>
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${(p.imped||[]).some(x=>impLongo(x.tipo)||x.ate>=hojeISO())?'':`<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impc="${i}">Impedir</button>`}<button class="mini" style="margin:0" data-excl="${i}">Excluir militar</button></div>
       </div>`;
   }
   let listaAberta=false;
@@ -2217,6 +2281,12 @@ if(typeof document!=='undefined'){
     hs.filter(h=>h.res&&h.res!=='saltou').forEach(h=>L.push({data:h.data,tipo:'',aer:h.aer||'',fun:h.fun||'',cod:h.cod||'',res:h.res,qtd:1,pq2:true}));
     return L.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0);
   }
+  function histGrupos(L){
+    const g={};
+    L.forEach(l=>{ const a=l.ano||+String(l.data).slice(0,4), n=l.tri||Math.ceil(+String(l.data).slice(5,7)/3), k=a*4+n; (g[k]=g[k]||{ano:a,n,linhas:[]}).linhas.push(l); });
+    return Object.keys(g).sort((a,b)=>b-a).map(k=>g[k]);
+  }
+  const histResumo=G=>{ const s=G.linhas.reduce((t,l)=>t+((l.res==='saltou'||l.res==='mao')?(l.qtd||1):0),0), o=G.linhas.filter(l=>l.res!=='saltou'&&l.res!=='mao').length; return s+(s===1?' salto':' saltos')+(o?' · '+o+(o===1?' missão sem salto':' missões sem salto'):''); };
   const histFun=l=>l.res==='mao'?'Lançado à mão':(!l.fun||l.fun==='SALTADOR'?'Saltador':l.fun);
   const HI_RES={aux:['Saiu','Missão saiu, sem salto'],nbrief:['Não saiu','Missão não saiu · briefing feito'],nrodov:['Não saiu','Missão não saiu · rodoviária, sem briefing'],ncancel:['Cancelada','Cancelada antes da rodoviária'],ns:['N/S','Não se apresentou']};
   const histTag=l=>l.res==='saltou'||l.res==='mao'?l.tipo:HI_RES[l.res][0];
@@ -2225,9 +2295,9 @@ if(typeof document!=='undefined'){
   function histRender(){
     const m=militares[hiIdx]; if(!m) return; const L=histLinhas(m);
     $('hiRes').style.display='block'; $('hiBtns').style.display='block';
-    $('hiRes').innerHTML=`<div style="margin-bottom:6px"><b>${esc(m.posto)} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)}</span></div>
+    $('hiRes').innerHTML=`<div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(m.posto)} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>
       <div class="small" style="margin-bottom:6px">Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}</div>`
-      +(L.length?L.map(l=>`<div class="item"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}${l.cod?' · PQ-2 cód '+esc(l.cod):''}${l.tri?' · '+l.tri+'º tri/'+l.ano:''}</div></div><span class="pill">${esc(histTag(l))}</span></div>`).join(''):'<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>');
+      +(L.length?histGrupos(L).map(G=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:14px;margin:14px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)"><span style="white-space:nowrap">${G.n}º Trimestre de ${G.ano}</span><span class="small" style="font-weight:400;text-align:right">${esc(histResumo(G))}</span></div>`+G.linhas.map(l=>`<div class="item"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><span class="pill">${esc(histTag(l))}</span></div>`).join('')).join(''):'<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>');
   }
   function histPdfHTML(){
     const m=militares[hiIdx], L=histLinhas(m), om=getOM()||getSigla()||'';
@@ -2236,12 +2306,14 @@ if(typeof document!=='undefined'){
       <p style="margin:0;text-align:center;font-size:14px;font-weight:700">${esc(String(om).toUpperCase())}</p>
       <p style="margin:2px 0 12px;text-align:center;font-size:14px;font-weight:700">HISTÓRICO DE SALTOS E FUNÇÕES</p>
       <p style="margin:0 0 10px;font-size:13px">${esc(m.posto)} ${esc(nomeG(m))} · Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl})</p>
-      <table style="width:100%;border-collapse:collapse"><tr style="background:#e6e6e6"><th style="${td};text-align:left">Data</th><th style="${td};text-align:left">Aeronave</th><th style="${td};text-align:left">Função</th><th style="${td};text-align:left">Resultado</th><th style="${td}">Trim.</th><th style="${td}">PQ-2</th></tr>
-      ${L.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(histFun(l))}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td}">${esc(histTxt(l))}</td><td style="${td};text-align:center">${l.tri?l.tri+'º/'+l.ano:'—'}</td><td style="${td};text-align:center">${esc(l.cod||'—')}</td></tr>`).join('')}</table>
+      ${histGrupos(L).map(G=>`<p style="margin:12px 0 4px;font-size:13px;font-weight:700">${G.n}º Trimestre de ${G.ano} <span style="font-weight:400;font-size:12px">· ${esc(histResumo(G))}</span></p>
+      <table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr style="background:#e6e6e6"><th style="${td};text-align:left;width:16%">Data</th><th style="${td};text-align:left;width:18%">Aeronave</th><th style="${td};text-align:left;width:20%">Função</th><th style="${td};text-align:left">Resultado</th></tr>
+      ${G.linhas.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(histFun(l))}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td}">${esc(histTxt(l))}</td></tr>`).join('')}</table>`).join('')}
       <p style="margin:12px 0 0;font-size:11px;color:#444">Gerado em ${dataBR(hojeISO())} pelo PQ4 · Controle de Saltos</p></div>`;
   }
   function bindHist(){
     $('hiBusca').oninput=()=>listaAchados($('hiAchados'),$('hiBusca').value,i=>{ hiIdx=i; $('hiBusca').value=''; histRender(); });
+    $('hiRes').addEventListener('click',e=>{ if(!e.target.closest('[data-hix]')) return; histAbrir(); $('hiBusca').focus(); });
     $('hiPdf').onclick=async()=>{
       const m=militares[hiIdx]; if(!m) return; const nm='Historico_'+(m.guerra||m.nome||'militar').replace(/[^A-Za-z0-9]/g,'');
       await pdfOuImprimir(histPdfHTML(),nm,false,null,()=>{ $('printArea').innerHTML=histPdfHTML(); const t=document.title; document.title=nm; window.print(); document.title=t; });
@@ -2440,7 +2512,7 @@ if(typeof document!=='undefined'){
       $('barra').classList.toggle('hide',t==='home');
       $('tituloTela').textContent=TELAS[t]||'';
       if(t==='lista'){ mlSel=null; mlFiltro=''; $('mlBusca').value=''; renderLista(); }
-      if(t==='dados'){ renderTriInfo(); renderTriLista(); renderImpStatus(); renderArqAnos(); }
+      if(t==='dados'){ renderQG(); renderTriInfo(); renderTriLista(); renderImpStatus(); renderArqAnos(); }
       if(t==='pq9') pq9Abrir();
       if(t==='hist') histAbrir();
       if(t==='pq7'&&abrirPQ7) abrirPQ7();
@@ -2561,6 +2633,8 @@ if(typeof document!=='undefined'){
     });
     $('lista').addEventListener('click',e=>{
       const b=e.target.closest('button'); if(!b) return;
+      if(b.dataset.impc!==undefined){ b.outerHTML=`<select data-impct style="flex:1;min-width:110px;max-width:150px">${['Férias','Baixado','Missão','Viagem','Outro'].map(t=>`<option>${t}</option>`).join('')}</select><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impcok="${b.dataset.impc}">OK</button>`; return; }
+      if(b.dataset.impcok!==undefined){ const m=militares[+b.dataset.impcok]; const t=b.parentElement.querySelector('[data-impct]').value; if(m){ m.imped=m.imped||[]; m.imped.push({tipo:t,de:hojeISO(),ate:impLongo(t)?null:'9999-12-31',obs:''}); salvar(); renderLista(); } return; }
       if(b.dataset.desimp!==undefined){ const m=militares[+b.dataset.desimp]; if(m){ const hj=hojeISO(); m.imped=(m.imped||[]).filter(x=>!(impLongo(x.tipo)||x.ate>=hj)); salvar(); renderLista(); } return; }
       if(b.dataset.iadd!==undefined){
         const i=+b.dataset.iadd, box=b.parentElement, p=militares[i];
@@ -2766,7 +2840,7 @@ if(typeof document!=='undefined'){
       const r=e.resultado;
       const txt=r.tipo==='saiu'?`Missão saiu (${r.salto}). Saltos registrados, folga zerada para os escalados e PQ-7/PQ-8 atualizadas.`
         :`Missão não saiu. ${r.briefing?'Com briefing: auxiliares contaram a escala. ':(r.rodov?'Sem briefing, com rodoviária. ':'Cancelada com antecedência: todos mantêm a vez na escala.')}${r.rodov?'Escalados indisponíveis por 24h.':''}`;
-      c=`<p style="margin:8px 0">${esc_(txt)}</p><button class="ghost danger" data-sa="desfazer">Desfazer</button>`;
+      c=`<p style="margin:8px 0">${esc_(txt)}</p><div class="row" style="margin-top:0;gap:8px">${r.tipo==='saiu'?'<button class="ghost" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-sa="qg">Enviar ao Drive Aet</button>':''}<button class="ghost danger" style="margin:0" data-sa="desfazer">Desfazer</button></div>`;
     } else c=`<div style="margin-top:8px"><b>Missão saiu?</b></div>
       <div class="row"><div><label>Tipo de salto</label><select id="saTipo"><option>SA</option><option>SL</option></select></div></div>
       <div class="row" style="margin-top:8px"><button class="primary" style="margin:0" data-sa="sim">Sim, saiu</button><button class="ghost" style="margin:0" data-sa="nao">Não saiu</button></div>
@@ -3051,7 +3125,7 @@ if(typeof document!=='undefined'){
     const d=$('pq2Arq'); if(!d) return;
     const l=pq2Arq.slice().sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:(a.ord-b.ord));
     const nome=x=>fmtCurto(x.dt)+' - Missão '+(x.num||'—')+' - '+(x.ord?x.ord+'º Avião':'Avião')+' - '+x.aer;
-    d.innerHTML=`<details class="res"><summary>PQ-2 arquivada · ${l.length}</summary>`+(l.length?l.map((x,i)=>`<div class="ait" data-ai="${esc(x.id)}">${i+1}. ${esc(nome(x))}</div>`+(arqAberta===x.id?`<div class="aop"><button class="ghost" data-aa="pdf" data-id="${esc(x.id)}">PDF</button><button class="ghost" data-aa="doc" data-id="${esc(x.id)}">Word</button><button class="ghost danger" data-aa="del" data-id="${esc(x.id)}">Excluir</button></div>`:'')).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 arquivada ainda. Ela entra aqui quando você registra o resultado da missão.</div>')+'</details>';
+    d.innerHTML=`<details class="res"><summary>PQ-2 arquivada · ${l.length}</summary>`+(l.length?l.map((x,i)=>`<div class="ait" data-ai="${esc(x.id)}" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><span>${i+1}. ${esc(nome(x))}</span><span aria-hidden="true" style="flex:none;color:#9b1c1c;font-size:20px;line-height:20px;padding:0 6px">×</span></div>`+(arqAberta===x.id?`<div class="aop"><button class="ghost" data-aa="pdf" data-id="${esc(x.id)}">PDF</button><button class="ghost" data-aa="doc" data-id="${esc(x.id)}">Word</button><button class="ghost danger" data-aa="del" data-id="${esc(x.id)}">Excluir</button></div>`:'')).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 arquivada ainda. Ela entra aqui quando você registra o resultado da missão.</div>')+'</details>';
     const dt=d.querySelector('details'); if(dt&&arqAberta) dt.open=true;
   }
   function bindArqPQ2(){
@@ -3079,6 +3153,7 @@ if(typeof document!=='undefined'){
       if(a==='nao'){ saiuNao=true; renderSaiu(); }
       if(a==='aplicarNao') { const op=(document.querySelector('input[name=saOp]:checked')||{}).value||'antes'; aplicarResultado('nao',{salto,briefing:op==='brief',rodov:op!=='antes'}); };
       if(a==='desfazer') desfazerResultado();
+      if(a==='qg') enviarQG().then(ok=>{ if(!ok){ const m=document.getElementById('qgMsg'); avisar(m&&m.textContent||'Não enviado.'); } else avisar('Enviado ao Drive Aet.'); });
     });
     $('pq2Wrap').addEventListener('input',ev=>{
       const t=ev.target;
@@ -3192,7 +3267,7 @@ if(typeof document!=='undefined'){
   // tudo o que for digitado em campo de texto vira maiúsculo (exceto a altura de lançamento, que é "1000 ft")
   document.addEventListener('input',e=>{
     const t=e.target;
-    if(!t||t.tagName!=='INPUT'||t.type!=='text'||t.readOnly||t.dataset.p==='altu'||t.id==='pq9Arma'||t.id==='trAviso'||/^(cf|d)(Sigla|Pqdt|Subs)$/.test(t.id)) return;
+    if(!t||t.tagName!=='INPUT'||t.type!=='text'||t.readOnly||t.dataset.p==='altu'||t.id==='pq9Arma'||t.id==='trAviso'||/^qg(Url|Nome|Chave)$/.test(t.id)||/^(cf|d)(Sigla|Pqdt|Subs)$/.test(t.id)) return;
     const u=t.value.toUpperCase(); if(u===t.value) return;
     const a=t.selectionStart,b=t.selectionEnd; t.value=u;
     try{ t.setSelectionRange(a,b); }catch(x){}
