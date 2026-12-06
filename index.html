@@ -171,6 +171,7 @@ html.spOn,html.spOn body{background:#cfdcf7 !important}
 .hTopo{margin-top:0;margin-bottom:12px}
 .hMeio{display:flex;flex-direction:column;padding:4px 0 16px}
 .hFim{margin-top:0}
+.hFim button{margin:0}
 header{display:flex;align-items:center;justify-content:space-between}
 .hTit{flex:1;text-align:center;padding:0 6px;font-size:16px}
 /* ===== escala em tela cheia ===== */
@@ -234,7 +235,7 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
     <button class="primary big" data-go="pq8">PQ-8</button>
     <button class="primary big" data-go="pq9">PQ-9</button>
   </div>
-  <button class="ghost hFim" data-go="salto">Registrar salto</button>
+  <div class="row hFim"><button class="ghost" data-go="salto">Registrar salto</button><button class="ghost" data-go="hist">Histórico</button></div>
 </section>
 
 <section id="tab-pq2" class="hide">
@@ -312,6 +313,16 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
   <div class="card small" id="pq8Resumo" style="display:none"></div>
   <div class="row" style="gap:10px"><button class="primary" id="pq8Pdf" style="margin:0">Baixar PDF</button><button class="ghost" id="pq8Doc" style="margin:0;padding:14px;font-size:16px;font-weight:600;letter-spacing:.4px">Baixar Word</button></div>
 </section>
+<section id="tab-hist" class="hide">
+  <div class="card">
+    <label>Militar</label>
+    <input type="text" id="hiBusca" placeholder="Nome, nome de guerra ou Nº Pqdt" autocomplete="off">
+    <div id="hiAchados"></div>
+  </div>
+  <div class="card" id="hiRes" style="display:none"></div>
+  <div id="hiBtns" style="display:none"><button class="primary" id="hiPdf">Baixar PDF</button></div>
+</section>
+
 <section id="tab-pq9" class="hide">
   <div class="card">
     <label>Militar</label>
@@ -2193,7 +2204,47 @@ if(typeof document!=='undefined'){
     return `<b>${esc(m.posto)} ${esc(nomeG(m))}</b> · Pqdt ${esc(m.nrPqdt)}<br>Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}`;
   }
 
-  /* ===== Registrar salto ===== */
+/* ===== Histórico ===== */
+  let hiIdx=-1;
+  function histLinhas(m){
+    const hs=(m.hist||[]).map(h=>({...h,_u:false}));
+    const L=[];
+    (m.saltos||[]).forEach(sv=>{
+      const k=hs.find(h=>!h._u&&h.data===sv.data&&(h.tipo||'SA')===sv.tipo);
+      if(k){ k._u=true; L.push({data:sv.data,tipo:sv.tipo,aer:k.aer||'',fun:k.fun||'',cod:k.cod||'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,pq2:true}); }
+      else L.push({data:sv.data,tipo:sv.tipo,aer:'',fun:'',cod:'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,pq2:false});
+    });
+    return L.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0);
+  }
+  const histFun=l=>l.pq2?(l.fun||'Saltador'):'Lançado à mão';
+  function histAbrir(){ hiIdx=-1; $('hiBusca').value=''; $('hiAchados').innerHTML=''; $('hiRes').style.display='none'; $('hiBtns').style.display='none'; }
+  function histRender(){
+    const m=militares[hiIdx]; if(!m) return; const L=histLinhas(m);
+    $('hiRes').style.display='block'; $('hiBtns').style.display='block';
+    $('hiRes').innerHTML=`<div style="margin-bottom:6px"><b>${esc(m.posto)} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)}</span></div>
+      <div class="small" style="margin-bottom:6px">Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}</div>`
+      +(L.length?L.map(l=>`<div class="item"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${l.cod?'PQ-2 cód '+esc(l.cod)+' · ':''}${l.tri}º tri/${l.ano}</div></div><span class="pill">${esc(l.tipo)}</span></div>`).join(''):'<div class="small" style="padding:8px 0">Nenhum salto registrado no app para este militar.</div>');
+  }
+  function histPdfHTML(){
+    const m=militares[hiIdx], L=histLinhas(m), om=getOM()||getSigla()||'';
+    const td='border:1px solid #444;padding:4px 6px;font-size:12px';
+    return `<div style="font-family:'Times New Roman',Times,serif;color:#000">
+      <p style="margin:0;text-align:center;font-size:14px;font-weight:700">${esc(String(om).toUpperCase())}</p>
+      <p style="margin:2px 0 12px;text-align:center;font-size:14px;font-weight:700">HISTÓRICO DE SALTOS E FUNÇÕES</p>
+      <p style="margin:0 0 10px;font-size:13px">${esc(m.posto)} ${esc(nomeG(m))} · Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl})</p>
+      <table style="width:100%;border-collapse:collapse"><tr style="background:#e6e6e6"><th style="${td};text-align:left">Data</th><th style="${td};text-align:left">Aeronave</th><th style="${td};text-align:left">Função</th><th style="${td}">Tipo</th><th style="${td}">Trim.</th><th style="${td}">PQ-2</th></tr>
+      ${L.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(histFun(l))}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td};text-align:center">${esc(l.tipo)}</td><td style="${td};text-align:center">${l.tri}º/${l.ano}</td><td style="${td};text-align:center">${esc(l.cod||'—')}</td></tr>`).join('')}</table>
+      <p style="margin:12px 0 0;font-size:11px;color:#444">Gerado em ${dataBR(hojeISO())} pelo PQ4 · Controle de Saltos</p></div>`;
+  }
+  function bindHist(){
+    $('hiBusca').oninput=()=>listaAchados($('hiAchados'),$('hiBusca').value,i=>{ hiIdx=i; $('hiBusca').value=''; histRender(); });
+    $('hiPdf').onclick=async()=>{
+      const m=militares[hiIdx]; if(!m) return; const nm='Historico_'+(m.guerra||m.nome||'militar').replace(/[^A-Za-z0-9]/g,'');
+      await pdfOuImprimir(histPdfHTML(),nm,false,null,()=>{ $('printArea').innerHTML=histPdfHTML(); const t=document.title; document.title=nm; window.print(); document.title=t; });
+    };
+  }
+
+    /* ===== Registrar salto ===== */
   let svIdx=-1;
   function svAbrir(){
     svIdx=-1; $('svBusca').value=''; $('svAchados').innerHTML=''; $('svSel').innerHTML=''; $('svForm').style.display='none'; $('svHist').style.display='none'; $('svMsg').textContent='';
@@ -2378,15 +2429,16 @@ if(typeof document!=='undefined'){
   }
 
   function bind(){
-    const TELAS={vagas:'ESCALA',pq2:'PQ-2',pq7:'PQ-7',pq8:'PQ-8',pq9:'PQ-9',lista:'Militares',dados:'Dados',salto:'Registrar salto'};
+    const TELAS={vagas:'ESCALA',pq2:'PQ-2',pq7:'PQ-7',pq8:'PQ-8',pq9:'PQ-9',lista:'Militares',dados:'Dados',salto:'Registrar salto',hist:'Histórico'};
     function ir(t){
       if(t==='home') renderHomeResumo();
-      ['home','vagas','pq2','pq7','pq8','pq9','lista','dados','salto'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
+      ['home','vagas','pq2','pq7','pq8','pq9','lista','dados','salto','hist'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
       $('barra').classList.toggle('hide',t==='home');
       $('tituloTela').textContent=TELAS[t]||'';
       if(t==='lista'){ mlSel=null; mlFiltro=''; $('mlBusca').value=''; renderLista(); }
       if(t==='dados'){ renderTriInfo(); renderTriLista(); renderImpStatus(); renderArqAnos(); }
       if(t==='pq9') pq9Abrir();
+      if(t==='hist') histAbrir();
       if(t==='pq7'&&abrirPQ7) abrirPQ7();
       if(t==='pq8'&&abrirPQ8) abrirPQ8();
       if(t==='salto') svAbrir();
@@ -2587,7 +2639,7 @@ if(typeof document!=='undefined'){
     $('arqBtn').onclick=()=>{ const el=$('arqAnos'); el.style.display=el.style.display==='none'?'':'none'; renderArqAnos(); };
     renderArqAnos();
     $('pq2Escalas').addEventListener('click',ev=>{ const b=ev.target.closest('[data-esc]'); if(b) ativarEscala(+b.dataset.esc); });
-    bindTriLista(); $('triInfo').addEventListener('click',e=>{ if(e.target.id==='triTag'){ e.preventDefault(); $('triDet').open=true; renderTriLista(); $('triDet').scrollIntoView({behavior:'smooth',block:'center'}); } }); bindArqPQ2(); bindSalto(); bindPQ9(); bindSit(); bindFiltro(); bindCadastro(); bindBuscaMil(); abrirPQ7=montarPQ78('pq7'); abrirPQ8=montarPQ78('pq8');
+    bindHist(); bindTriLista(); $('triInfo').addEventListener('click',e=>{ if(e.target.id==='triTag'){ e.preventDefault(); $('triDet').open=true; renderTriLista(); $('triDet').scrollIntoView({behavior:'smooth',block:'center'}); } }); bindArqPQ2(); bindSalto(); bindPQ9(); bindSit(); bindFiltro(); bindCadastro(); bindBuscaMil(); abrirPQ7=montarPQ78('pq7'); abrirPQ8=montarPQ78('pq8');
     $('apagar').onclick=async()=>{
       if(!(await perguntar('Apagar TODOS os dados deste aparelho? Exporte a planilha atualizada antes.'))) return;
       militares=[]; try{ localStorage.removeItem('pq4_imp'); }catch(x){} salvar(); renderLista(); ultimo=null; renderResultado(); renderImpStatus();
