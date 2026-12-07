@@ -212,6 +212,8 @@ select:required:invalid{font-weight:300}
 [data-imper] .dw input[readonly],[data-imper] input[type=number]{padding:0 8px;font-size:14px;letter-spacing:0}
 [data-imper] label{font-size:12.5px;letter-spacing:0;white-space:nowrap;text-indent:6px}
 [data-imper] label>input,[data-imper] label>.dw{display:block;white-space:normal}
+[data-imper] .row>:first-child{flex:0 0 66px}
+[data-imper] .row>:not(:first-child){flex:1 1 0}
 </style>
 </head>
 <body>
@@ -3306,6 +3308,16 @@ function cardMil(p,i){
 
   militares=carregar();
   carregarTrCfg(); carregarTri(); carregarSit(); renderHomeResumo();
+  // seletores com "escolha…": a opção vazia some da lista quando o seletor abre
+  document.addEventListener('change',e=>{ if(e.target&&e.target.tagName==='SELECT') e.target._chg=true; },true);
+  document.addEventListener('focusin',e=>{ const sel=e.target; if(!sel||sel.tagName!=='SELECT') return;
+    const ph=sel.querySelector('option[value=""][disabled]'); if(!ph||sel.value!=='') return;
+    sel._ph=ph; sel._chg=false; ph.remove(); sel.selectedIndex=-1; });
+  document.addEventListener('focusout',e=>{ const sel=e.target; if(!sel||sel.tagName!=='SELECT'||!sel._ph) return;
+    setTimeout(()=>{ const ph=sel._ph; if(!ph) return; sel._ph=null;
+      const v=sel.selectedIndex>=0?sel.value:'';
+      ph.selected=false; ph.removeAttribute('selected'); sel.insertBefore(ph,sel.firstChild); sel.value=v; if(v==='') sel.selectedIndex=0;
+      if(v!==''&&!sel._chg) sel.dispatchEvent(new Event('change',{bubbles:true})); },250); });
   // seletor de calendário: campo de texto com o <input type=date> transparente por cima
   document.addEventListener('click',e=>{ const d=e.target.closest&&e.target.closest('input.dp'); if(!d) return;
     
