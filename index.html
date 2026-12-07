@@ -209,6 +209,9 @@ input,select,textarea,label{font-weight:400}
 #cfOm{text-overflow:ellipsis}
 input::placeholder,textarea::placeholder{font-weight:300}
 select:required:invalid{font-weight:300}
+[data-imper] .dw input[readonly],[data-imper] input[type=number]{padding:0 8px;font-size:14px;letter-spacing:0}
+[data-imper] label{font-size:12.5px;letter-spacing:0;white-space:nowrap;text-indent:6px}
+[data-imper] label>input,[data-imper] label>.dw{display:block;white-space:normal}
 </style>
 </head>
 <body>
@@ -1742,6 +1745,7 @@ if(typeof document!=='undefined'){
 
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+  const fmtLongo=iso=>{ if(!iso) return ''; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y; };
   const fmtCurto=iso=>{ if(!iso) return ''; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y.slice(2); };
   const fmtDoc=iso=>{ if(!iso) return ''; const [y,m,d]=iso.split('-'); return d+' '+MESES[+m-1]+' '+y.slice(2); };
   const parseCurto=t=>{ const m=String(t||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})$/); if(!m) return ''; let [,d,mo,y]=m; if(y.length===2) y='20'+y;
@@ -2092,12 +2096,12 @@ if(typeof document!=='undefined'){
     return x&&x.tri&&x.ano?' · '+x.tri+'º tri '+x.ano:'';
   }
   function feriasLinha(i,im){
-  return `<div class="row" style="grid-template-columns:.7fr 1.15fr 1.15fr;gap:8px;margin-bottom:10px"><div><label>Dias<input type="number" min="1" data-fer="dias" data-i="${i}" value="${esc(im.dias||'')}"></label></div><div><label>Início<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto((im.de||'')))}"><input type="date" class="dp" data-dp="fer" data-fer="ini" data-i="${i}" value="${esc((im.de||''))}" aria-label="Início"></div></label></div><div><label>Apresentação<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto((im.apr||'')))}"><input type="date" class="dp" data-dp="fer" data-fer="apr" data-i="${i}" value="${esc((im.apr||''))}" aria-label="Apresentação"></div></label></div></div>`;
+  return `<div class="row" style="grid-template-columns:.6fr 1fr 1.2fr;gap:8px;margin-bottom:10px"><div><label>Dias<input type="number" min="1" data-fer="dias" data-i="${i}" value="${esc(im.dias||'')}"></label></div><div><label>Início<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto((im.de||'')))}"><input type="date" class="dp" data-dp="fer" data-fer="ini" data-i="${i}" value="${esc((im.de||''))}" aria-label="Início"></div></label></div><div><label>Apresentação<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto((im.apr||'')))}"><input type="date" class="dp" data-dp="fer" data-fer="apr" data-i="${i}" value="${esc((im.apr||''))}" aria-label="Apresentação"></div></label></div></div>`;
 }
 function cardMil(p,i){
     return `<div class="card" style="margin:6px 0 10px;box-shadow:inset 2px 2px 6px rgba(37,70,143,.12)">
         <div class="small">Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}${triUltimo(p)}</div>
-        ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impDura(x)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span data-impsp style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${im.apr?'apresenta em '+dataBR(im.apr):dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>${impPer(im.tipo)?feriasLinha(i,im):''}`:'';})()}
+        ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impDura(x)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span data-impsp style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${im.apr?'apresenta em '+fmtLongo(im.apr):dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>`:'';})()}
         <div class="row"><div><label>Situação<select data-i="${i}" data-c="situacao">${SITUACOES.map(([n,d])=>`<option ${n.toLowerCase()===String(p.situacao||'Pronto').toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
         <div><label>Saltos no trimestre<input type="number" min="0" data-i="${i}" data-c="saltosTri" value="${esc(p.saltosTri)}"></label></div></div>
         <label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label>
@@ -2323,12 +2327,12 @@ function cardMil(p,i){
       ${G.linhas.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(histFun(l))}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td}">${esc(histTxt(l))}</td></tr>`).join('')}</table>`).join('')}
       <p style="margin:12px 0 0;font-size:11px;color:#444">Gerado em ${dataBR(hojeISO())} pelo PQ4 · Controle de Saltos</p></div>`;
   }
-  function setD(inp,v){ inp.value=v; const t=inp.parentElement.querySelector('input[type=text]'); if(t) t.value=fmtCurto(v); }
+  function setD(inp,v){ inp.value=v; const t=inp.parentElement.querySelector('input[type=text]'); if(t) t.value=(inp.dataset.ferx!==undefined||inp.dataset.fer!==undefined)?fmtLongo(v):fmtCurto(v); }
   function bindHist(){
     $('lista').addEventListener('change',e=>{
       const t=e.target;
       if(t.dataset&&t.dataset.impct!==undefined){ const bx=t.parentElement.querySelector('[data-imper]'); if(bx) bx.style.display=impPer(t.value)?'block':'none'; return; }
-      if(t.dataset&&t.dataset.ferx){ const bx=t.closest('[data-imper]'), q=k=>bx.querySelector('[data-ferx='+k+']'); if(t.dataset.ferx!=='apr'){ const ini=q('ini').value||hojeISO(), d=Math.max(1,Number(q('dias').value)||1); setD(q('apr'),fApr(ini,d)); } return; }
+      if(t.dataset&&t.dataset.ferx){ const bx=t.closest('[data-imper]'), q=k=>bx.querySelector('[data-ferx='+k+']'); if(t.dataset.ferx!=='apr'){ const ini=q('ini').value||hojeISO(), d=Math.max(1,Number(q('dias').value)||30); setD(q('apr'),fApr(ini,d)); } return; }
       if(t.dataset&&t.dataset.fer){ const m=militares[+t.dataset.i]; if(!m) return; const im=(m.imped||[]).find(x=>impPer(x.tipo)&&(impDura(x)||x.ate>=hojeISO())); if(!im) return;
         const row=t.closest('.row'), q=k=>row.querySelector('[data-fer='+k+']');
         if(t.dataset.fer!=='apr'){ const ini=q('ini').value||im.de, d=Math.max(1,Number(q('dias').value)||1); im.de=ini; im.dias=d; im.apr=fApr(ini,d); setD(q('apr'),im.apr); }
@@ -2675,7 +2679,7 @@ function cardMil(p,i){
     });
     $('lista').addEventListener('click',e=>{
       const b=e.target.closest('button'); if(!b) return;
-      if(b.dataset.impc!==undefined){ b.outerHTML=`<select data-impct required style="flex:1;min-width:110px;max-width:150px"><option value="" disabled selected hidden>escolha…</option>${['Férias','Recesso','Baixado','Missão','Viagem','Outro'].map(t=>`<option>${t}</option>`).join('')}</select><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impcok="${b.dataset.impc}">OK</button><div data-imper style="flex-basis:100%;display:none;margin-top:6px"><div class="row" style="grid-template-columns:.7fr 1.15fr 1.15fr;gap:8px"><div><label>Dias<input type="number" min="1" data-ferx="dias" value="30"></label></div><div><label>Início<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(hojeISO()))}"><input type="date" class="dp" data-dp="fer" data-ferx="ini" value="${esc(hojeISO())}" aria-label="Início"></div></label></div><div><label>Apresentação<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(fApr(hojeISO(),30)))}"><input type="date" class="dp" data-dp="fer" data-ferx="apr" value="${esc(fApr(hojeISO(),30))}" aria-label="Apresentação"></div></label></div></div></div>`; return; }
+      if(b.dataset.impc!==undefined){ b.outerHTML=`<select data-impct required style="flex:1;min-width:110px;max-width:150px"><option value="" disabled selected hidden>escolha…</option>${['Férias','Recesso','Baixado','Missão','Viagem','Outro'].map(t=>`<option>${t}</option>`).join('')}</select><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impcok="${b.dataset.impc}">OK</button><div data-imper style="flex-basis:100%;display:none;margin-top:6px"><div class="row" style="grid-template-columns:.6fr 1fr 1.2fr;gap:8px"><div><label>Dias<input type="number" min="1" data-ferx="dias" value="" placeholder="30"></label></div><div><label>Início<div class="dw"><input type="text" readonly placeholder="dd/mm/aaaa" value=""><input type="date" class="dp" data-dp="fer" data-ferx="ini" value="" aria-label="Início"></div></label></div><div><label>Apresentação<div class="dw"><input type="text" readonly placeholder="dd/mm/aaaa" value=""><input type="date" class="dp" data-dp="fer" data-ferx="apr" value="" aria-label="Apresentação"></div></label></div></div></div>`; return; }
       if(b.dataset.impcok!==undefined){ const m=militares[+b.dataset.impcok]; const t=b.parentElement.querySelector('[data-impct]').value; if(!t){ avisar('Escolha o tipo.'); return; } if(m){ m.imped=m.imped||[]; const o={tipo:t,de:hojeISO(),ate:impLongo(t)&&!impPer(t)?null:'9999-12-31',obs:''};
         if(impPer(t)){ const g=k=>b.parentElement.querySelector('[data-ferx='+k+']').value; const ini=g('ini')||hojeISO(), apr=g('apr')||fApr(ini,Number(g('dias'))||30); o.de=ini; o.dias=Number(g('dias'))||30; o.apr=apr; o.ate=fAddDias(apr,-1); }
         m.imped.push(o); salvar(); renderLista(); } return; }
@@ -3307,7 +3311,7 @@ function cardMil(p,i){
     
     try{ d.showPicker&&d.showPicker(); }catch(x){} });
   document.addEventListener('change',e=>{ const d=e.target; if(!d.dataset||!d.dataset.dp) return;
-    const t=d.parentElement.querySelector('input[type=text]'); t.value=fmtCurto(d.value);
+    const t=d.parentElement.querySelector('input[type=text]'); t.value=(d.dataset.ferx!==undefined||d.dataset.fer!==undefined)?fmtLongo(d.value):fmtCurto(d.value);
     if(d.dataset.dp==='pq2'){ pq2.data=d.value; salvarPQ2(); }
   });
   // tudo o que for digitado em campo de texto vira maiúsculo (exceto a altura de lançamento, que é "1000 ft")
