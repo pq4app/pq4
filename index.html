@@ -507,6 +507,9 @@ function folgaAtual(p,ref,aux){
 const TIPOS_IMP=['Serviço','Férias','Baixado','Missão','Rodoviária','Outro'];
 const IMP_LONGO=['Férias','Baixado'];
 function impLongo(t){ return IMP_LONGO.includes(t); }
+function impDura(x){ return impLongo(x.tipo)&&!x.ate; }
+function fAddDias(iso,n){ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fApr(ini,dias){ let a=fAddDias(ini,dias); const w=new Date(a+'T12:00:00').getDay(); if(w===6) a=fAddDias(a,2); else if(w===0) a=fAddDias(a,1); return a; }
 let SITUACOES=[['Pronto',1],['MS',1],['Cmt',0],['SCmt',0],['Adj Cmdo',0],['Formação Básica',0],['Curso Dompsa',0],['Curso Prec',0],['Curso Salto Livre',0],['RTBS/RTMS',0],['RTMS',0],['Fora - Baixado',0],['Fora - Na rota',0],['Transferido',0]];
 function carregarSit(){ try{ const c=JSON.parse(localStorage.getItem('pq4_sit')||'null'); if(Array.isArray(c)&&c.length) SITUACOES=c.map(x=>x&&x[0]==='Scmt'?['SCmt',x[1]]:x); }catch(e){} }
 function salvarSit(){ try{ localStorage.setItem('pq4_sit',JSON.stringify(SITUACOES)); }catch(e){} }
@@ -521,9 +524,9 @@ function filtroOk(p){
   return filtroSit().some(n=>n.toLowerCase()===sit) && filtroPrio().includes(Number(p.prioridade)||5);
 }
 function impedimentoEm(p,data){
-  return (p.imped||[]).find(i=>i.de<=data && (impLongo(i.tipo)||data<=i.ate))||null;
+  return (p.imped||[]).find(i=>i.de<=data && (impDura(i)||data<=i.ate))||null;
 }
-function desimpedir(p,data){ p.imped=(p.imped||[]).filter(i=>!(i.de<=data && (impLongo(i.tipo)||data<=i.ate))); }
+function desimpedir(p,data){ p.imped=(p.imped||[]).filter(i=>!(i.de<=data && (impDura(i)||data<=i.ate))); }
 function migrar(p){
   if(p.situacao==='Scmt') p.situacao='SCmt';
   if(!Array.isArray(p.funcoes)) p.funcoes=p.funcao?[p.funcao]:[];
@@ -534,8 +537,8 @@ function migrar(p){
   if(!Array.isArray(p.imped)) p.imped=[];
   if(String(p.situacao||'').toLowerCase()==='ms' && !p.msTodas){ const f=new Set(p.funcoes); ['MS AV','MS EQ','A1','A2','A3','AUX MS','OP INTER'].forEach(x=>f.add(x)); p.funcoes=[...f]; p.msTodas=true; }
   { const hj=hojeISO();
-    p.imped.forEach(x=>{ if(x.tipo==='Dispensa') x.tipo='Baixado'; if(impLongo(x.tipo)) x.ate=null; });
-    p.imped=p.imped.filter(x=>impLongo(x.tipo)||!x.ate||x.ate>=hj); }
+    p.imped.forEach(x=>{ if(x.tipo==='Dispensa') x.tipo='Baixado'; if(impLongo(x.tipo)&&x.tipo!=='Férias') x.ate=null; });
+    p.imped=p.imped.filter(x=>impDura(x)||!x.ate||x.ate>=hj); }
   if(!p.situacao) p.situacao='Pronto';
   if(!p.snap||typeof p.snap!=='object') p.snap={};
   if(!p.obsPQ||typeof p.obsPQ!=='object') p.obsPQ={};
@@ -1677,7 +1680,7 @@ if(typeof document!=='undefined'){
   function qgCalc(){
     const hj=hojeISO(), g=[1,2,3,4,5].map(n=>({n,L:'ABCDE'[n-1],apto:0,saltou:0,pronto:0}));
     let prontoOM=0, msPronto=0;
-    const imp=p=>(p.imped||[]).some(i=>i.tipo!=='Rodoviária' && i.de<=hj && (impLongo(i.tipo)||hj<=i.ate));
+    const imp=p=>(p.imped||[]).some(i=>i.tipo!=='Rodoviária' && i.de<=hj && (impDura(i)||hj<=i.ate));
     militares.forEach(p=>{
       if(!disponivel(p)) return;
       const k=Math.min(5,Math.max(1,Number(p.prioridade)||5)), x=g[k-1];
@@ -2078,10 +2081,13 @@ if(typeof document!=='undefined'){
     const x=(p.saltos||[]).filter(s=>s.data===p.ultimo).pop();
     return x&&x.tri&&x.ano?' · '+x.tri+'º tri '+x.ano:'';
   }
-  function cardMil(p,i){
+  function feriasLinha(i,im){
+  return `<div class="row" style="grid-template-columns:.7fr 1.15fr 1.15fr;gap:8px;margin-bottom:10px"><div><label>Dias<input type="number" min="1" data-fer="dias" data-i="${i}" value="${esc(im.dias||'')}"></label></div><div><label>Início<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto((im.de||'')))}"><input type="date" class="dp" data-dp="fer" data-fer="ini" data-i="${i}" value="${esc((im.de||''))}" aria-label="Início"></div></label></div><div><label>Apresentação<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto((im.apr||'')))}"><input type="date" class="dp" data-dp="fer" data-fer="apr" data-i="${i}" value="${esc((im.apr||''))}" aria-label="Apresentação"></div></label></div></div>`;
+}
+function cardMil(p,i){
     return `<div class="card" style="margin:6px 0 10px;box-shadow:inset 2px 2px 6px rgba(37,70,143,.12)">
         <div class="small">Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}${triUltimo(p)}</div>
-        ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impLongo(x.tipo)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>`:'';})()}
+        ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impDura(x)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span data-impsp style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${im.apr?'apresenta em '+dataBR(im.apr):dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>${im.tipo==='Férias'?feriasLinha(i,im):''}`:'';})()}
         <div class="row"><div><label>Situação<select data-i="${i}" data-c="situacao">${SITUACOES.map(([n,d])=>`<option ${n.toLowerCase()===String(p.situacao||'Pronto').toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
         <div><label>Saltos no trimestre<input type="number" min="0" data-i="${i}" data-c="saltosTri" value="${esc(p.saltosTri)}"></label></div></div>
         <label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label>
@@ -2096,7 +2102,7 @@ if(typeof document!=='undefined'){
           <label><input type="checkbox" data-i="${i}" data-f="${esc(f)}" ${funcoesDe(p).includes(f)?'checked':''}>${esc(f)}</label>`).join('')}
         </div>
         </details>`:''}
-        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${(p.imped||[]).some(x=>impLongo(x.tipo)||x.ate>=hojeISO())?'':`<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impc="${i}">Impedir</button>`}<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-histb="${i}">Histórico</button><button class="mini" style="margin:0" data-excl="${i}">Excluir militar</button></div><div data-hpanel="${i}"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${(p.imped||[]).some(x=>impDura(x)||x.ate>=hojeISO())?'':`<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impc="${i}">Impedir</button>`}<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-histb="${i}">Histórico</button><button class="mini" style="margin:0" data-excl="${i}">Excluir militar</button></div><div data-hpanel="${i}"></div>
       </div>`;
   }
   let listaAberta=false;
@@ -2307,7 +2313,18 @@ if(typeof document!=='undefined'){
       ${G.linhas.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(histFun(l))}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td}">${esc(histTxt(l))}</td></tr>`).join('')}</table>`).join('')}
       <p style="margin:12px 0 0;font-size:11px;color:#444">Gerado em ${dataBR(hojeISO())} pelo PQ4 · Controle de Saltos</p></div>`;
   }
+  function setD(inp,v){ inp.value=v; const t=inp.parentElement.querySelector('input[type=text]'); if(t) t.value=fmtCurto(v); }
   function bindHist(){
+    $('lista').addEventListener('change',e=>{
+      const t=e.target;
+      if(t.dataset&&t.dataset.impct!==undefined){ const bx=t.parentElement.querySelector('[data-imper]'); if(bx) bx.style.display=t.value==='Férias'?'block':'none'; return; }
+      if(t.dataset&&t.dataset.ferx){ const bx=t.closest('[data-imper]'), q=k=>bx.querySelector('[data-ferx='+k+']'); if(t.dataset.ferx!=='apr'){ const ini=q('ini').value||hojeISO(), d=Math.max(1,Number(q('dias').value)||1); setD(q('apr'),fApr(ini,d)); } return; }
+      if(t.dataset&&t.dataset.fer){ const m=militares[+t.dataset.i]; if(!m) return; const im=(m.imped||[]).find(x=>x.tipo==='Férias'&&(impDura(x)||x.ate>=hojeISO())); if(!im) return;
+        const row=t.closest('.row'), q=k=>row.querySelector('[data-fer='+k+']');
+        if(t.dataset.fer!=='apr'){ const ini=q('ini').value||im.de, d=Math.max(1,Number(q('dias').value)||1); im.de=ini; im.dias=d; im.apr=fApr(ini,d); setD(q('apr'),im.apr); }
+        else { im.apr=t.value; }
+        if(im.apr) im.ate=fAddDias(im.apr,-1); salvar(); const sp=t.closest('.card')&&t.closest('.card').querySelector('[data-impsp]'); if(sp) sp.textContent='Impedido: Férias · '+(im.apr?'apresenta em '+dataBR(im.apr):dataBR(im.de)); }
+    });
     $('lista').addEventListener('click',async e=>{
       const hb=e.target.closest('[data-histb]');
       if(hb){ const m=militares[+hb.dataset.histb], pn=hb.closest('.card').querySelector('[data-hpanel]'); if(!m||!pn) return; pn.innerHTML=pn.innerHTML?'':histCorpo(m); return; }
@@ -2631,9 +2648,11 @@ if(typeof document!=='undefined'){
     });
     $('lista').addEventListener('click',e=>{
       const b=e.target.closest('button'); if(!b) return;
-      if(b.dataset.impc!==undefined){ b.outerHTML=`<select data-impct style="flex:1;min-width:110px;max-width:150px">${['Férias','Baixado','Missão','Viagem','Outro'].map(t=>`<option>${t}</option>`).join('')}</select><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impcok="${b.dataset.impc}">OK</button>`; return; }
-      if(b.dataset.impcok!==undefined){ const m=militares[+b.dataset.impcok]; const t=b.parentElement.querySelector('[data-impct]').value; if(m){ m.imped=m.imped||[]; m.imped.push({tipo:t,de:hojeISO(),ate:impLongo(t)?null:'9999-12-31',obs:''}); salvar(); renderLista(); } return; }
-      if(b.dataset.desimp!==undefined){ const m=militares[+b.dataset.desimp]; if(m){ const hj=hojeISO(); m.imped=(m.imped||[]).filter(x=>!(impLongo(x.tipo)||x.ate>=hj)); salvar(); renderLista(); } return; }
+      if(b.dataset.impc!==undefined){ b.outerHTML=`<select data-impct style="flex:1;min-width:110px;max-width:150px">${['Férias','Baixado','Missão','Viagem','Outro'].map(t=>`<option>${t}</option>`).join('')}</select><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impcok="${b.dataset.impc}">OK</button><div data-imper style="flex-basis:100%;display:none;margin-top:6px"><div class="row" style="grid-template-columns:.7fr 1.15fr 1.15fr;gap:8px"><div><label>Dias<input type="number" min="1" data-ferx="dias" value="30"></label></div><div><label>Início<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(hojeISO()))}"><input type="date" class="dp" data-dp="fer" data-ferx="ini" value="${esc(hojeISO())}" aria-label="Início"></div></label></div><div><label>Apresentação<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(fApr(hojeISO(),30)))}"><input type="date" class="dp" data-dp="fer" data-ferx="apr" value="${esc(fApr(hojeISO(),30))}" aria-label="Apresentação"></div></label></div></div></div>`; return; }
+      if(b.dataset.impcok!==undefined){ const m=militares[+b.dataset.impcok]; const t=b.parentElement.querySelector('[data-impct]').value; if(m){ m.imped=m.imped||[]; const o={tipo:t,de:hojeISO(),ate:impLongo(t)&&t!=='Férias'?null:'9999-12-31',obs:''};
+        if(t==='Férias'){ const g=k=>b.parentElement.querySelector('[data-ferx='+k+']').value; const ini=g('ini')||hojeISO(), apr=g('apr')||fApr(ini,Number(g('dias'))||30); o.de=ini; o.dias=Number(g('dias'))||30; o.apr=apr; o.ate=fAddDias(apr,-1); }
+        m.imped.push(o); salvar(); renderLista(); } return; }
+      if(b.dataset.desimp!==undefined){ const m=militares[+b.dataset.desimp]; if(m){ const hj=hojeISO(); m.imped=(m.imped||[]).filter(x=>!(impDura(x)||x.ate>=hj)); salvar(); renderLista(); } return; }
       if(b.dataset.iadd!==undefined){
         const i=+b.dataset.iadd, box=b.parentElement, p=militares[i];
         const de=box.querySelector('[data-id]').value, tp=box.querySelector('[data-it]').value, ate=impLongo(tp)?null:de;
