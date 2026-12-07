@@ -178,7 +178,9 @@ header{display:flex;align-items:center;justify-content:space-between}
 body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 main{flex:1;width:100%;display:flex;flex-direction:column}
 main>section:not(.hide){flex:1}
-#tab-vagas:not(.hide){display:flex;flex-direction:column;gap:8px}
+#tab-vagas:not(.hide){display:flex;flex-direction:column;gap:12px}
+#resultado{display:flex;flex-direction:column;gap:12px}
+#resultado>*{margin-top:0!important;margin-bottom:0!important}
 #tab-vagas .card{margin:0;padding:12px;display:flex;flex-direction:column;justify-content:flex-start;flex:0 0 auto}
 #tab-vagas .card:nth-of-type(1){flex:0 0 auto}
 #tab-vagas .sec{font-size:21px;margin:0 0 8px}
@@ -216,6 +218,16 @@ select:required:invalid{font-weight:300}
 [data-imper] .row>:not(:first-child){flex:1 1 0}
 select[data-impct],select[data-impsel]{margin:0;align-self:center}
 button[data-impcok],button[data-impok]{align-self:center}
+#pq2Esc .lrow{border:0!important;padding:3px 0!important;margin:0!important}
+#pq2Esc .nsb,#pq2Lista .nsb{background:transparent!important;box-shadow:none!important;border:0!important;width:auto;height:auto;padding:0;gap:6px}
+#pq2Esc .nsb,#pq2Lista .nsb{font-size:12px!important;gap:4px!important}
+#pq2Esc .nsb input{width:14px!important;height:14px!important;min-height:0!important;margin:0!important}
+#tab-vagas button#gerar,#tab-vagas button#confirmar,#tab-vagas button#refazer,#tab-vagas button#irPQ2,#tab-pq2 button#pq2Gerar,#tab-pq2 button#pq2Pdf,#tab-pq2 button#pq2Doc{box-sizing:border-box;height:44px;min-height:0;padding:0 14px;font-size:16px;margin:0;display:flex;align-items:center;justify-content:center;width:100%}
+#tab-pq2:not(.hide){display:flex;flex-direction:column;gap:12px}
+#tab-pq2>*{margin-top:0!important;margin-bottom:0!important}
+#pq2Baixar:not([style*="none"]){display:flex!important;flex-direction:column;gap:12px}
+#pq2Baixar .row{margin:0!important;gap:12px}
+#tab-vagas .row{gap:12px}
 </style>
 </head>
 <body>
@@ -269,13 +281,19 @@ button[data-impcok],button[data-impok]{align-self:center}
   </div>
   </div>
   <div class="card">
+    <details class="res"><summary><span>Escalados (<span id="pq2NEsc">0</span>)</span></summary>
+    <div id="pq2Esc" style="margin-top:6px"></div></details>
+  </div>
+  <div class="card">
     <details class="res"><summary>Resumo de distribuição de paraquedas (aberturas)<span style="margin-left:auto;margin-right:6px" id="pq2TotalS">0</span></summary>
     <div id="pq2Resumo"></div></details>
   </div>
   <div class="card" id="pq2Saiu"></div>
   <div class="card" id="pq2Arq"></div>
-  <button class="primary" id="pq2Pdf">Baixar PDF</button>
-  <button class="ghost" id="pq2Doc">Baixar Word</button>
+  <button class="primary" id="pq2Gerar">Gerar PQ-2</button>
+  <div id="pq2Baixar" style="display:none">
+    <div class="row" style="margin-top:12px;gap:10px"><button class="ghost" style="margin:0" id="pq2Pdf">Baixar PDF</button><button class="ghost" style="margin:0" id="pq2Doc">Baixar Word</button></div>
+  </div>
 </section>
 <section id="tab-pq7" class="hide">
   <div class="card">
@@ -477,11 +495,15 @@ button[data-impcok],button[data-impok]{align-self:center}
   </div>
   <div class="card">
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
-    <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar todos os dados</button></div>
+    <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
 </section>
 
 </main>
+<div id="pq2Prev" style="display:none;position:fixed;inset:0;z-index:9999;background:#e6eaf4;flex-direction:column">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.12)"><b style="font-size:16px">PQ-2</b><button type="button" id="pq2PrevX" aria-label="Fechar" style="margin:0;width:34px;height:34px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer"><svg width="14" height="14" viewBox="0 0 15 15" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></button></div>
+  <div id="pq2PrevBody" style="flex:1;overflow:auto;padding:10px 8px 24px"></div>
+</div>
 <div id="printArea"></div>
 <script>
 /* ===== Funções e se saltam =====
@@ -1872,8 +1894,9 @@ if(typeof document!=='undefined'){
     const ks=Object.keys(grp).sort((a,b)=>{ const ia=subL.indexOf(a), ib=subL.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib); });
     return ks.map(k=>`<div class="small" style="margin:8px 0 0"><b>${esc(k||'Sem subunidade')}</b> · ${grp[k].length}</div>`+grp[k].map(linha).join('')).join('');
   }
+  new MutationObserver(()=>{ const g=$('gerar'); if(g) g.style.display=($('resultado').querySelector('#confirmar')?'none':''); }).observe($('resultado'),{childList:true});
   function renderResultado(){
-    if(!ultimo){$('resultado').innerHTML='';return;}
+    if(!ultimo){$('resultado').innerHTML=''; { const g=$('gerar'); if(g) g.style.display=''; } return;}
     let h='';
     const linha=x=>`<div class="item"><div><b>${esc(x.p.posto)} ${esc(nomeG(x.p))}</b>${x.motivo==='mantido'?' <span class="small">· mantido</span>':''}${x.motivo==='manual'?' <span class="small">· manual</span>':''}</div>
         <span style="display:flex;gap:6px;flex:0 0 auto">${x.motivo==='manual'?`<button class="mini" style="margin:0;width:26px;height:26px;min-height:0;padding:0;font-size:12px;line-height:1;border-radius:8px" aria-label="Remover" data-radd="${esc(x.p.nrPqdt)}">✕</button>`:`<button class="mini" style="margin:0" data-troc="${esc(x.p.nrPqdt)}">Trocar</button>
@@ -1901,8 +1924,8 @@ if(typeof document!=='undefined'){
     else if(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado)
       h+='<div class="card small">Resultado da missão já registrado. Para alterar, use "Desfazer" na PQ-2.</div>';
     else if(escalaAtual&&escalaAtual.confirmada)
-      h+='<div class="card small">Escala confirmada e reservada. Ninguém foi contabilizado ainda: salto e folga só valem depois de marcar "Missão saiu?" na PQ-2. Para trocar um militar, use "Impedir".</div><button class="primary" id="irPQ2">Abrir PQ-2</button><div class="row" style="margin-top:8px"><button class="ghost" style="margin:0" id="refazer">Refazer escala</button><button class="ghost danger" style="margin:0" id="cancelar">Cancelar escala</button></div>';
-    else h+='<button class="primary" id="confirmar">Confirmar escala</button>';
+      h+='<div class="card small" style="margin-top:12px;margin-bottom:0">Escala confirmada e reservada. Ninguém foi contabilizado ainda: salto e folga só valem depois de marcar "Missão saiu?" na PQ-2. Para trocar um militar, use "Impedir".</div><button class="primary" id="confirmar" disabled style="opacity:.55;margin-top:12px">Escala confirmada</button><div class="row" style="margin-top:8px"><button class="ghost" style="margin:0" id="refazer">Refazer escala</button><button class="ghost" style="margin:0" id="irPQ2">Abrir PQ-2</button></div>';
+    if(!(escalaAtual&&escalaAtual.confirmada)&&ultimo.grupos.length+ultimo.normal.length) h+='<button class="primary" id="confirmar">Confirmar escala</button>';
     if(fila.length){
       const ds=[{d:ultimo.data,on:true},...fila.map(r=>({d:r.u.data}))].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
       h='<div class="small" style="margin:0 0 4px">Escalas geradas · toque para abrir</div><div class="chips">'+ds.map(x=>`<button type="button" class="chip${x.on?' on':''}" ${x.on?'':`data-rasc="${esc(x.d)}"`}>${esc(fmtCurto(x.d))}</button>`).join('')+'</div>'+h;
@@ -1910,7 +1933,7 @@ if(typeof document!=='undefined'){
     $('resultado').innerHTML=h;
     const lock=escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado;
     if(lock) $('resultado').querySelectorAll('[data-imp],[data-troc]').forEach(x=>x.remove());
-    const b=$('confirmar'); if(b) b.onclick=confirmar;
+    const b=$('confirmar'); if(b&&!b.disabled) b.onclick=confirmar;
     if($('irPQ2')) $('irPQ2').onclick=()=>document.querySelector('[data-go="pq2"]').click();
     if($('refazer')) $('refazer').onclick=refazerEscala;
     if($('fecharEsc')) $('fecharEsc').onclick=async()=>{
@@ -2567,7 +2590,7 @@ function cardMil(p,i){
       if(t==='pq7'&&abrirPQ7) abrirPQ7();
       if(t==='pq8'&&abrirPQ8) abrirPQ8();
       if(t==='salto') svAbrir();
-      if(t==='pq2'){ if(!pq2.aer&&escalaAtual) puxarDaEscala(); else renderPQ2(); renderArqPQ2(); renderEscalasPQ2(); qgHomeBtn(); }
+      if(t==='pq2'){ pq2GerOk=null; if(!pq2.aer&&escalaAtual) puxarDaEscala(); else renderPQ2(); renderArqPQ2(); renderEscalasPQ2(); qgHomeBtn(); }
       window.scrollTo(0,0);
     }
     document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ir(b.dataset.go));
@@ -3007,7 +3030,9 @@ function cardMil(p,i){
   }
   const PADRAO={zl:'AFONSOS',adrmPart:'BAAF',adrmCheg:'BAAF',altu:'1000 ft'};
 
+  let pq2GerOk=null;
   function renderPQ2(){
+    { const bx=$('pq2Baixar'), ok=(pq2GerOk!==null&&pq2GerOk===pq2.mi); if(bx) bx.style.display=ok?'':'none'; const g=$('pq2Gerar'); if(g) g.textContent=ok?'Ver PQ-2':'Gerar PQ-2'; }
     if(!pq2.aer) pq2.aer=(missoesEscala()[0]||{}).aer||'KC-390';
     pq2.periodo=normPer(pq2.periodo);
     if(!pq2.codigo) pq2.codigo=codigoAuto(pq2.aer,pq2.periodo);
@@ -3093,20 +3118,26 @@ function cardMil(p,i){
     const v=sel||'SALTADOR'; const extra=FUNCS_LISTA.some(f=>f[0]===v)?'':`<option value="${esc(v)}" selected>${esc(v)}</option>`;
     return extra+FUNCS_LISTA.filter(f=>f[0]!=='SACA-PINO'||TEM_SACAPINO(pq2.aer)||v==='SACA-PINO').map(([val,rot])=>`<option value="${esc(val)}" ${val===v?'selected':''}>${esc(rot)}</option>`).join('');
   }
+  function renderEscPQ2(){
+    const vis=pq2.lista.map((r,i)=>[r,i]).filter(([r])=>r.auto||String(r.nome||'').trim());
+    $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b>${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small">${esc(r.obs||'SALTADOR')}</div></div>${NS_FUNS.includes(obsUp(r))?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
+    $('pq2NEsc').textContent=vis.length;
+  }
   function renderListaPQ2(){
     pq2.lista.forEach(r=>{ if(r.obs==='CHEFE DA EQUIPE PREC') r.obs='CH EQ PREC'; });
-    $('pq2Lista').innerHTML=pq2.lista.length?pq2.lista.map((r,i)=>`
-      <div class="lrow"><div class="row" style="gap:6px;align-items:center"><b style="flex:0 0 22px">${i+1}</b>
+    let nM=0;
+    renderEscPQ2();
+    $('pq2Lista').innerHTML=pq2.lista.some(r=>!r.auto)?pq2.lista.map((r,i)=>r.auto?'':`
+      <div class="lrow"><div class="row" style="gap:6px;align-items:center"><b style="flex:0 0 22px">${++nM}</b>
         <input type="text" data-r="${i}" data-k="om" placeholder="OM" value="${esc(r.om)}">
         <input type="text" data-r="${i}" data-k="posto" placeholder="Posto" value="${esc(r.posto)}">
         <input type="text" data-r="${i}" data-k="nr" placeholder="Nº Pqdt" value="${esc(r.nr)}"></div>
         <input type="text" data-r="${i}" data-k="nome" placeholder="nome completo" style="margin-top:6px" value="${esc(r.nome)}">
         <div class="row" style="margin-top:6px;gap:6px;align-items:center">
         <select data-r="${i}" data-k="obs" style="height:40px;padding:4px 8px;flex:1">${opcoesFuncao(r.obs)}</select>
-        ${NS_FUNS.includes(obsUp(r))?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}
-        <button class="mini" style="margin:0" data-rr="${i}">✕</button></div></div>`).join('')
+        <button type="button" data-rr="${i}" aria-label="Remover" style="margin:0;width:30px;height:40px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer;flex:none"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></button></div></div>`).join('')
       :'';
-    $('pq2NLista').textContent=pq2.lista.length;
+    $('pq2NLista').textContent=pq2.lista.filter(r=>!r.auto).length;
   }
   function somaAb(){ return pq2.ab.reduce((a,v)=>a+(Number(v)||0),0); }
   function renderResumoPQ2(){
@@ -3275,9 +3306,10 @@ function cardMil(p,i){
       pq2.salt=pq2.salt||{}; pq2.salt[nr]=ev.target.value;
       pq2.lista=construirLista(); salvarPQ2(); renderListaPQ2();
     });
+    $('pq2Esc').addEventListener('change',ev=>{ const t=ev.target; if(t.dataset.k!=='ns') return; const r=pq2.lista[+t.dataset.r]; pq2.ns=pq2.ns||{}; if(t.checked) pq2.ns[nsKey(r)]=true; else delete pq2.ns[nsKey(r)]; salvarPQ2(); renderListaPQ2(); });
     $('pq2Lista').addEventListener('input',ev=>{
       const t=ev.target; if(t.dataset.r===undefined||t.type==='checkbox') return;
-      pq2.lista[+t.dataset.r][t.dataset.k]=t.value; guardarEquipePrec(); salvarPQ2();
+      pq2.lista[+t.dataset.r][t.dataset.k]=t.value; guardarEquipePrec(); salvarPQ2(); renderEscPQ2();
     });
     $('pq2Lista').addEventListener('change',ev=>{
       const t=ev.target; if(t.dataset.r===undefined) return;
@@ -3299,6 +3331,17 @@ function cardMil(p,i){
       const i=ev.target.dataset.ab; if(i===undefined) return;
       pq2.ab[+i]=ev.target.value; $('pq2Total').textContent=$('pq2TotalS').textContent=somaAb(); salvarPQ2();
     });
+    $('pq2Gerar').onclick=()=>{ if(pq2GerOk!==null&&pq2GerOk===pq2.mi){ verPQ2(); return; } pq2GerOk=pq2.mi; salvarPQ2(); $('pq2Baixar').style.display=''; $('pq2Gerar').textContent='Ver PQ-2'; $('pq2Baixar').scrollIntoView({behavior:'smooth',block:'end'}); };
+    const verPQ2=()=>{
+      const P=$('pq2Prev'), B=$('pq2PrevBody'), W=720;
+      B.innerHTML='<div id="pq2PrevPg" style="width:'+W+'px;background:#fff;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);transform-origin:top left">'+pq2Dados()+'</div>';
+      P.style.display='flex';
+      const pg=$('pq2PrevPg'), k=Math.min(1,(B.clientWidth-16)/(W+24));
+      const h0=pg.offsetHeight; let ampl=false;
+      const ajusta=()=>{ const kk=ampl?1:k; pg.style.transform='scale('+kk+')'; pg.style.marginBottom=(-(h0*(1-kk)))+'px'; pg.style.marginRight=ampl?'0':(-(W*(1-kk)))+'px'; };
+      ajusta(); B.scrollTop=0; pg.onclick=()=>{ ampl=!ampl; ajusta(); };
+    };
+    $('pq2PrevX').onclick=()=>{ $('pq2Prev').style.display='none'; $('pq2PrevBody').innerHTML=''; };
     $('pq2Pdf').onclick=async()=>{
       const nm2=nomeArquivo('pdf').replace('.pdf','');
       await pdfOuImprimir(pq2Dados(),nm2,false,null,()=>{ $('printArea').innerHTML=pq2Dados(); const t=document.title; document.title=nm2; window.print(); document.title=t; });
