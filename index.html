@@ -116,7 +116,7 @@ button.big{padding:22px;font-size:20px;font-weight:700;margin-top:12px}
 
 /* ===== visual: relevo + vidro azul ===== */
 :root{--bg:#e3e9f4;--ink:#1f2f55;--muted:#56658a;--line:rgba(37,70,143,.14);--sh1:#c1c9db;--sh2:#ffffff}
-body{font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-weight:400;letter-spacing:.15px;background:linear-gradient(160deg,#d9e4fa,#eef3fd 50%,#cfdcf6) fixed;min-height:100vh}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,Roboto,sans-serif;font-weight:400;letter-spacing:.5px;background:linear-gradient(160deg,#d9e4fa,#eef3fd 50%,#cfdcf6) fixed;min-height:100vh}
 b,strong{font-weight:600}
 header{background:linear-gradient(180deg,#2d55a8,#17479c);font-weight:500;letter-spacing:.8px;text-transform:uppercase;font-size:17px;padding:calc(20px + env(safe-area-inset-top)) 16px 20px;box-shadow:0 4px 14px rgba(23,71,156,.3)}
 nav{background:rgba(255,255,255,.6);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.8)}
@@ -199,16 +199,26 @@ main>section:not(.hide){flex:1}
 .hLogo{height:48px;width:auto;margin:-6px 0;flex:0 0 auto}
 select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%2356658a'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px 6px}
 select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;background-position:right 10px center}
+select:required:invalid{color:#a9b5cf}
+label{text-indent:12px}
+label input,label select,label textarea,.checks label,.pq2g label,.prec label,.dw{text-indent:0}
+.pq2g label,.prec label,.checks label{padding-left:0}
+input::placeholder,textarea::placeholder{color:#a9b5cf;opacity:1;text-transform:none}
+input,select,textarea,button{font-family:inherit;letter-spacing:inherit}
+input,select,textarea,label{font-weight:400}
+#cfOm{text-overflow:ellipsis}
+input::placeholder,textarea::placeholder{font-weight:300}
+select:required:invalid{font-weight:300}
 </style>
 </head>
 <body>
 <div id="cfgOm" style="display:none;position:fixed;inset:0;z-index:9990;background:linear-gradient(#eaf1ff,#cfdcf7);align-items:center;justify-content:center;padding:24px">
   <div class="card" style="width:100%;max-width:420px;text-align:center">
     <div style="font-weight:700;font-size:20px;color:var(--accent);margin-bottom:4px">Cadastro da OM</div>
-    <div class="small" style="margin-bottom:10px">Feito uma única vez. Para corrigir depois: Dados.</div>
-    <label style="text-align:center;font-weight:600">OM<input type="text" id="cfOm" style="text-align:center;font-weight:400"></label>
-    <label style="text-align:center;font-weight:600">Sigla OM<input type="text" id="cfSigla" style="text-align:center;font-weight:400"></label>
-    <label style="text-align:center;font-weight:600">Sigla OM Pqdt<input type="text" id="cfPqdt" style="text-align:center;font-weight:400"></label>
+    <div class="small" style="margin-bottom:10px;white-space:nowrap;font-size:12px;letter-spacing:0">Feito uma única vez. Para corrigir depois: Dados.</div>
+    <label style="text-align:center;font-weight:600;text-indent:0">OM<input type="text" id="cfOm" style="text-align:center;font-weight:400"></label>
+    <label style="text-align:center;font-weight:600;text-indent:0">Sigla OM<input type="text" id="cfSigla" style="text-align:center;font-weight:400"></label>
+    <label style="text-align:center;font-weight:600;text-indent:0">Sigla OM Pqdt<input type="text" id="cfPqdt" style="text-align:center;font-weight:400"></label>
     <div id="cfErro" class="small" style="color:#9b1c1c;min-height:18px;margin-top:6px"></div>
     <button class="primary" id="cfSalvar" style="width:100%">Salvar</button>
   </div></div>
@@ -277,10 +287,10 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
   <div class="card">
     <details class="res"><summary>Observação por militar</summary>
       <div class="small" style="margin-top:6px">Digite o número da lista de observações (ex.: 23 para Férias) ou o texto que deve sair na coluna Observação.</div>
-      <label>Militar</label><input type="text" id="pq7ObsBusca" placeholder="Nome, nome de guerra ou Nº Pqdt" autocomplete="off">
+      <label>Militar</label><input type="text" id="pq7ObsBusca" placeholder="nome, nome de guerra ou nº pqdt" autocomplete="off">
       <div id="pq7ObsAch"></div>
       <div id="pq7ObsSel" class="small" style="margin-top:8px"></div>
-      <input type="text" id="pq7ObsVal" placeholder="Observação" style="display:none;margin-top:6px">
+      <input type="text" id="pq7ObsVal" placeholder="observação" style="display:none;margin-top:6px">
       <div id="pq7ObsLista" class="small" style="margin-top:8px"></div>
     </details>
   </div>
@@ -303,10 +313,10 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
   <div class="card">
     <details class="res"><summary>Observação por militar</summary>
       <div class="small" style="margin-top:6px">Digite o número da lista de observações (ex.: 23 para Férias) ou o texto que deve sair na coluna Observação.</div>
-      <label>Militar</label><input type="text" id="pq8ObsBusca" placeholder="Nome, nome de guerra ou Nº Pqdt" autocomplete="off">
+      <label>Militar</label><input type="text" id="pq8ObsBusca" placeholder="nome, nome de guerra ou nº pqdt" autocomplete="off">
       <div id="pq8ObsAch"></div>
       <div id="pq8ObsSel" class="small" style="margin-top:8px"></div>
-      <input type="text" id="pq8ObsVal" placeholder="Observação" style="display:none;margin-top:6px">
+      <input type="text" id="pq8ObsVal" placeholder="observação" style="display:none;margin-top:6px">
       <div id="pq8ObsLista" class="small" style="margin-top:8px"></div>
     </details>
   </div>
@@ -332,7 +342,7 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
 <section id="tab-pq9" class="hide">
   <div class="card">
     <label>Militar</label>
-    <input type="text" id="pq9Busca" placeholder="Nome, nome de guerra ou Nº Pqdt" autocomplete="off">
+    <input type="text" id="pq9Busca" placeholder="nome, nome de guerra ou nº pqdt" autocomplete="off">
     <div id="pq9Achados"></div>
     <div id="pq9Sel" class="small" style="margin-top:8px"></div>
   </div>
@@ -350,7 +360,7 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
 <section id="tab-salto" class="hide">
   <div class="card">
     <label>Militar</label>
-    <input type="text" id="svBusca" placeholder="Nome, nome de guerra ou Nº Pqdt" autocomplete="off">
+    <input type="text" id="svBusca" placeholder="nome, nome de guerra ou nº pqdt" autocomplete="off">
     <div id="svAchados"></div>
     <div id="svSel" class="small" style="margin-top:8px"></div>
   </div>
@@ -399,18 +409,17 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
 
 <section id="tab-lista" class="hide">
   <div class="card">
-    <label>Militar</label>
-    <input type="text" id="mlBusca" placeholder="Nome, nome de guerra ou Nº Pqdt" autocomplete="off">
+    <input type="text" id="mlBusca" placeholder="nome, nome de guerra ou nº pqdt" autocomplete="off">
     <div id="mlAchados"></div>
   </div>
   <div id="lista"></div>
   <div class="card">
     <details class="res" id="cadDet"><summary>Cadastrar militar novo</summary>
       <div style="margin-top:8px">
-        <div class="row"><div><label>Posto / graduação<select id="cdPosto"><option>Gen</option><option>Cel</option><option>TC</option><option>Maj</option><option>Cap</option><option>1º Ten</option><option>2º Ten</option><option>Asp</option><option>S Ten</option><option>1º Sgt</option><option>2º Sgt</option><option>3º Sgt</option><option>Cb</option><option>Sd EP</option><option>Sd EV</option></select></label></div><div><label>Situação<select id="cdSit"></select></label></div></div>
-        <label>Nome completo<input type="text" id="cdNome"></label>
-        <div class="row"><div><label>Nome de guerra<input type="text" id="cdGuerra"></label></div><div><label>Nº Pqdt<input type="text" inputmode="numeric" id="cdNr"></label></div></div>
-        <div class="row"><div><label>Cotas<input type="number" min="0" id="cdCotas" placeholder="0"></label></div><div><label>Prioridade (1 a 5)<select id="cdPrio"><option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option></select></label></div></div>
+        <div class="row"><div><label>Posto / graduação<select id="cdPosto"><option value="" disabled selected hidden>escolha…</option><option>Gen</option><option>Cel</option><option>TC</option><option>Maj</option><option>Cap</option><option>1º Ten</option><option>2º Ten</option><option>Asp</option><option>S Ten</option><option>1º Sgt</option><option>2º Sgt</option><option>3º Sgt</option><option>Cb</option><option>Sd EP</option><option>Sd EV</option></select></label></div><div><label>Situação<select id="cdSit"></select></label></div></div>
+        <label>Nome completo<input type="text" id="cdNome" placeholder="nome completo"></label>
+        <div class="row"><div><label>Nome de guerra<input type="text" id="cdGuerra" placeholder="nome de guerra"></label></div><div><label>Nº Pqdt<input type="text" inputmode="numeric" id="cdNr" placeholder="nº pqdt"></label></div></div>
+        <div class="row"><div><label>Cotas<input type="number" min="0" id="cdCotas" placeholder="0"></label></div><div><label>Prioridade (1 a 5)<select id="cdPrio"><option value="" disabled selected hidden>escolha…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
         <div class="row"><div><label>Saltos SA<input type="number" min="0" id="cdSA" placeholder="0"></label></div><div><label>Saltos SL<input type="number" min="0" id="cdSL" placeholder="0"></label></div></div>
         <label>Data do último salto<div class="dw"><input type="text" readonly id="cdDataT" placeholder="dd/mm/aa"><input type="date" class="dp" id="cdData" data-dp="cd" aria-label="Data do último salto"></div></label>
         <button class="primary" id="cdOk">Cadastrar</button>
@@ -422,7 +431,7 @@ select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;backg
     <details class="res"><summary>Situações disponíveis para salto</summary>
       <div class="small" style="margin-top:6px">Marque as situações que entram na escala. As desmarcadas ficam fora.</div>
       <div id="sitLista" class="checks" style="grid-template-columns:1fr"></div>
-      <div class="row" style="margin-top:8px;align-items:center"><input type="text" id="sitNova" placeholder="Nova situação" style="display:none"><button class="mini" id="sitAdd" style="margin:0;align-self:center;width:auto">+ Adicionar</button></div>
+      <div class="row" style="margin-top:8px;align-items:center"><input type="text" id="sitNova" placeholder="nova situação" style="display:none"><button class="mini" id="sitAdd" style="margin:0;align-self:center;width:auto">+ Adicionar</button></div>
     </details>
   </div>
 </section>
@@ -504,8 +513,9 @@ function folgaAtual(p,ref,aux){
   if(!bd) return base;
   return base+Math.max(0,diasEntre(bd,ref||hojeISO()));
 }
-const TIPOS_IMP=['Serviço','Férias','Baixado','Missão','Rodoviária','Outro'];
-const IMP_LONGO=['Férias','Baixado'];
+const TIPOS_IMP=['Serviço','Férias','Recesso','Baixado','Missão','Rodoviária','Outro'];
+const IMP_LONGO=['Férias','Recesso','Baixado'];
+const impPer=t=>t==='Férias'||t==='Recesso';
 function impLongo(t){ return IMP_LONGO.includes(t); }
 function impDura(x){ return impLongo(x.tipo)&&!x.ate; }
 function fAddDias(iso,n){ const d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -537,7 +547,7 @@ function migrar(p){
   if(!Array.isArray(p.imped)) p.imped=[];
   if(String(p.situacao||'').toLowerCase()==='ms' && !p.msTodas){ const f=new Set(p.funcoes); ['MS AV','MS EQ','A1','A2','A3','AUX MS','OP INTER'].forEach(x=>f.add(x)); p.funcoes=[...f]; p.msTodas=true; }
   { const hj=hojeISO();
-    p.imped.forEach(x=>{ if(x.tipo==='Dispensa') x.tipo='Baixado'; if(impLongo(x.tipo)&&x.tipo!=='Férias') x.ate=null; });
+    p.imped.forEach(x=>{ if(x.tipo==='Dispensa') x.tipo='Baixado'; if(impLongo(x.tipo)&&!impPer(x.tipo)) x.ate=null; });
     p.imped=p.imped.filter(x=>impDura(x)||!x.ate||x.ate>=hj); }
   if(!p.situacao) p.situacao='Pronto';
   if(!p.snap||typeof p.snap!=='object') p.snap={};
@@ -2069,8 +2079,8 @@ if(typeof document!=='undefined'){
       <summary style="cursor:pointer;color:${ativo?'#9b1c1c':'var(--accent)'}">${ativo?'Impedido':'Impedimentos'}${(p.imped||[]).length?' ('+(p.imped||[]).length+')':''}</summary>
       ${lista}
       <div class="grid" style="margin-top:8px">
-        <select data-it>${TIPOS_IMP.filter(t=>t!=='Rodoviária').map(t=>`<option>${t}</option>`).join('')}</select>
-        <input type="text" data-io placeholder="Observação">
+        <select data-it required><option value="" disabled selected hidden>escolha…</option>${TIPOS_IMP.filter(t=>t!=='Rodoviária').map(t=>`<option>${t}</option>`).join('')}</select>
+        <input type="text" data-io placeholder="observação">
         <input type="date" data-id value="${hojeISO()}">
       </div>
       <button class="ghost" data-iadd="${i}">Adicionar impedimento</button>
@@ -2087,7 +2097,7 @@ if(typeof document!=='undefined'){
 function cardMil(p,i){
     return `<div class="card" style="margin:6px 0 10px;box-shadow:inset 2px 2px 6px rgba(37,70,143,.12)">
         <div class="small">Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}${triUltimo(p)}</div>
-        ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impDura(x)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span data-impsp style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${im.apr?'apresenta em '+dataBR(im.apr):dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>${im.tipo==='Férias'?feriasLinha(i,im):''}`:'';})()}
+        ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impDura(x)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span data-impsp style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${im.apr?'apresenta em '+dataBR(im.apr):dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>${impPer(im.tipo)?feriasLinha(i,im):''}`:'';})()}
         <div class="row"><div><label>Situação<select data-i="${i}" data-c="situacao">${SITUACOES.map(([n,d])=>`<option ${n.toLowerCase()===String(p.situacao||'Pronto').toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
         <div><label>Saltos no trimestre<input type="number" min="0" data-i="${i}" data-c="saltosTri" value="${esc(p.saltosTri)}"></label></div></div>
         <label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label>
@@ -2275,15 +2285,15 @@ function cardMil(p,i){
 
 /* ===== Histórico ===== */
   function histLinhas(m){
-    const hs=(m.hist||[]).map(h=>({...h,_u:false}));
+    const hs=(m.hist||[]).map((h,hi)=>({...h,_u:false,_h:hi}));
     const L=[];
     (m.saltos||[]).forEach(sv=>{
-      const k=hs.find(h=>!h._u&&(!h.res||h.res==='saltou')&&h.data===sv.data&&(h.tipo||'SA')===sv.tipo);
-      if(k){ k._u=true; L.push({data:sv.data,tipo:sv.tipo,aer:k.aer||'',fun:k.fun||'',cod:k.cod||'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'saltou',pq2:true}); }
-      else L.push({data:sv.data,tipo:sv.tipo,aer:'',fun:'',cod:'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'mao',pq2:false});
+      const si=(m.saltos||[]).indexOf(sv), k=hs.find(h=>!h._u&&(!h.res||h.res==='saltou')&&h.data===sv.data&&(h.tipo||'SA')===sv.tipo);
+      if(k){ k._u=true; L.push({data:sv.data,tipo:sv.tipo,aer:k.aer||'',fun:k.fun||'',cod:k.cod||'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'saltou',pq2:true,_s:si,_h:k._h}); }
+      else L.push({data:sv.data,tipo:sv.tipo,aer:'',fun:'',cod:'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'mao',pq2:false,_s:si});
     });
-    hs.filter(h=>h.res&&h.res!=='saltou').forEach(h=>L.push({data:h.data,tipo:'',aer:h.aer||'',fun:h.fun||'',cod:h.cod||'',res:h.res,qtd:1,pq2:true}));
-    return L.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0);
+    hs.filter(h=>h.res&&h.res!=='saltou').forEach(h=>L.push({data:h.data,tipo:'',aer:h.aer||'',fun:h.fun||'',cod:h.cod||'',res:h.res,qtd:1,pq2:true,_h:h._h}));
+    L.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0); L.forEach((l,i)=>{ l._k=i; }); return L;
   }
   function histGrupos(L){
     const g={};
@@ -2299,7 +2309,7 @@ function cardMil(p,i){
     const L=histLinhas(m);
     return `<div style="position:relative;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(m.posto)} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>
       <div class="small" style="margin-bottom:6px">Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}</div>`
-      +(L.length?histGrupos(L).map(G=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:14px;margin:14px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)"><span style="white-space:nowrap">${G.n}º Trimestre de ${G.ano}</span><span class="small" style="font-weight:400;text-align:right">${esc(histResumo(G))}</span></div>`+G.linhas.map(l=>`<div class="item"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><span class="pill">${esc(histTag(l))}</span></div>`).join('')).join(''):'<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>')+`<button class="primary" data-hpdf style="margin-top:12px">Baixar PDF</button></div>`;
+      +(L.length?histGrupos(L).map(G=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:14px;margin:14px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)"><span style="white-space:nowrap">${G.n}º Trimestre de ${G.ano}</span><span class="small" style="font-weight:400;text-align:right">${esc(histResumo(G))}</span></div>`+G.linhas.map(l=>`<div class="item" style="align-items:center"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><div style="display:flex;gap:4px;align-items:center;flex:none"><span style="font-size:11px;font-weight:600;line-height:1;background:rgba(170,197,244,.45);color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap">${esc(histTag(l))}</span><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer">×</button></div></div>`).join('')).join(''):'<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>')+`<button class="primary" data-hpdf style="margin-top:12px">Baixar PDF</button></div>`;
   }
   function histPdfHTML(m){
     const L=histLinhas(m), om=getOM()||getSigla()||'';
@@ -2317,17 +2327,30 @@ function cardMil(p,i){
   function bindHist(){
     $('lista').addEventListener('change',e=>{
       const t=e.target;
-      if(t.dataset&&t.dataset.impct!==undefined){ const bx=t.parentElement.querySelector('[data-imper]'); if(bx) bx.style.display=t.value==='Férias'?'block':'none'; return; }
+      if(t.dataset&&t.dataset.impct!==undefined){ const bx=t.parentElement.querySelector('[data-imper]'); if(bx) bx.style.display=impPer(t.value)?'block':'none'; return; }
       if(t.dataset&&t.dataset.ferx){ const bx=t.closest('[data-imper]'), q=k=>bx.querySelector('[data-ferx='+k+']'); if(t.dataset.ferx!=='apr'){ const ini=q('ini').value||hojeISO(), d=Math.max(1,Number(q('dias').value)||1); setD(q('apr'),fApr(ini,d)); } return; }
-      if(t.dataset&&t.dataset.fer){ const m=militares[+t.dataset.i]; if(!m) return; const im=(m.imped||[]).find(x=>x.tipo==='Férias'&&(impDura(x)||x.ate>=hojeISO())); if(!im) return;
+      if(t.dataset&&t.dataset.fer){ const m=militares[+t.dataset.i]; if(!m) return; const im=(m.imped||[]).find(x=>impPer(x.tipo)&&(impDura(x)||x.ate>=hojeISO())); if(!im) return;
         const row=t.closest('.row'), q=k=>row.querySelector('[data-fer='+k+']');
         if(t.dataset.fer!=='apr'){ const ini=q('ini').value||im.de, d=Math.max(1,Number(q('dias').value)||1); im.de=ini; im.dias=d; im.apr=fApr(ini,d); setD(q('apr'),im.apr); }
         else { im.apr=t.value; }
-        if(im.apr) im.ate=fAddDias(im.apr,-1); salvar(); const sp=t.closest('.card')&&t.closest('.card').querySelector('[data-impsp]'); if(sp) sp.textContent='Impedido: Férias · '+(im.apr?'apresenta em '+dataBR(im.apr):dataBR(im.de)); }
+        if(im.apr) im.ate=fAddDias(im.apr,-1); salvar(); const sp=t.closest('.card')&&t.closest('.card').querySelector('[data-impsp]'); if(sp) sp.textContent='Impedido: '+im.tipo+' · '+(im.apr?'apresenta em '+dataBR(im.apr):dataBR(im.de)); }
     });
     $('lista').addEventListener('click',async e=>{
       const hb=e.target.closest('[data-histb]');
       if(hb){ const m=militares[+hb.dataset.histb], pn=hb.closest('.card').querySelector('[data-hpanel]'); if(!m||!pn) return; pn.innerHTML=pn.innerHTML?'':histCorpo(m); return; }
+      const hd=e.target.closest('[data-hdel]');
+      if(hd){ const pn=hd.closest('[data-hpanel]'), m=militares[+pn.dataset.hpanel]; if(!m) return; const l=histLinhas(m)[+hd.dataset.hdel]; if(!l) return;
+        const salto=l.res==='saltou'||l.res==='mao', h=l._h!==undefined?m.hist[l._h]:null, ant=h&&h.ant;
+        let aviso='';
+        if(ant){ const pos=m.hist.some((x,j)=>j>l._h&&x.ant&&x.ant.c===ant.c); aviso=pos?' Há missões posteriores deste militar: a folga não será restaurada.':' A folga volta ao valor de antes dessa missão.'; }
+        else if(h&&(h.res==='aux'||h.res==='nbrief')) aviso=' A folga não será restaurada (registro antigo).';
+        const ok=await caixa((salto?'Excluir este salto? Ele será descontado do total e do trimestre.':'Excluir este registro do histórico?')+aviso,[['Cancelar',false,'ghost'],['Excluir',true,'ghost danger']]);
+        if(!ok) return;
+        const restaura=ant&&!m.hist.some((x,j)=>j>l._h&&x.ant&&x.ant.c===ant.c);
+        if(l._s!==undefined&&l._s>=0) removerSalto(m,l._s,triAtual);
+        if(h){ const j=m.hist.indexOf(h); if(j>=0) m.hist.splice(j,1); }
+        if(restaura){ if(ant.c==='aux'){ m.folgaBaseAux=ant.f; m.baseDataAux=ant.d; } else { m.folgaBase=ant.f; m.baseData=ant.d; } }
+        salvar(); pn.innerHTML=histCorpo(m); try{ qgHomeBtn(); }catch(x){} return; }
       if(e.target.closest('[data-hix]')){ const pn=e.target.closest('[data-hpanel]'); if(pn) pn.innerHTML=''; return; }
       const pb=e.target.closest('[data-hpdf]');
       if(pb){ const pn=pb.closest('[data-hpanel]'); const m=militares[+pn.dataset.hpanel]; if(!m) return; const nm='Historico_'+(m.guerra||m.nome||'militar').replace(/[^A-Za-z0-9]/g,'');
@@ -2392,7 +2415,7 @@ function cardMil(p,i){
       const n=inp.value.trim(); if(!n){ inp.style.display='none'; btn.textContent='+ Adicionar'; btn.style.color=''; btn.style.borderColor=''; return; }
       if(SITUACOES.some(x=>x[0].toLowerCase()===n.toLowerCase())){ avisar('Essa situação já existe.'); return; }
       SITUACOES.push([n,1]); salvarSit(); renderSit(); inp.value=''; inp.style.display='none'; btn.textContent='+ Adicionar'; btn.style.color=''; btn.style.borderColor='';
-      const cs=$('cdSit'); if(cs) cs.innerHTML=SITUACOES.map(([x])=>`<option>${esc(x)}</option>`).join(''); renderFiltro();
+      const cs=$('cdSit'); if(cs){ const v=cs.value; cs.innerHTML=PH_ESC+SITUACOES.map(([x])=>`<option>${esc(x)}</option>`).join(''); cs.value=v; phSync(cs); } renderFiltro();
     };
   }
   function bindBuscaMil(){
@@ -2402,18 +2425,21 @@ function cardMil(p,i){
       militares.splice(militares.indexOf(m),1); if(mlSel===m) mlSel=null; salvar(); renderLista(); });
     $('lista').addEventListener('click',e=>{ const b=e.target.closest('[data-open]'); if(!b) return; const m=militares[+b.dataset.open]; mlSel=(mlSel===m)?null:m; renderLista(); });
   }
+  const PH_ESC='<option value="" disabled selected hidden>escolha…</option>';
+  function phSync(sel){ sel.style.color=sel.value?'':'#a9b5cf'; }
   function bindCadastro(){
-    $('cdSit').innerHTML=SITUACOES.map(([n])=>`<option>${esc(n)}</option>`).join('');
+    $('cdSit').innerHTML=PH_ESC+SITUACOES.map(([n])=>`<option>${esc(n)}</option>`).join('');
+    ['cdPosto','cdSit','cdPrio'].forEach(id=>{ $(id).value=''; phSync($(id)); $(id).addEventListener('change',()=>phSync($(id))); });
     // prioridade automática: cota >= 20 = 5; senão Sd EV = 4, Cb e Sd EP = 3, demais = 1; mudar na mão trava
     let prioManual=false;
-    const prioAuto=()=>{ if(prioManual) return; const c=Math.max(0,parseInt($('cdCotas').value,10)||0); const ps=$('cdPosto').value; $('cdPrio').value=c>=20?'5':(ps==='Sd EV'?'4':(ps==='Cb'||ps==='Sd EP'?'3':'1')); };
+    const prioAuto=()=>{ if(prioManual||!$('cdPosto').value) return; const c=Math.max(0,parseInt($('cdCotas').value,10)||0); const ps=$('cdPosto').value; $('cdPrio').value=c>=20?'5':(ps==='Sd EV'?'4':(ps==='Cb'||ps==='Sd EP'?'3':'1')); };
     $('cdPosto').addEventListener('change',prioAuto); $('cdCotas').addEventListener('input',prioAuto);
     $('cdPrio').addEventListener('change',()=>{ prioManual=true; });
-    prioAuto();
     $('cdData').addEventListener('change',()=>{ $('cdDataT').value=fmtCurto($('cdData').value); });
     $('cdOk').onclick=()=>{
       const nome=$('cdNome').value.trim().toUpperCase(), nr=$('cdNr').value.replace(/\D/g,''), msg=$('cdMsg');
       if(!nome||!nr){ msg.style.color='#9b1c1c'; msg.textContent='Informe o nome completo e o Nº Pqdt.'; return; }
+      const falta=[['cdPosto','o posto/graduação'],['cdSit','a situação'],['cdPrio','a prioridade']].find(([id])=>!$(id).value); if(falta){ msg.style.color='#9b1c1c'; msg.textContent='Escolha '+falta[1]+'.'; return; }
       if(militares.some(m=>m.nrPqdt===nr)){ msg.style.color='#9b1c1c'; msg.textContent='Já existe um militar com esse Nº Pqdt.'; return; }
       const sa=Math.max(0,parseInt($('cdSA').value,10)||0), sl=Math.max(0,parseInt($('cdSL').value,10)||0);
       const novo=migrar({nome,guerra:($('cdGuerra').value.trim().toUpperCase()||nome),posto:$('cdPosto').value,nrPqdt:nr,prioridade:Number($('cdPrio').value)||5,
@@ -2422,7 +2448,7 @@ function cardMil(p,i){
       if(novo.situacao==='MS') promoverMS(novo);
       militares.push(novo); militares.sort(cmpLista); mlSel=novo; salvar(); renderLista();
       ['cdNome','cdGuerra','cdNr','cdCotas','cdSA','cdSL','cdData','cdDataT'].forEach(id=>$(id).value='');
-      prioManual=false; prioAuto();
+      prioManual=false; ['cdPosto','cdSit','cdPrio'].forEach(id=>{ $(id).value=''; phSync($(id)); });
       msg.style.color='#1e7a3c'; msg.textContent='Cadastrado: '+novo.posto+' '+nomeG(novo)+'. Entrou na lista pela antiguidade e ordem alfabética.';
     };
   }
@@ -2608,7 +2634,7 @@ function cardMil(p,i){
       if(b.dataset.fesc!==undefined){
         const it=b.closest('.item'); if(!it) return;
         if(it.nextElementSibling&&it.nextElementSibling.dataset.fwrap!==undefined){ it.nextElementSibling.remove(); return; }
-        it.insertAdjacentHTML('afterend',`<div data-fwrap style="margin:6px 0"><input type="text" data-fq="${esc(b.dataset.fesc)}" placeholder="Nome ou nº Pqdt" autocomplete="off" style="padding:8px 10px;font-size:14px"><div data-addres></div></div>`);
+        it.insertAdjacentHTML('afterend',`<div data-fwrap style="margin:6px 0"><input type="text" data-fq="${esc(b.dataset.fesc)}" placeholder="nome ou nº pqdt" autocomplete="off" style="padding:8px 10px;font-size:14px"><div data-addres></div></div>`);
         it.nextElementSibling.querySelector('input').focus(); return;
       }
       if(b.dataset.addok!==undefined){
@@ -2623,7 +2649,7 @@ function cardMil(p,i){
         const y=window.scrollY; gerar(true); window.scrollTo(0,y); return;
       }
       if(b.dataset.add!==undefined){
-        const w=b.parentElement; w.innerHTML=`<input type="text" data-addq="${esc(b.dataset.add)}" placeholder="Nome ou nº Pqdt" autocomplete="off" style="padding:8px 10px;font-size:14px"><div data-addres></div>`;
+        const w=b.parentElement; w.innerHTML=`<input type="text" data-addq="${esc(b.dataset.add)}" placeholder="nome ou nº pqdt" autocomplete="off" style="padding:8px 10px;font-size:14px"><div data-addres></div>`;
         w.querySelector('input').focus(); return;
       }
       if(b.dataset.radd!==undefined){
@@ -2633,7 +2659,7 @@ function cardMil(p,i){
         trocados.add(b.dataset.troc); const y=window.scrollY; gerar(true); window.scrollTo(0,y);
       } else if(b.dataset.imp!==undefined){
         const nr=b.dataset.imp;
-        b.outerHTML=`<span style="display:flex;gap:6px;align-items:center;flex:1;justify-content:flex-end"><select data-impsel style="flex:1;min-width:118px;max-width:140px">${TIPOS_IMP.map(t=>`<option>${t}</option>`).join('')}</select><button class="mini" style="margin:0" data-impok="${nr}">OK</button></span>`;
+        b.outerHTML=`<span style="display:flex;gap:6px;align-items:center;flex:1;justify-content:flex-end"><select data-impsel required style="flex:1;min-width:118px;max-width:140px"><option value="" disabled selected hidden>escolha…</option>${TIPOS_IMP.map(t=>`<option>${t}</option>`).join('')}</select><button class="mini" style="margin:0" data-impok="${nr}">OK</button></span>`;
       } else if(b.dataset.desimpnr!==undefined){
         const m=militares.find(p=>String(p.nrPqdt)===b.dataset.desimpnr);
         if(m){ desimpedir(m,ultimo?ultimo.data:hojeISO()); salvar(); }
@@ -2641,6 +2667,7 @@ function cardMil(p,i){
       } else if(b.dataset.impok!==undefined){
         const m=militares.find(p=>p.nrPqdt===b.dataset.impok);
         const tipo=b.parentElement.querySelector('select').value;
+        if(!tipo){ avisar('Escolha o tipo.'); return; }
         const data=ultimo?ultimo.data:hojeISO();
         if(m){ m.imped=m.imped||[]; m.imped.push({tipo,de:data,ate:impLongo(tipo)?null:data,obs:''}); salvar(); }
         gerar(true);
@@ -2648,14 +2675,15 @@ function cardMil(p,i){
     });
     $('lista').addEventListener('click',e=>{
       const b=e.target.closest('button'); if(!b) return;
-      if(b.dataset.impc!==undefined){ b.outerHTML=`<select data-impct style="flex:1;min-width:110px;max-width:150px">${['Férias','Baixado','Missão','Viagem','Outro'].map(t=>`<option>${t}</option>`).join('')}</select><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impcok="${b.dataset.impc}">OK</button><div data-imper style="flex-basis:100%;display:none;margin-top:6px"><div class="row" style="grid-template-columns:.7fr 1.15fr 1.15fr;gap:8px"><div><label>Dias<input type="number" min="1" data-ferx="dias" value="30"></label></div><div><label>Início<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(hojeISO()))}"><input type="date" class="dp" data-dp="fer" data-ferx="ini" value="${esc(hojeISO())}" aria-label="Início"></div></label></div><div><label>Apresentação<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(fApr(hojeISO(),30)))}"><input type="date" class="dp" data-dp="fer" data-ferx="apr" value="${esc(fApr(hojeISO(),30))}" aria-label="Apresentação"></div></label></div></div></div>`; return; }
-      if(b.dataset.impcok!==undefined){ const m=militares[+b.dataset.impcok]; const t=b.parentElement.querySelector('[data-impct]').value; if(m){ m.imped=m.imped||[]; const o={tipo:t,de:hojeISO(),ate:impLongo(t)&&t!=='Férias'?null:'9999-12-31',obs:''};
-        if(t==='Férias'){ const g=k=>b.parentElement.querySelector('[data-ferx='+k+']').value; const ini=g('ini')||hojeISO(), apr=g('apr')||fApr(ini,Number(g('dias'))||30); o.de=ini; o.dias=Number(g('dias'))||30; o.apr=apr; o.ate=fAddDias(apr,-1); }
+      if(b.dataset.impc!==undefined){ b.outerHTML=`<select data-impct required style="flex:1;min-width:110px;max-width:150px"><option value="" disabled selected hidden>escolha…</option>${['Férias','Recesso','Baixado','Missão','Viagem','Outro'].map(t=>`<option>${t}</option>`).join('')}</select><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impcok="${b.dataset.impc}">OK</button><div data-imper style="flex-basis:100%;display:none;margin-top:6px"><div class="row" style="grid-template-columns:.7fr 1.15fr 1.15fr;gap:8px"><div><label>Dias<input type="number" min="1" data-ferx="dias" value="30"></label></div><div><label>Início<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(hojeISO()))}"><input type="date" class="dp" data-dp="fer" data-ferx="ini" value="${esc(hojeISO())}" aria-label="Início"></div></label></div><div><label>Apresentação<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(fApr(hojeISO(),30)))}"><input type="date" class="dp" data-dp="fer" data-ferx="apr" value="${esc(fApr(hojeISO(),30))}" aria-label="Apresentação"></div></label></div></div></div>`; return; }
+      if(b.dataset.impcok!==undefined){ const m=militares[+b.dataset.impcok]; const t=b.parentElement.querySelector('[data-impct]').value; if(!t){ avisar('Escolha o tipo.'); return; } if(m){ m.imped=m.imped||[]; const o={tipo:t,de:hojeISO(),ate:impLongo(t)&&!impPer(t)?null:'9999-12-31',obs:''};
+        if(impPer(t)){ const g=k=>b.parentElement.querySelector('[data-ferx='+k+']').value; const ini=g('ini')||hojeISO(), apr=g('apr')||fApr(ini,Number(g('dias'))||30); o.de=ini; o.dias=Number(g('dias'))||30; o.apr=apr; o.ate=fAddDias(apr,-1); }
         m.imped.push(o); salvar(); renderLista(); } return; }
       if(b.dataset.desimp!==undefined){ const m=militares[+b.dataset.desimp]; if(m){ const hj=hojeISO(); m.imped=(m.imped||[]).filter(x=>!(impDura(x)||x.ate>=hj)); salvar(); renderLista(); } return; }
       if(b.dataset.iadd!==undefined){
         const i=+b.dataset.iadd, box=b.parentElement, p=militares[i];
         const de=box.querySelector('[data-id]').value, tp=box.querySelector('[data-it]').value, ate=impLongo(tp)?null:de;
+        if(!tp){avisar('Escolha o tipo.');return;}
         if(!de){avisar('Informe a data.');return;}
         p.imped=p.imped||[];
         p.imped.push({tipo:tp,de,ate,obs:box.querySelector('[data-io]').value.trim()});
@@ -2819,10 +2847,11 @@ function cardMil(p,i){
     const esc=escalaAtual; if(!esc||!esc.confirmada||esc.resultado) return;
     try{localStorage.setItem(KEY_UNDO,JSON.stringify({militares:militares,data:esc.data}));}catch(e){}
     const alvo=nr=>militares.find(m=>m.nrPqdt===nr);
-    const zerar=(m,fun)=>{ if(fun&&!FUNCOES[fun].salta){ m.folgaBaseAux=0; m.baseDataAux=esc.data; } else { m.folgaBase=0; m.baseData=esc.data; } };
-    const log=(m,aer,fun,res)=>{ m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:'',aer:aer||'',fun:fun||'',res,cod:pq2.codigo||''}); };
+    const zerar=(m,fun)=>{ if(fun&&!FUNCOES[fun].salta){ m._ant={c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}; m.folgaBaseAux=0; m.baseDataAux=esc.data; } else { m._ant={c:'ms',f:m.folgaBase,d:m.baseData}; m.folgaBase=0; m.baseData=esc.data; } };
+    const anexa=m=>{ const h=m.hist[m.hist.length-1]; if(m._ant){ h.ant=m._ant; delete m._ant; } };
+    const log=(m,aer,fun,res)=>{ m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:'',aer:aer||'',fun:fun||'',res,cod:pq2.codigo||''}); anexa(m); };
     const resNao=o.briefing?'nbrief':(o.rodov?'nrodov':'ncancel');
-    const reg=(m,aer,fun)=>{ m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:o.salto,aer,fun,res:'saltou',cod:pq2.codigo||''}); { const t=triParaData(esc.data,triJaTem(m,esc.data)); registrarSalto(m,o.salto,esc.data,t); if(!(t.ano===triAtual.ano&&t.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1); } };
+    const reg=(m,aer,fun)=>{ m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:o.salto,aer,fun,res:'saltou',cod:pq2.codigo||''}); anexa(m); { const t=triParaData(esc.data,triJaTem(m,esc.data)); registrarSalto(m,o.salto,esc.data,t); if(!(t.ano===triAtual.ano&&t.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1); } };
     const escalados=new Set();
     const nsNr=new Set(Object.keys(pq2.ns||{}).filter(k=>/^\d+$/.test(k)));
     const nsHit=new Set();
@@ -3062,7 +3091,7 @@ function cardMil(p,i){
         <input type="text" data-r="${i}" data-k="om" placeholder="OM" value="${esc(r.om)}">
         <input type="text" data-r="${i}" data-k="posto" placeholder="Posto" value="${esc(r.posto)}">
         <input type="text" data-r="${i}" data-k="nr" placeholder="Nº Pqdt" value="${esc(r.nr)}"></div>
-        <input type="text" data-r="${i}" data-k="nome" placeholder="Nome completo" style="margin-top:6px" value="${esc(r.nome)}">
+        <input type="text" data-r="${i}" data-k="nome" placeholder="nome completo" style="margin-top:6px" value="${esc(r.nome)}">
         <div class="row" style="margin-top:6px;gap:6px;align-items:center">
         <select data-r="${i}" data-k="obs" style="height:40px;padding:4px 8px;flex:1">${opcoesFuncao(r.obs)}</select>
         ${NS_FUNS.includes(obsUp(r))?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}
@@ -3309,7 +3338,7 @@ function cardMil(p,i){
   $c('dSubs').addEventListener('input',()=>setSubs($c('dSubs').value.split(',')));
   document.addEventListener('pq4subs',()=>{ if(document.activeElement!==$c('dSubs')) $c('dSubs').value=getSubs().join(', '); });
   if(!cfgOM()){
-    const ov=$c('cfgOm'); $c('cfOm').placeholder='Ex.: 26º Batalhão de Infantaria Pára-quedista'; $c('cfSigla').placeholder='Ex.: 26º BI Pqdt'; $c('cfPqdt').placeholder='Ex.: 26 BIP';
+    const ov=$c('cfgOm'); $c('cfOm').placeholder='CENTRO DE INSTRUÇÃO PÁRA-QUEDISTA GENERAL PENHA BRASIL'; $c('cfSigla').placeholder='CI PQDT GPB'; $c('cfPqdt').placeholder='CIP';
     ov.style.display='flex';
     $c('cfSalvar').onclick=()=>{
       const om=$c('cfOm').value.trim(), sg=$c('cfSigla').value.trim(), pq=$c('cfPqdt').value.trim();
