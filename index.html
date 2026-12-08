@@ -226,6 +226,7 @@ button[data-impcok],button[data-impok]{align-self:center}
 #tab-pq2:not(.hide){display:flex;flex-direction:column;gap:12px}
 #tab-pq2.finmode #pq2Saiu,#tab-pq2.finmode #pq2Arq,#tab-pq2.finmode #pq2Fin,#tab-pq2.finmode #pq2Escalas{display:none!important}
 #pq2FinBar .row{gap:12px;margin:8px 0 0}
+#tab-pq2:not(.finmode) #pq2ResumoCard{display:none!important}
 #tab-pq2>*{margin-top:0!important;margin-bottom:0!important}
 #pq2Wrap{display:flex;flex-direction:column;gap:12px}
 #pq2Wrap>*,#tab-pq2 .card{margin-top:0!important;margin-bottom:0!important}
@@ -289,7 +290,7 @@ button[data-impcok],button[data-impok]{align-self:center}
     <details class="res"><summary><span>Escalados (<span id="pq2NEsc">0</span>)</span></summary>
     <div id="pq2Esc" style="margin-top:6px"></div></details>
   </div>
-  <div class="card">
+  <div class="card" id="pq2ResumoCard">
     <details class="res"><summary>Resumo de distribuição de paraquedas (aberturas)<span style="margin-left:auto;margin-right:6px" id="pq2TotalS">0</span></summary>
     <div id="pq2Resumo"></div></details>
   </div>
@@ -3274,7 +3275,8 @@ function cardMil(p,i){
     const d=$('pq2Fin'); if(!d) return;
     const od=d.querySelector('details.res'), ab=od?od.open:false;
     const l=pq2Fin.slice().sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:(a.mi-b.mi));
-    d.innerHTML='<details class="res"'+(ab?' open':'')+'><summary>Finalizar PQ-2 · '+l.length+'</summary>'+(l.length?l.map(x=>`<div class="lrow" style="display:flex;align-items:center;gap:8px;padding:6px 0"><span style="flex:1;min-width:0">${esc(nomeFin(x))}</span><button type="button" data-fe="${esc(x.id)}" aria-label="Editar" style="margin:0;width:40px;height:40px;min-height:0;padding:0;flex:none">✏️</button><button type="button" data-fx="${esc(x.id)}" aria-label="Descartar" style="margin:0;width:30px;height:40px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;flex:none;color:#a22">✕</button></div>`).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 aguardando. Ao marcar "Missão saiu? Sim", ela aparece aqui.</div>')+'</details>';
+    d.innerHTML='<details class="res"'+(ab?' open':'')+'><summary>Finalizar PQ-2 · '+l.length+'</summary>'+(l.length?l.map(x=>{ const ord=parseInt(String((x.st&&x.st.nrOrdem)||'').replace(/\D/g,''),10)||0, num=String((x.st&&x.st.nrMissao)||'').trim();
+      return `<div style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px;display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b>${esc(fmtData(x.dt))}</b><div class="small" style="margin:2px 0 0">${esc('Missão '+(num||'—')+' · '+(ord?ord+'º Avião · ':'')+x.aer+' · '+rotPer(normPer(x.per)))}</div></div><button type="button" data-fe="${esc(x.id)}" aria-label="Editar" style="margin:0;width:34px;height:34px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;flex:none;cursor:pointer"><svg width="17" height="17" viewBox="0 0 24 24" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#0A3FA6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button><button type="button" data-fx="${esc(x.id)}" aria-label="Descartar" style="margin:0;width:30px;height:34px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;flex:none;cursor:pointer"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></button></div>`; }).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 aguardando. Ao marcar "Missão saiu? Sim", ela aparece aqui.</div>')+'</details>';
   }
   function entrarFin(id){
     const it=pq2Fin.find(x=>x.id===id); if(!it||finMode) return;
