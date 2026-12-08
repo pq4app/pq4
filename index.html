@@ -110,6 +110,9 @@ button.big{padding:22px;font-size:20px;font-weight:700;margin-top:12px}
 .res>summary::after{content:"▾";margin-left:auto;font-size:16px}
 .res[open]>summary::after{content:"▴"}
 .rg{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;margin-top:8px}
+#resultado [data-addwrap],#resultado [data-fwrap]{position:relative}
+#resultado [data-addres]{position:absolute;left:0;right:0;z-index:30;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:0 8px 8px}
+#resultado [data-addres]:empty{display:none}
 .rc{display:flex;align-items:center;gap:4px;font-size:11px}
 .rc span{flex:1;line-height:1.1}
 .rc input{width:46px;height:30px;padding:2px 4px;font-size:14px;text-align:center}
@@ -1980,6 +1983,13 @@ if(typeof document!=='undefined'){
   let fila=[];   // rascunhos de outras datas, ainda não confirmados: {u,trocados,manuais}
   const pessoasDe=u=>{ const st=new Set(); u.grupos.forEach(g=>{ if(g.itens[0]) st.add(g.itens[0].p.nrPqdt); }); u.normal.forEach(x=>st.add(x.p.nrPqdt)); return st; };
   // uma escala = uma data. Várias datas no mesmo "Gerar escala": sai uma escala por data, da mais cedo para a mais tarde
+  // refaz a escala aberta sem a tela pular (fecha o teclado antes e segura a rolagem mesmo com o teclado descendo)
+  function reGerar(){
+    const y=window.scrollY;
+    try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){}
+    gerar(true); window.scrollTo(0,y);
+    setTimeout(()=>window.scrollTo(0,y),60); setTimeout(()=>window.scrollTo(0,y),350);
+  }
   function gerar(manter){
     const reger=manter===true&&!!ultimo;   // refaz só a escala aberta (Trocar, Impedir, + Escalar)
     manter=manter===true&&!!escalaAtual&&!!escalaAtual.confirmada&&!escalaAtual.resultado;
@@ -2656,7 +2666,7 @@ function cardMil(p,i){
           const jaEsc=ultimo&&(ultimo.normal.some(x=>x.p.nrPqdt===p.nrPqdt)||ultimo.grupos.some(g=>g.itens[0]&&g.itens[0].p.nrPqdt===p.nrPqdt));
           if(jaEsc){ avisar(nomeG(p)+' já está nesta escala.'); return; }
           manuais=manuais.filter(x=>!(x.fun===ffun&&x.mi===+fmi&&x.k===+fk));
-          manuais.push({nr:p.nrPqdt,mi:+fmi,fun:ffun,k:+fk}); const y=window.scrollY; gerar(true); window.scrollTo(0,y);
+          manuais.push({nr:p.nrPqdt,mi:+fmi,fun:ffun,k:+fk}); reGerar();
         });
         return;
       }
@@ -2668,7 +2678,7 @@ function cardMil(p,i){
         const jaEsc=ultimo&&(ultimo.normal.some(x=>x.p.nrPqdt===p.nrPqdt)||ultimo.grupos.some(g=>g.itens[0]&&g.itens[0].p.nrPqdt===p.nrPqdt));
         if(jaEsc){ avisar(nomeG(p)+' já está nesta escala.'); return; }
         const mis=ultimo&&ultimo.missoes.find(x=>x.mi===mi), fs=(mis?AERONAVES[mis.aer]||[]:[]).filter(f=>qualifica(p,f));
-        if(!fs.length){ manuais.push({nr:p.nrPqdt,mi}); const y=window.scrollY; gerar(true); window.scrollTo(0,y); return; }
+        if(!fs.length){ manuais.push({nr:p.nrPqdt,mi}); reGerar(); return; }
         t.parentElement.innerHTML=`<div class="item"><div><b>${esc(p.posto)} ${esc(nomeG(p))}</b></div><span style="display:flex;gap:6px;align-items:center;flex:0 0 auto"><select data-addfun style="margin:0;width:auto;height:30px;min-height:0;padding:0 24px 0 10px;font-size:13px;border-radius:10px"><option value="">Saltador</option>${fs.map(f=>`<option>${esc(f)}</option>`).join('')}</select><button class="mini" style="margin:0" data-addok="${mi}|${esc(p.nrPqdt)}">OK</button></span></div><button class="mini" style="margin:8px 0 0" data-add="${mi}">+ Escalar</button>`;
       });
     });
@@ -2690,24 +2700,24 @@ function cardMil(p,i){
           const k=g?+g.fk.split('|')[2]:(manuais.filter(x=>x.mi===mi&&x.fun===fun).reduce((a,x)=>Math.max(a,x.k+1),0));
           manuais=manuais.filter(x=>!(x.fun===fun&&x.mi===mi&&x.k===k)); manuais.push({nr,mi,fun,k});
         }
-        const y=window.scrollY; gerar(true); window.scrollTo(0,y); return;
+        reGerar(); return;
       }
       if(b.dataset.add!==undefined){
         const w=b.parentElement; w.innerHTML=`<input type="text" data-addq="${esc(b.dataset.add)}" placeholder="nome ou nº pqdt" autocomplete="off" style="padding:8px 10px;font-size:14px"><div data-addres></div>`;
         w.querySelector('input').focus(); return;
       }
       if(b.dataset.radd!==undefined){
-        manuais=manuais.filter(x=>x.nr!==b.dataset.radd); const y=window.scrollY; gerar(true); window.scrollTo(0,y); return;
+        manuais=manuais.filter(x=>x.nr!==b.dataset.radd); reGerar(); return;
       }
       if(b.dataset.troc!==undefined){
-        trocados.add(b.dataset.troc); const y=window.scrollY; gerar(true); window.scrollTo(0,y);
+        trocados.add(b.dataset.troc); reGerar();
       } else if(b.dataset.imp!==undefined){
         const nr=b.dataset.imp;
         b.outerHTML=`<span style="display:flex;gap:6px;align-items:center;flex:1;justify-content:flex-end"><select data-impsel required style="flex:1;min-width:118px;max-width:140px"><option value="" disabled selected hidden>escolha…</option>${TIPOS_IMP.map(t=>`<option>${t}</option>`).join('')}</select><button class="mini" style="margin:0" data-impok="${nr}">OK</button></span>`;
       } else if(b.dataset.desimpnr!==undefined){
         const m=militares.find(p=>String(p.nrPqdt)===b.dataset.desimpnr);
         if(m){ desimpedir(m,ultimo?ultimo.data:hojeISO()); salvar(); }
-        const y=window.scrollY; gerar(true); window.scrollTo(0,y);
+        reGerar();
       } else if(b.dataset.impok!==undefined){
         const m=militares.find(p=>p.nrPqdt===b.dataset.impok);
         const tipo=b.parentElement.querySelector('select').value;
@@ -2963,7 +2973,7 @@ function cardMil(p,i){
   const TEM_SACAPINO=a=>a==='KC-390'||a==='C-105';
   const ehPrimeiroAv=()=>/^\s*0*1\s*$/.test(String(pq2.nrOrdem||''));
   const obsUp=r=>String(r.obs||'SALTADOR').toUpperCase();
-  const NS_FUNS=['SALTADOR','MS AV','MS EQ'];
+  const NS_FUNS=['SALTADOR','MS AV','MS EQ','AUX MS','A1','A2','A3','OP INTER','SACA-PINO'];
   const nsKey=r=>String(r.nr||'').replace(/\D/g,'')||('n:'+String(r.nome||'').toUpperCase());
   const ehSaltFun=r=>{ const v=obsUp(r); return NS_FUNS.includes(v)||!(v in RANK_FUN); };
   const temNS=r=>!!(r&&ehSaltFun(r)&&pq2.ns&&pq2.ns[nsKey(r)]);
@@ -3041,7 +3051,7 @@ function cardMil(p,i){
   }
 
   const CAMPOS=[
-    ['data','1 - DATA ★','date'],['nrMissao','2 - NR MISSÃO'],['tipoAv','3 - TIPO AV ★'],['nrAer','3 - Nº DA AERONAVE'],
+    ['data','1 - DATA ★','date'],['nrMissao','2 - NR MISSÃO'],['tipoAv','3 - TIPO AV ★'],['nrAer','3 - Nº AERONAVE'],
     ['nrOrdem','4 - NR ORDEM'],['codigo','5 - COD MIS ★'],['zl','6 - ZL'],
     ['altu','7 - ALTU LÇMT'],['tipoLcmt','8 - TIPO LÇMT'],['nrPsg','9 - NR PSG'],
     ['msAv','10 - MS AV ★','','full'],
@@ -3074,7 +3084,9 @@ function cardMil(p,i){
     const msl=missoesEscala();
     if(msl.length>1) h+='<div class="chips">'+msl.map(m=>`<button type="button" class="chip${m.mi===pq2.mi?' on':''}" data-act="mi" data-mi="${m.mi}">${esc(m.label)}</button>`).join('')+'</div>';
     h+='<div class="pq2g">';
+    const SO_FIN=['nrAer','hPouso','hDecol','tempoVoo','p1','p2','mec','lm','recPqd'];   // só aparecem em Finalizar PQ-2
     CAMPOS.forEach(([k,rot,tipo,cl])=>{
+      if(!finMode&&SO_FIN.includes(k)) return;
       if(k==='recPqd'){
         h+=`<div class="s4"><label>${esc(rot)}</label><input type="text" inputmode="numeric" placeholder="dd hhmm mm aa" data-p="recPqd" value="${esc(pq2.recPqd||'')}"></div>`;
         return;
@@ -3148,7 +3160,7 @@ function cardMil(p,i){
   }
   function renderEscPQ2(){
     const vis=pq2.lista.map((r,i)=>[r,i]).filter(([r])=>r.auto||String(r.nome||'').trim());
-    $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b>${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small">${esc(r.obs||'SALTADOR')}</div></div>${NS_FUNS.includes(obsUp(r))?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
+    $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b>${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small">${esc(r.obs||'SALTADOR')}</div></div>${ehSaltFun(r)?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
     if(escalaAtual&&!escalaAtual.resultado&&!finMode) $('pq2Esc').insertAdjacentHTML('beforeend','<button class="ghost danger" id="pq2CancEsc" style="margin:10px 0 0;width:100%;height:40px;padding:0 14px;font-size:15px">Cancelar escala</button>');
     $('pq2NEsc').textContent=vis.length;
   }
