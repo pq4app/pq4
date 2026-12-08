@@ -1060,7 +1060,7 @@ function trisDaData(data){ const y=+data.slice(0,4), L=[]; for(let a=y-1;a<=y+1;
 function triParaData(data,jaTem){ const c=trisDaData(data); if(!c.length) return triPadrao(data); if(c.length===1) return c[0]; return jaTem(c[0].ano+'-'+c[0].n)?c[c.length-1]:c[0]; }
 // na sobreposição, vários saltos na mesma data de quem ainda não saltou no trimestre antigo: 1 no antigo e o resto no novo
 function divisaoSalto(m,data,qtd){ if(!(qtd>1)) return null; const c=trisDaData(data); if(c.length<2) return null; if(triJaTem(m,data)(c[0].ano+'-'+c[0].n)) return null; return {A:c[0],B:c[c.length-1]}; }
-function triJaTem(m,data){ return k=>(m.saltos||[]).some(x=>x.data<=data&&(x.ano+'-'+x.tri)===k); }
+function triJaTem(m,data){ return k=>!!(m.triCota&&m.triCota[k])||(m.saltos||[]).some(x=>x.data<=data&&(x.ano+'-'+x.tri)===k); }
 // recalcula o trimestre dos saltos com data em [a,b] (menos os escolhidos na mão); aplicar=false só simula
 function recalcTriMil(m,a,b,aplicar,cur){
   const S=m.saltos||[], key=S.map(x=>x.ano+'-'+x.tri), ch=[];
@@ -2337,8 +2337,9 @@ function cardMil(p,i){
     el.onclick=ev=>{ const b=ev.target.closest('[data-pick]'); if(!b) return; el.innerHTML=''; onPick(+b.dataset.pick); };
   }
   const dataBR=iso=>{ if(!iso) return '—'; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y.slice(2); };
+  function triUltSalto(m){ const L=(m.saltos||[]).slice().sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0); return L.length?` (${L[0].tri}º tri/${L[0].ano})`:''; }
   function resumoMil(m){
-    return `<b>${esc(m.posto)} ${esc(nomeG(m))}</b> · Pqdt ${esc(m.nrPqdt)}<br>Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}`;
+    return `<b>${esc(m.posto)} ${esc(nomeG(m))}</b> · Pqdt ${esc(m.nrPqdt)}<br>Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}${triUltSalto(m)}`;
   }
 
 /* ===== Histórico ===== */
@@ -2449,7 +2450,7 @@ function cardMil(p,i){
     else {
       h='Conta para o '+t.n+'º trimestre de '+t.ano+'.'; { const q=Math.trunc(Number($('svQtd').value)), dv=divisaoSalto(m,d,q); if(dv) h='Com '+q+' saltos: 1 no '+dv.A.n+'º trimestre de '+dv.A.ano+' e '+(q-1)+' no '+dv.B.n+'º de '+dv.B.ano+'.'; }
       if(c.length>1){ const A=c[0], kA=A.ano+'-'+A.n, j=(m.saltos||[]).filter(x=>x.data<=d&&(x.ano+'-'+x.tri)===kA).sort((a,b)=>a.data<b.data?1:-1)[0];
-        h+=j?(' Já tem salto no '+A.n+'º trimestre de '+A.ano+' ('+dataBR(j.data)+').'):(' Ainda sem salto no '+A.n+'º trimestre de '+A.ano+'.'); }
+        h+=j?(' Já tem salto no '+A.n+'º trimestre de '+A.ano+' ('+dataBR(j.data)+').'):((m.triCota&&m.triCota[kA])?(' Já tem cota no '+A.n+'º trimestre de '+A.ano+'.'):(' Ainda sem salto no '+A.n+'º trimestre de '+A.ano+'.')); }
     }
     el.textContent=h;
   }
