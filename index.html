@@ -2963,9 +2963,24 @@ function cardMil(p,i){
   const obsUp=r=>String(r.obs||'SALTADOR').toUpperCase();
   const NS_FUNS=['SALTADOR','MS AV','MS EQ'];
   const nsKey=r=>String(r.nr||'').replace(/\D/g,'')||('n:'+String(r.nome||'').toUpperCase());
-  const temNS=r=>!!(r&&NS_FUNS.includes(obsUp(r))&&pq2.ns&&pq2.ns[nsKey(r)]);
-  const rankFun=r=>{ const v=obsUp(r); return v in RANK_FUN?RANK_FUN[v]:15; };
-  function ordenarLista(l){ return l.map((r,i)=>[r,i]).sort((a,b)=>rankFun(a[0])-rankFun(b[0])||a[1]-b[1]).map(x=>x[0]); }
+  const ehSaltFun=r=>{ const v=obsUp(r); return NS_FUNS.includes(v)||!(v in RANK_FUN); };
+  const temNS=r=>!!(r&&ehSaltFun(r)&&pq2.ns&&pq2.ns[nsKey(r)]);
+  const rankFun=r=>{ const v=obsUp(r); return v in RANK_FUN?RANK_FUN[v]:10; };
+  // saltadores: cada OM fica junta (a própria OM primeiro, as demais na ordem em que aparecem) e, dentro da OM, por antiguidade
+  function ordenarLista(l){
+    const meu=String(getPqdt()||'').toUpperCase().trim(), ordOM=[];
+    const omDe=r=>String(r.om||'').toUpperCase().trim();
+    l.forEach(r=>{ if(rankFun(r)===10){ const o=omDe(r); if(o!==meu&&!ordOM.includes(o)) ordOM.push(o); } });
+    const kOM=r=>{ const o=omDe(r); return o===meu?-1:ordOM.indexOf(o); };
+    const nr=r=>{ const n=parseInt(String(r.nr||'').replace(/\D/g,''),10); return isNaN(n)?1e9:n; };
+    return l.map((r,i)=>[r,i]).sort((a,b)=>{
+      const fa=rankFun(a[0]), fb=rankFun(b[0]); if(fa!==fb) return fa-fb;
+      if(fa===10){
+        return kOM(a[0])-kOM(b[0]) || rankPosto({posto:a[0].posto})-rankPosto({posto:b[0].posto}) || nr(a[0])-nr(b[0]) || a[1]-b[1];
+      }
+      return a[1]-b[1];
+    }).map(x=>x[0]);
+  }
   function guardarEquipePrec(){
     if(!ehPrimeiroAv()) return;
     const pool=pq2.lista.filter(r=>PREC_FUNS.includes(obsUp(r))), eq=[];
@@ -3199,7 +3214,7 @@ function cardMil(p,i){
     <tr>${H('18<br>ORD')}${H('19<br>OM')}${H('20<br>POSTO<br>GRAD')}${T('<b>21<br>Nº PQDT</b>',2,2,ctr)}${T('<b>22<br>NOME</b>',5,2,ctr)}${H('23<br>OBS')}${T('<b>PQD</b>',2,1,ctr)}</tr>
     <tr>${T('<b>24</b>',1,1,ctr)}${T('<b>25</b>',1,1,ctr)}</tr>
     ${dados.join('')}
-    <tr data-h="437">${T(e(pq2.recPqd||''),5,1,ctr)}${T('',5,1)}${T(msAvHTML(),3,1,ctr)}</tr>
+    <tr data-h="437">${T(e(pq2.recPqd||''),5,1,ctr)}${T('',5,1)}${T('',3,1,ctr)}</tr>
     <tr>${T('<b>26 - REC PQD</b>',5,1,ctr)}${T('',5,1)}${T('<b>27- MS AV</b>',3,1,ctr)}</tr></table>
     <table style="width:80%;border-collapse:collapse;margin:14px auto 0"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:4px;font-weight:bold">RESUMO DE DISTRIBUIÇÃO DE PARAQUEDAS</td></tr>
     <tr>${['PARAQUEDAS','ABERTURAS','PARAQUEDAS','ABERTURAS'].map(t=>c('<b>'+t+'</b>','text-align:center')).join('')}</tr>${par}
@@ -3367,12 +3382,32 @@ function cardMil(p,i){
     if(/^SALTADOR$/.test(v)) return 'SALTADOR';
     return v;
   }
+  const RX_POSTO='GEN|CEL|TC|MAJ|CAP|1[º°]?\\s*TEN|2[º°]?\\s*TEN|ASP|S\\s*TEN|STEN|SUBTEN|1[º°]?\\s*SGT|2[º°]?\\s*SGT|3[º°]?\\s*SGT|CB|SD(?:\\s*(?:EP|EV))?';
+  // linha livre (WhatsApp/Word): OM - POSTO Nº NOME - observação. *asteriscos* marcam o nome de guerra
+  function lerLinhaLivre(l0){
+    let t=String(l0||'').replace(/\u00a0/g,' ').trim();
+    t=t.replace(/\t|;|\||\s[-–—]\s/g,' ¦ ').replace(/\s+/g,' ');
+    const m=t.match(new RegExp('(?:^|[\\s¦])('+RX_POSTO+')(?=[\\s¦])','i'));
+    if(!m) return null;
+    const ini=m.index+m[0].length-m[1].length;
+    const om=t.slice(0,ini).replace(/¦/g,' ').replace(/\s+/g,' ').trim().toUpperCase();
+    let rest=t.slice(ini+m[1].length).replace(/^[\s¦]+/,'');
+    let nr=''; const mn=rest.match(/^(\d[\d.]{2,})(?=[\s¦]|$)/);
+    if(mn){ nr=mn[1].replace(/\D/g,''); rest=rest.slice(mn[0].length).replace(/^[\s¦]+/,''); }
+    const seg=rest.split('¦').map(x=>x.trim()).filter(Boolean);
+    if(!seg.length) return null;
+    const bruto=seg[0], obs=seg.slice(1).join(' - ');
+    const g=bruto.match(/\*([^*]+)\*/);
+    const nome=bruto.replace(/\*/g,'').replace(/\s+/g,' ').trim().toUpperCase();
+    return {om,posto:m[1].toUpperCase().replace(/\s+/g,' ').replace(/^(\d)[º°]?\s*/,'$1º ').replace(/^S TEN$|^STEN$|^SUBTEN$/,'S TEN'),nr,nome,guerra:g?g[1].trim().toUpperCase():'',obs:obsParaFun(obs)};
+  }
   function lerListaPessoas(txt){
     const lin=String(txt||'').replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
     const out=[]; let map=null;
     const norm=t=>String(t||'').trim().replace(/^"|"$/g,'').trim();
     lin.forEach(l0=>{
       l0=l0.replace(/^\s*\d{1,3}\s*[\.\)\-–]\s+/,'');
+      if(!map){ const lv=lerLinhaLivre(l0); if(lv&&lv.nome){ out.push(lv); return; } }
       const sepCols=/\t|;/.test(l0)||(l0.match(/,/g)||[]).length>=2;
       if(sepCols){
         const c=l0.split(/\t|;|,/).map(norm);
@@ -3421,7 +3456,8 @@ function cardMil(p,i){
       const b=ev.target.closest('button'); if(!b) return;
       if(b.id==='pq2ColaNao'){ prev.innerHTML=''; return; }
       if(b.id==='pq2ColaOk'){
-        achados.forEach(x=>pq2.lista.push({om:x.om||'',posto:x.posto||'',nr:x.nr||'',nome:x.nome||'',obs:x.obs||'SALTADOR'}));
+        achados.forEach(x=>pq2.lista.push({om:x.om||'',posto:x.posto||'',nr:x.nr||'',nome:x.nome||'',guerra:x.guerra||'',obs:x.obs||'SALTADOR'}));
+        pq2.lista=ordenarLista(pq2.lista);
         const n=achados.length; achados=[]; $('pq2ColaTx').value=''; prev.innerHTML='<div class="small">'+n+' adicionado(s).</div>';
         salvarPQ2(); renderListaPQ2();
       }
