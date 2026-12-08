@@ -52,7 +52,7 @@ button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .fdrop{position:relative}
 .fpanel.esq{left:0 !important;right:auto !important;min-width:170px}
 .fpanel{position:absolute;top:calc(100% + 6px);right:0;left:auto;min-width:230px;z-index:5;border:1px solid var(--line);border-radius:14px;padding:6px 14px;background:#fff;display:flex;flex-direction:column;gap:2px;box-shadow:0 6px 14px rgba(0,0,0,.12)}
-.saop label{font-size:13px!important;line-height:1.3;padding:3px 0!important;gap:8px!important;align-items:center}.saop input[type=radio]{width:15px!important;height:15px!important;min-width:0!important;flex:0 0 15px;margin:0!important}
+.saop label{font-size:13px!important;font-style:italic;line-height:1.3;padding:3px 0!important;gap:8px!important;align-items:center}.saop input[type=radio]{width:15px!important;height:15px!important;min-width:0!important;flex:0 0 15px;margin:0!important}
 .fopt{display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap;cursor:pointer;margin:0;color:var(--ink);padding:6px 0}
 .fopt input{appearance:none;-webkit-appearance:none;width:16px;height:16px;border:2px solid var(--accent);border-radius:50%;margin:0;flex:0 0 16px;display:grid;place-content:center;background:#fff}
 .fopt input::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);transform:scale(0);transition:transform .1s}
@@ -2940,7 +2940,7 @@ function cardMil(p,i){
     return '<div style="margin-top:6px;flex:1;min-width:0">'+(e.missoes||[]).map((m,k)=>{
       const st=(m.mi===pq2.mi?pq2:(pq2.por&&pq2.por[m.mi]))||{};
       const num=String(st.nrMissao||'').trim()||'—', ord=parseInt(String(st.nrOrdem||'').replace(/\D/g,''),10)||(k+1);
-      return `<div class="small" style="margin:4px 0">${k+1}. Missão ${esc_(num)} - ${esc_(fmtCurto(e.data))} - ${esc_(m.aer)}<br>${ord}º Av - ${esc_(PER_CAP[normPer(m.periodo)]||'')} - ${esc_(m.salto||'SA')}</div>`;
+      return `<div style="margin:4px 0;font-size:14px;font-weight:400;line-height:1.35;color:var(--ink)">${k+1}. Missão ${esc_(num)} - ${esc_(fmtCurto(e.data))} - ${esc_(m.aer)}<br>${ord}º Av - ${esc_(PER_CAP[normPer(m.periodo)]||'')} - ${esc_(m.salto||'SA')}</div>`;
     }).join('')+'</div>';
   }
   function renderSaiu(){
@@ -2961,7 +2961,7 @@ function cardMil(p,i){
         <label><input type="radio" name="saOp" value="brief" checked> Houve briefing (todos 24h indisponíveis; auxiliares contam a escala)</label>
         <label><input type="radio" name="saOp" value="rodov"> Sem briefing, mas foi à rodoviária (todos 24h indisponíveis)</label>
         <label><input type="radio" name="saOp" value="antes"> Cancelada com antecedência, antes da rodoviária (todos mantêm a vez na escala)</label></div>
-      <button class="ghost" data-sa="aplicarNao" style="margin:8px 0 0;height:34px;min-height:0;padding:0 18px;font-size:14px;width:auto">Aplicar</button>`:''}`;
+      <button class="primary" data-sa="aplicarNao" style="margin:8px 0 0;height:38px;min-height:0;padding:0;font-size:15px;width:100%">Aplicar</button>`:''}`;
     d.innerHTML=`<details class="res"${ab?' open':''}><summary>Resultado da missão</summary>${c}</details>`; try{ qgHomeBtn(); }catch(e){}
   }
   const esc_=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
