@@ -1647,7 +1647,7 @@ if(typeof document!=='undefined'){
     try{ qgHomeBtn(); }catch(e){}
     const om=getSigla()||getOM();
     const e=estadoTri();
-    el.innerHTML=(om?`<div class="hBig">${esc(om)}</div>`:'')+`<div>${getSubs().length?`<span class="hSub">${esc(getSubs().join(', '))}</span> <span class="hSub">·</span> `:''}<span class="hNum" style="font-size:15px">${militares.length}</span> <span class="hSub">militares cadastrados</span></div><div class="hSub">${triAtual.n}º trimestre de ${triAtual.ano}${e.tag?' <span style="font-size:12px;font-weight:600;color:'+e.cor+'">['+esc(e.tag)+']</span>':''}</div>`+(e.sub?`<div class="hSub" style="font-size:12px;${e.subCor?'color:'+e.subCor:''}">${esc(e.sub)}</div>`:'');
+    el.innerHTML=(om?`<div class="hBig">${esc(om)}</div>`:'')+`<div>${getSubs().length?`<span class="hSub">${esc(getSubs().join(', '))}</span> <span class="hSub">·</span> `:''}<span class="hNum" style="font-size:15px">${militares.length}</span> <span class="hSub">militares cadastrados</span></div><div class="hSub" style="font-size:13px">${triAtual.n}º trimestre de ${triAtual.ano}${e.tag?' <span style="font-size:12px;font-weight:600;color:'+e.cor+'">['+esc(e.tag)+']</span>':''}</div>`+(e.sub?`<div class="hSub" style="font-size:12px;${e.subCor?'color:'+e.subCor:''}">${esc(e.sub)}</div>`:'');
   }
   const dm=iso=>iso?iso.slice(8)+'/'+iso.slice(5,7):'';
   function estadoTri(){
