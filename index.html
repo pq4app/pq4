@@ -234,8 +234,8 @@ button[data-impcok],button[data-impok]{align-self:center}
 #lista .mil>button{min-height:26px!important;box-sizing:border-box!important;padding:0!important}
 #lista .mil>button b{font-size:15px;font-weight:600}
 #lista .mil .pill{height:20px!important;padding:0 8px!important;margin:0!important;font-size:11px!important;display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:34px;box-sizing:border-box}
-#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0 14px!important;font-size:16px!important;font-weight:500;display:flex;align-items:center;justify-content:center;margin-top:12px}
-button[data-hpdf],#pq7Pdf,#pq7Doc,#pq8Pdf,#pq8Doc,#pq9Pdf{box-sizing:border-box;height:44px;min-height:0;padding:0 14px!important;font-size:16px!important;display:flex;align-items:center;justify-content:center}
+button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0 14px!important;font-size:16px!important;font-weight:500;display:flex;align-items:center;justify-content:center;margin-top:12px}
+#pq7Pdf,#pq7Doc,#pq8Pdf,#pq8Doc,#pq9Pdf{box-sizing:border-box;height:44px;min-height:0;padding:0 14px!important;font-size:16px!important;display:flex;align-items:center;justify-content:center}
 #tab-pq2:not(.finmode) #pq2ResumoCard{display:none!important}
 #tab-pq2>*{margin-top:0!important;margin-bottom:0!important}
 #pq2Wrap{display:flex;flex-direction:column;gap:12px}
@@ -1798,7 +1798,7 @@ if(typeof document!=='undefined'){
     const carregar=()=>{
     try{
       const d=JSON.parse(localStorage.getItem(KEY)||'[]');
-      return d.map(migrar);
+      return d.map(migrar).sort(cmpLista);
     }catch(e){return [];}
   };
   const salvar=()=>localStorage.setItem(KEY,JSON.stringify(militares));
@@ -2762,7 +2762,7 @@ function cardMil(p,i){
         if(t.checked) set.add(f); else set.delete(f);
         p.funcoes=[...set];
       } else if(t.dataset.c==='situacao'){
-        const antes=p.situacao; p.situacao=t.value; if(antes!=='MS'&&t.value==='MS') promoverMS(p); salvar(); renderLista(); return;
+        const antes=p.situacao; p.situacao=t.value; if(antes!=='MS'&&t.value==='MS') promoverMS(p); militares.sort(cmpLista); try{ svIdx=-1; }catch(e){} salvar(); renderLista(); return;
       } else if(t.dataset.c==='subunidade'){
         p.subunidade=t.value;
       } else if(t.dataset.c==='om'){
