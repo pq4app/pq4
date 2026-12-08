@@ -239,6 +239,7 @@ button[data-hpdf],#pq7Pdf,#pq7Doc,#pq8Pdf,#pq8Doc,#pq9Pdf{box-sizing:border-box;
 #pq2Baixar:not([style*="none"]){display:flex!important;flex-direction:column;gap:12px}
 #pq2Baixar .row{margin:0!important;gap:12px}
 #tab-vagas .row{gap:12px}
+#pq2AddLinha,#pq2Limpar,#pq2ColaBtn{height:32px!important;min-height:0!important;padding:0 12px!important;font-size:13px!important;line-height:1!important;margin-top:0!important}
 </style>
 </head>
 <body>
@@ -568,7 +569,7 @@ function filtroSit(){ return FILTRO.sit||SITUACOES.filter(x=>x[1]).map(x=>x[0]);
 function filtroPrio(){ return FILTRO.prio||PRIORIDADES.map(x=>x[0]); }
 function filtroOk(p){
   const sit=String(p.situacao||'Pronto').toLowerCase();
-  if(getSubs().length && FILTRO.sub && p.subunidade && !FILTRO.sub.includes(p.subunidade)) return false;
+  if(false && getSubs().length && FILTRO.sub && p.subunidade && !FILTRO.sub.includes(p.subunidade)) return false;
   return filtroSit().some(n=>n.toLowerCase()===sit) && filtroPrio().includes(Number(p.prioridade)||5);
 }
 function impedimentoEm(p,data){
@@ -1256,7 +1257,8 @@ function htmlParaDocx(html,paisagem){
     let o='', solto=[];
     const fecha=()=>{ if(!solto.length) return; const tmp=document.createElement('div'); solto.forEach(n=>tmp.appendChild(n.cloneNode(true))); const t=tmp.textContent.trim(); if(t||tmp.querySelector('br')) o+=para(tmp); solto=[]; };
     pai.childNodes.forEach(n=>{
-      if(n.nodeType===1&&n.tagName==='TABLE'){ fecha(); o+=tabela(n); }
+      if(n.nodeType===1&&n.dataset&&n.dataset.pg){ fecha(); o+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>'; }
+      else if(n.nodeType===1&&n.tagName==='TABLE'){ fecha(); o+=tabela(n); }
       else if(n.nodeType===1&&BLOCOS.test(n.tagName)){
         fecha();
         if([...n.children].some(x=>BLOCOS.test(x.tagName))) o+=blocos(n); else o+=para(n);
@@ -1900,7 +1902,7 @@ if(typeof document!=='undefined'){
 
   function linhasSub(arr,linha){
     const subL=getSubs();
-    if(!subL.length||!arr.some(x=>x.p.subunidade)) return arr.map(linha).join('');
+    return arr.map(x=>linha(x)).join('');
     const grp={}; arr.forEach(x=>{ const k=x.p.subunidade||''; (grp[k]=grp[k]||[]).push(x); });
     const ks=Object.keys(grp).sort((a,b)=>{ const ia=subL.indexOf(a), ib=subL.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib); });
     return ks.map(k=>`<div class="small" style="margin:8px 0 0"><b>${esc(k||'Sem subunidade')}</b> · ${grp[k].length}</div>`+grp[k].map(linha).join('')).join('');
@@ -2055,7 +2057,7 @@ if(typeof document!=='undefined'){
     const normal=[], infos=[];
     // divisão de vagas por subunidade (só saltadores normais)
     const rq={}; let usaQ=false;
-    if(FILTRO.subDiv && getSubs().length){ (FILTRO.sub||getSubs()).forEach(n=>{ const q=parseInt(FILTRO.subQtd[n],10); if(q>0){ rq[n]=q; usaQ=true; } }); }
+    if(false && FILTRO.subDiv && getSubs().length){ (FILTRO.sub||getSubs()).forEach(n=>{ const q=parseInt(FILTRO.subQtd[n],10); if(q>0){ rq[n]=q; usaQ=true; } }); }
     ordem.forEach(o=>{
       const nT=nSaltDe(o.m);
       const ms=grupos.filter(g=>g.mi===o.mi && FUNCOES[g.fun].salta && g.itens[0]).length;
@@ -2217,7 +2219,7 @@ function cardMil(p,i){
   }
   function renderSubs(){
     const subs=getSubs(), box=$('subBox'); if(!box) return;
-    box.style.display=subs.length?'':'none'; if(!subs.length) return;
+    box.style.display='none'; return;
     const on=(FILTRO.sub||subs).filter(n=>subs.includes(n));
     $('fltSubS').textContent=on.length===subs.length?'Todas':(on.length===0?'Nenhuma':(on.length<=2?on.join(', '):on.length+' subunidades'));
     $('fltSubP').innerHTML=subs.map(n=>`<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><label class="fopt"><input type="checkbox" data-fb="${esc(n)}" ${on.includes(n)?'checked':''}><span>${esc(n)}</span></label>${FILTRO.subDiv&&on.includes(n)?`<input type="number" min="0" inputmode="numeric" data-fq="${esc(n)}" value="${esc(FILTRO.subQtd[n]||'')}" placeholder="qtd" style="width:68px;height:34px;padding:4px 8px;font-size:15px;text-align:center;margin:0">`:''}</div>`).join('')
@@ -3039,7 +3041,7 @@ function cardMil(p,i){
   }
 
   const CAMPOS=[
-    ['data','1 - DATA ★','date'],['nrMissao','2 - NR MISSÃO'],['tipoAv','3 - TIPO/NR AV ★'],
+    ['data','1 - DATA ★','date'],['nrMissao','2 - NR MISSÃO'],['tipoAv','3 - TIPO AV ★'],['nrAer','3 - Nº DA AERONAVE'],
     ['nrOrdem','4 - NR ORDEM'],['codigo','5 - COD MIS ★'],['zl','6 - ZL'],
     ['altu','7 - ALTU LÇMT'],['tipoLcmt','8 - TIPO LÇMT'],['nrPsg','9 - NR PSG'],
     ['msAv','10 - MS AV ★','','full'],
@@ -3140,10 +3142,9 @@ function cardMil(p,i){
     return o;
   }
   function renderSaltPQ2(){ const d=$('pq2Salt'); if(d) d.innerHTML=''; }
-  const FUNCS_LISTA=[['CH EQ PREC','CH EQ PREC'],['PREC','PREC'],['AUX PREC','Aux PREC'],['DOMPSA','DOMPSA'],['AUX DOMPSA','Aux DOMPSA'],['MÉDICO','Médico'],['MS AV','MS AV'],['SALTADOR','Saltador'],['MS EQ','MS EQ'],['A1','A1'],['A2','A2'],['A3','A3'],['AUX MS','AUX MS'],['OP INTER','OP INTER'],['SACA-PINO','Saca-pino']];
-  function opcoesFuncao(sel){
-    const v=sel||'SALTADOR'; const extra=FUNCS_LISTA.some(f=>f[0]===v)?'':`<option value="${esc(v)}" selected>${esc(v)}</option>`;
-    return extra+FUNCS_LISTA.filter(f=>f[0]!=='SACA-PINO'||TEM_SACAPINO(pq2.aer)||v==='SACA-PINO').map(([val,rot])=>`<option value="${esc(val)}" ${val===v?'selected':''}>${esc(rot)}</option>`).join('');
+  const FUNCS_LISTA=[['CH EQ PREC','CH EQ PREC'],['PREC','PREC'],['AUX PREC','AUX PREC'],['DOMPSA','DOMPSA'],['AUX DOMPSA','AUX DOMPSA'],['MÉDICO','MÉDICO'],['MS AV','MS AV'],['SALTADOR','SALTADOR'],['MS EQ','MS EQ'],['A1','A1'],['A2','A2'],['A3','A3'],['AUX MS','AUX MS'],['OP INTER','OP INTER'],['SACA-PINO','SACA-PINO'],['PROMOÇÃO','PROMOÇÃO'],['RTBS','RTBS'],['RTMS','RTMS'],['RTSL','RTSL'],['RTMSL','RTMSL'],['RTPREC','RTPREC']];
+  function opcoesFuncao(){
+    return FUNCS_LISTA.filter(f=>f[0]!=='SACA-PINO'||TEM_SACAPINO(pq2.aer)).map(([val])=>`<option value="${esc(val)}">${esc(val)}</option>`).join('');
   }
   function renderEscPQ2(){
     const vis=pq2.lista.map((r,i)=>[r,i]).filter(([r])=>r.auto||String(r.nome||'').trim());
@@ -3154,25 +3155,27 @@ function cardMil(p,i){
   function renderListaPQ2(){
     pq2.lista.forEach(r=>{ if(r.obs==='CHEFE DA EQUIPE PREC') r.obs='CH EQ PREC'; });
     let nM=0;
+    { const lb=$('pq2Limpar'); if(lb) lb.style.display=pq2.lista.some(r=>!r.auto)?'':'none'; }
     renderEscPQ2();
     $('pq2Lista').innerHTML=pq2.lista.some(r=>!r.auto)?pq2.lista.map((r,i)=>r.auto?'':`
-      <div class="lrow"><div class="row" style="gap:6px;align-items:center"><b style="flex:0 0 22px">${++nM}</b>
-        <input type="text" data-r="${i}" data-k="om" placeholder="OM" value="${esc(r.om)}">
-        <input type="text" data-r="${i}" data-k="posto" placeholder="Posto" value="${esc(r.posto)}">
-        <input type="text" data-r="${i}" data-k="nr" placeholder="Nº Pqdt" value="${esc(r.nr)}"></div>
-        <input type="text" data-r="${i}" data-k="nome" placeholder="nome completo" style="margin-top:6px" value="${esc(r.nome)}">
-        <div class="row" style="margin-top:6px;gap:6px;align-items:center">
-        <select data-r="${i}" data-k="obs" style="height:40px;padding:4px 8px;flex:1">${opcoesFuncao(r.obs)}</select>
+      <div class="lrow"><div style="display:flex;gap:5px;align-items:center"><b style="flex:0 0 16px;font-size:14px">${++nM}</b>
+        <input type="text" data-r="${i}" data-k="om" placeholder="OM" value="${esc(r.om)}" style="flex:1 1 0;min-width:0;height:40px;padding:0 6px;font-size:14px;margin:0">
+        <input type="text" data-r="${i}" data-k="posto" placeholder="Posto" value="${esc(r.posto)}" style="flex:.85 1 0;min-width:0;height:40px;padding:0 6px;font-size:14px;margin:0">
+        <input type="text" data-r="${i}" data-k="nr" placeholder="Nº Pqdt" value="${esc(r.nr)}" style="flex:1.1 1 0;min-width:0;height:40px;padding:0 6px;font-size:14px;margin:0">
+        <div style="position:relative;flex:1.35 1 0;min-width:0"><input type="text" data-r="${i}" data-k="obs" autocapitalize="characters" autocomplete="off" placeholder="Função" value="${esc((r.obs||'SALTADOR').toUpperCase())}" style="width:100%;box-sizing:border-box;height:40px;padding:0 24px 0 6px;font-size:14px;margin:0;text-transform:uppercase"><span aria-hidden="true" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--accent);pointer-events:none">▼</span><select data-sel="${i}" aria-label="Escolher função" style="position:absolute;right:0;top:0;width:34px;height:100%;opacity:.02;margin:0;padding:0;border:0;min-height:0"><option value="" selected disabled hidden></option>${opcoesFuncao()}</select></div></div>
+        <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input type="text" data-r="${i}" data-k="nome" placeholder="nome completo" style="flex:1;min-width:0;margin:0" value="${esc(r.nome)}">
         <button type="button" data-rr="${i}" aria-label="Remover" style="margin:0;width:30px;height:40px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer;flex:none"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></button></div></div>`).join('')
       :'';
     $('pq2NLista').textContent=pq2.lista.filter(r=>!r.auto).length;
   }
   function somaAb(){ return pq2.ab.reduce((a,v)=>a+(Number(v)||0),0); }
+  const RESUMO_TODOS=()=>RESUMO_E.concat(RESUMO_D);
   function renderResumoPQ2(){
-    const cel=(n,i)=>`<label class="rc"><span>${esc(n)}</span><input type="number" min="0" data-ab="${i}" value="${esc(pq2.ab[i]||'')}"></label>`;
-    let h='<div class="rg">';
-    for(let i=0;i<8;i++) h+=cel(RESUMO_E[i],i)+cel(RESUMO_D[i],i+8);
-    $('pq2Resumo').innerHTML=h+'</div><p style="margin:6px 0 0;font-size:13px"><b>TOTAL: <span id="pq2Total">'+somaAb()+'</span></b></p>';
+    if(!Array.isArray(pq2.abSel)) pq2.abSel=pq2.ab.map((v,i)=>v!==''&&v!=null?i:-1).filter(i=>i>=0);
+    const nomes=RESUMO_TODOS();
+    let h='<select data-abadd style="width:100%"><option value="">+ Adicionar paraquedas utilizado…</option>'+nomes.map((n,i)=>pq2.abSel.includes(i)?'':`<option value="${i}">${esc(n)}</option>`).join('')+'</select>';
+    h+='<div style="margin-top:6px">'+(pq2.abSel.length?pq2.abSel.map(i=>`<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1;font-size:14px">${esc(nomes[i])}</span><input type="number" inputmode="numeric" min="0" data-ab="${i}" placeholder="qtd" value="${esc(pq2.ab[i]||'')}" style="width:70px;height:36px;text-align:center"><button type="button" class="ghost" data-abdel="${i}" style="margin:0;height:36px;padding:0 12px;color:#9b1c1c">×</button></div>`).join(''):'<div class="small">Nenhum paraquedas selecionado.</div>')+'</div>';
+    $('pq2Resumo').innerHTML=h+'<p style="margin:8px 0 0;font-size:13px"><b>TOTAL: <span id="pq2Total">'+somaAb()+'</span></b></p>';
     $('pq2TotalS').textContent=somaAb();
   }
 
@@ -3183,42 +3186,56 @@ function cardMil(p,i){
     militares.forEach(m=>{ const g=String(m.guerra||'').toUpperCase().trim(); if(g&&t.endsWith(g)&&g.length>best.length) best=g; });
     return best?esc(t.slice(0,t.length-best.length))+'<b>'+esc(best)+'</b>':esc(t);
   }
+  let verPrevGlobal=null;
+  let pq2Fechar=false;   // true só ao finalizar: desenha o cancelamento das linhas em branco
   function pq2HTML(){
     const e=v=>esc(String(v==null?'':v).toUpperCase()), c=(t,st)=>`<td style="border:1px solid #000;padding:2px 4px;${st||''}">${t===''?'&nbsp;':t}</td>`;
-    const lbl=(n,k)=>`<b>${n}</b> ${k==='altu'?esc(pq2[k]||''):k==='msAv'?msAvHTML():e(pq2[k]||'')}`;
-    const todos=pq2.lista;
-    const total=Math.max(23,todos.length);
-    const G=[497,1196,783,702,152,557,709,708,1195,1650,1279,709,699], GT=G.reduce((x,y)=>x+y,0);
+    const lbl=(n,k)=>`<b>${n}</b> ${k==='tipoAv'?e(String(pq2.tipoAv||'').replace(/\s*\(.*$/,''))+' ( <span style="display:inline-block;min-width:30px;text-align:center">'+(e(pq2.nrAer||'')||'&nbsp;'.repeat(5))+'</span> )':k==='altu'?esc(pq2[k]||''):k==='msAv'?msAvHTML():e(pq2[k]||'')}`;
+    const todos=ordenarLista(pq2.lista);   // a ordem final é montada só na saída; a edição mantém a posição
+    const aerKey=String(pq2.aer||pq2.tipoAv||'').toUpperCase().replace(/\s*\(.*$/,'').trim();
+    const grande=['KC-390','C-105'].includes(aerKey);          // aeronave grande: 2 folhas (17 linhas na 1ª; a 2ª começa no campo 18)
+    const CAP=44;                                  // aeronave grande: linhas que cabem na 1ª folha (altura padrão)
+    const dois=grande && todos.length>21;           // poucos saltadores → folha única, como as aeronaves pequenas
+    const total=dois?(todos.length>CAP?todos.length+8:todos.length+17):todos.length+6;   // 2ª folha: 8 em branco após o último nome; se tudo coube na 1ª, 17 em branco
+    const G=[130,198,144,154,92,136,346,300,250,125,125], GT=G.reduce((x,y)=>x+y,0);
     const cols='<colgroup>'+G.map(w=>`<col style="width:${(w*100/GT).toFixed(2)}%">`).join('')+'</colgroup>';
     const T=(t,span,rs,st)=>`<td${span>1?` colspan="${span}"`:''}${rs>1?` rowspan="${rs}"`:''} style="border:1px solid #000;padding:2px 4px;${st||''}">${t===''?'&nbsp;':t}</td>`;
     const H=t=>T('<b>'+t+'</b>',1,2,'text-align:center');
+    const nB=total-todos.length, X1=G.slice(0,4).reduce((x,y)=>x+y,0), X2=G.slice(0,8).reduce((x,y)=>x+y,0);
+    // fechamento: traço em 18–21 na 1ª linha em branco, transversal até o fim do campo 22, traço em 23–25 na última linha em branco
+    const corte=pq2Fechar&&nB>0?`<svg viewBox="0 0 ${GT} 100" preserveAspectRatio="none" style="position:absolute;left:-.5px;top:-.5px;width:calc(${(GT/G[0]*100).toFixed(3)}% + ${(GT/G[0]).toFixed(3)}px);height:calc(${nB*100}% + ${nB}px);overflow:visible;pointer-events:none"><path d="M0 ${(50/nB).toFixed(3)}H${X1}L${X2} ${(100-50/nB).toFixed(3)}H${GT}" fill="none" stroke="#000" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>`:'';
     const dados=[];
     for(let i=0;i<total;i++){
       const r=todos[i]||{};
-      dados.push(`<tr>${T(i<todos.length||i<17?i+1:'',1,1,'text-align:center')}${T(e(r.om||''),1,1)}${T(e(r.posto||''),1,1)}${T(e(r.nr||''),2,1)}${T(nomeComGuerra({nome:r.nome,guerra:r.guerra||guerraDeNr(r.nr)},esc),5,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
+      dados.push(`<tr>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&pq2Fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center')}${T(e(r.posto||''),1,1,'text-align:center')}${T(e(r.nr||''),1,1,'text-align:center')}${T(nomeComGuerra({nome:r.nome,guerra:r.guerra||guerraDeNr(r.nr)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
     }
     const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center')}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
     const ctr='text-align:center';
-    return `<div style="font-family:'Times New Roman',serif;font-size:11px;color:#000">
-    <table data-grid="${G.join(',')}" style="width:100%;border-collapse:collapse;table-layout:fixed">${cols}
-    <tr><td colspan="13" style="border:1px solid #000;text-align:center;padding:3px"><div style="text-align:center">MINISTÉRIO DA DEFESA</div><div style="text-align:center">EXÉRCITO BRASILEIRO</div><div style="text-align:center">BRIGADA DE INFANTARIA PÁRA-QUEDISTA</div><div style="text-align:center;font-size:17px;font-weight:bold;text-decoration:underline">MANIFESTO DE VOO E LANÇAMENTO (PQ-2)</div></td></tr>
-    <tr>${T(lbl('1 - DATA:','dataFmt'),4,1)}${T(lbl('2 - NR MISSÃO:','nrMissao'),5,1)}${T(lbl('3 - TIPO/NR AV:','tipoAv'),4,1)}</tr>
-    <tr>${T(lbl('4 - NR ORDEM:','nrOrdem'),4,1)}${T(lbl('5 - COD MIS:','codigo'),5,1)}${T(lbl('6 - ZL:','zl'),4,1)}</tr>
-    <tr>${T(lbl('7 - ALTU LÇMT:','altu'),4,1)}${T(lbl('8 - TIPO LÇMT:','tipoLcmt'),5,1)}${T(lbl('9 - NR PSG:','nrPsg'),4,1)}</tr>
-    <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),6,2,'vertical-align:top')}${T('<b>HORA</b>',1,2,ctr)}${T(lbl('11 - POUSO:','hPouso'),3,1)}${T(lbl('13 - TEMPO VÔO:','tempoVoo'),3,2,'vertical-align:top')}</tr>
-    <tr data-h="300">${T(lbl('12 - DECOLAGEM:','hDecol'),3,1)}</tr>
-    <tr>${T('<b>14 -TRIPULAÇÃO:</b>',2,4)}${T('1P- '+e(pq2.p1||''),6,1)}${T(lbl('15- UAE:','uae'),2,4,'vertical-align:top')}${T('<b>16- ADRM PART:</b><br>'+e(pq2.adrmPart||''),1,4,ctr)}${T('<b>17- ADRM CHEG:</b><br>'+e(pq2.adrmCheg||''),2,4,ctr)}</tr>
-    <tr>${T('2P- '+e(pq2.p2||''),6,1)}</tr>
-    <tr>${T('MEC – '+e(pq2.mec||''),6,1)}</tr>
-    <tr>${T('LM – '+e(pq2.lm||''),6,1)}</tr>
-    <tr>${H('18<br>ORD')}${H('19<br>OM')}${H('20<br>POSTO<br>GRAD')}${T('<b>21<br>Nº PQDT</b>',2,2,ctr)}${T('<b>22<br>NOME</b>',5,2,ctr)}${H('23<br>OBS')}${T('<b>PQD</b>',2,1,ctr)}</tr>
-    <tr>${T('<b>24</b>',1,1,ctr)}${T('<b>25</b>',1,1,ctr)}</tr>
-    ${dados.join('')}
-    <tr data-h="437">${T(e(pq2.recPqd||''),5,1,ctr)}${T('',5,1)}${T('',3,1,ctr)}</tr>
-    <tr>${T('<b>26 - REC PQD</b>',5,1,ctr)}${T('',5,1)}${T('<b>27- MS AV</b>',3,1,ctr)}</tr></table>
-    <table style="width:80%;border-collapse:collapse;margin:14px auto 0"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:4px;font-weight:bold">RESUMO DE DISTRIBUIÇÃO DE PARAQUEDAS</td></tr>
+    const HEAD=`    <tr><td colspan="11" style="border:1px solid #000;text-align:center;padding:3px"><div style="text-align:center">MINISTÉRIO DA DEFESA</div><div style="text-align:center">EXÉRCITO BRASILEIRO</div><div style="text-align:center">BRIGADA DE INFANTARIA PÁRA-QUEDISTA</div><div style="text-align:center;font-size:17px;font-weight:bold;text-decoration:underline">MANIFESTO DE VOO E LANÇAMENTO (PQ-2)</div></td></tr>
+    <tr>${T(lbl('1 - DATA:','dataFmt'),4,1)}${T(lbl('2 - NR MISSÃO:','nrMissao'),3,1)}${T(lbl('3 - TIPO/NR AV:','tipoAv'),4,1)}</tr>
+    <tr>${T(lbl('4 - NR ORDEM:','nrOrdem'),4,1)}${T(lbl('5 - COD MIS:','codigo'),3,1)}${T(lbl('6 - ZL:','zl'),4,1)}</tr>
+    <tr>${T(lbl('7 - ALTU LÇMT:','altu'),4,1)}${T(lbl('8 - TIPO LÇMT:','tipoLcmt'),3,1)}${T(lbl('9 - NR PSG:','nrPsg'),4,1)}</tr>
+    <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),5,2,'vertical-align:middle;text-align:left')}${T('<b>HORA</b>',1,2,ctr)}${T(lbl('11 - POUSO:','hPouso'),2,1)}${T('<span style="font-size:8.5px;white-space:nowrap"><b>13 - TEMPO VÔO:</b> '+e(pq2.tempoVoo||'')+'</span>',3,2,'vertical-align:middle;text-align:left')}</tr>
+    <tr data-h="300">${T(lbl('12 - DECOLAGEM:','hDecol'),2,1)}</tr>
+    <tr>${T('<b style="font-size:8px;white-space:nowrap">14 - TRIPULAÇÃO:</b>',2,4,'padding:2px 2px')}${T('1P- '+e(pq2.p1||''),4,1)}${T(lbl('15- UAE:','uae'),2,4,'vertical-align:top')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>16- ADRM PART:</b></div>'+e(pq2.adrmPart||''),1,4,ctr+';vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>17- ADRM CHEG:</b></div>'+e(pq2.adrmCheg||''),2,4,ctr+';vertical-align:middle;position:relative')}</tr>
+    <tr>${T('2P- '+e(pq2.p2||''),4,1)}</tr>
+    <tr>${T('MEC – '+e(pq2.mec||''),4,1)}</tr>
+    <tr>${T('LM – '+e(pq2.lm||''),4,1)}</tr>`;
+    const TH=`    <tr>${H('18<br>ORD')}${H('19<br>OM')}${H('20<br>POSTO<br>GRAD')}${T('<b>21<br>Nº PQDT</b>',1,2,ctr)}${T('<b>22<br>NOME</b>',4,2,ctr)}${H('23<br>OBS')}${T('<b>PQD</b>',2,1,ctr)}</tr>
+    <tr>${T('<b>24</b>',1,1,ctr)}${T('<b>25</b>',1,1,ctr)}</tr>`;
+    const FOOT=`    <tr data-h="437">${T(e(pq2.recPqd||''),4,1,ctr)}${T('',4,1)}${T('',3,1,ctr)}</tr>
+    <tr>${T('<b>26 - REC PQD</b>',4,1,ctr)}${T('',4,1)}${T('<b>27- MS AV</b>',3,1,ctr)}</tr>`;
+    const TAB=`<table data-grid="${G.join(',')}" style="width:90%;margin:0 auto;border-collapse:collapse;table-layout:fixed">${cols}`;
+    const quebra='<div data-quebra="1" data-pg="1" style="height:1px"></div>';
+    const fino=x=>dois?x.replace(/padding:2px 4px;/g,'padding:1px 4px;'):x;
+    const PG='box-sizing:border-box;aspect-ratio:210/297;display:flex;flex-direction:column;padding-top:5%;padding-bottom:5%';
+    const RES=`<table style="width:70%;border-collapse:collapse;margin:14px auto 0;margin-top:auto"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:4px;font-weight:bold">RESUMO DE DISTRIBUIÇÃO DE PARAQUEDAS</td></tr>
     <tr>${['PARAQUEDAS','ABERTURAS','PARAQUEDAS','ABERTURAS'].map(t=>c('<b>'+t+'</b>','text-align:center')).join('')}</tr>${par}
-    <tr><td colspan="3" style="border:1px solid #000;text-align:center;padding:3px"><b>TOTAL DE ABERTURAS DA MISSÃO</b></td>${c('<b>'+somaAb()+'</b>','text-align:center')}</tr></table></div>`;
+    <tr><td colspan="3" style="border:1px solid #000;text-align:center;padding:3px"><b>TOTAL DE ABERTURAS DA MISSÃO</b></td>${c('<b>'+somaAb()+'</b>','text-align:center')}</tr></table>`;
+    const corpo=dois
+      ? `<div style="${PG}">${TAB+HEAD+TH+fino(dados.slice(0,Math.min(todos.length,CAP)).join(''))}</table></div>${quebra}<div style="${PG}">${TAB+TH+fino(dados.slice(Math.min(todos.length,CAP)).join(''))+FOOT}</table><div style="height:14px;flex:none"></div>${RES}</div>`
+      : `<div style="${PG}">${TAB+HEAD+TH+dados.join('')+FOOT}</table><div style="height:14px;flex:none"></div>${RES}</div>`;
+    return `<div style="font-family:'Times New Roman',serif;font-size:11px;color:#000">${corpo}</div>`;
   }
   function pq2Dados(){ pq2.dataFmt=fmtDoc(pq2.data); return pq2HTML(); }
   function nomeArquivo(ext){
@@ -3231,7 +3248,7 @@ function cardMil(p,i){
   function arquivarPQ2(){
     if(!pq2||!pq2.aer) return;
     const dt=pq2.data||hojeISO(), num=String(pq2.nrMissao||'').trim(), ord=parseInt(String(pq2.nrOrdem||'').replace(/\D/g,''),10)||0;
-    const reg={id:dt+'|'+num+'|'+ord+'|'+pq2.aer,dt,num,ord,aer:pq2.aer,html:pq2Dados()};
+    const reg={id:dt+'|'+num+'|'+ord+'|'+pq2.aer,dt,num,ord,aer:pq2.aer,html:(()=>{ pq2Fechar=true; try{ return pq2Dados(); } finally{ pq2Fechar=false; } })()};
     pq2Arq=pq2Arq.filter(x=>x.id!==reg.id); pq2Arq.push(reg); salvarArq(); renderArqPQ2();
     avisar('Missão registrada. PQ-2 arquivada.');
   }
@@ -3239,15 +3256,21 @@ function cardMil(p,i){
     const d=$('pq2Arq'); if(!d) return;
     const l=pq2Arq.slice().sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:(a.ord-b.ord));
     const nome=x=>fmtCurto(x.dt)+' - Missão '+(x.num||'—')+' - '+(x.ord?x.ord+'º Avião':'Avião')+' - '+x.aer;
-    d.innerHTML=`<details class="res"><summary>PQ-2 arquivada · ${l.length}</summary>`+(l.length?l.map((x,i)=>`<div class="ait" data-ai="${esc(x.id)}" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><span>${i+1}. ${esc(nome(x))}</span><span aria-hidden="true" style="flex:none;color:#9b1c1c;font-size:20px;line-height:20px;padding:0 6px">×</span></div>`+(arqAberta===x.id?`<div class="aop"><button class="ghost" data-aa="pdf" data-id="${esc(x.id)}">PDF</button><button class="ghost" data-aa="doc" data-id="${esc(x.id)}">Word</button><button class="ghost danger" data-aa="del" data-id="${esc(x.id)}">Excluir</button></div>`:'')).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 arquivada ainda. Ela entra aqui quando você registra o resultado da missão.</div>')+'</details>';
+    d.innerHTML=`<details class="res"><summary>PQ-2 arquivada · ${l.length}</summary>`+(l.length?l.map((x,i)=>`<div class="ait" data-ai="${esc(x.id)}" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><span>${i+1}. ${esc(nome(x))}</span><span style="flex:none;display:flex;align-items:center;gap:6px">${x.fin?`<span data-aa="edit" data-id="${esc(x.id)}" role="button" aria-label="Editar" style="color:#334;font-size:20px;line-height:20px;padding:0 6px">✎</span>`:''}</span></div>`+(arqAberta===x.id?`<div class="aop"><button class="ghost" data-aa="ver" data-id="${esc(x.id)}">Ver</button><button class="ghost" data-aa="pdf" data-id="${esc(x.id)}">PDF</button><button class="ghost" data-aa="doc" data-id="${esc(x.id)}">Word</button></div>`:'')).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 arquivada ainda. Ela entra aqui quando você registra o resultado da missão.</div>')+'</details>';
     const dt=d.querySelector('details'); if(dt&&arqAberta) dt.open=true;
   }
   function bindArqPQ2(){
     $('pq2Arq').addEventListener('click',async ev=>{
-      const it=ev.target.closest('[data-ai]'); if(it){ arqAberta=arqAberta===it.dataset.ai?null:it.dataset.ai; renderArqPQ2(); return; }
+      const it=!ev.target.closest('[data-aa]')&&ev.target.closest('[data-ai]'); if(it){ arqAberta=arqAberta===it.dataset.ai?null:it.dataset.ai; renderArqPQ2(); return; }
       const b=ev.target.closest('[data-aa]'); if(!b) return;
       const x=pq2Arq.find(y=>y.id===b.dataset.id); if(!x) return;
       const base='PQ-2 '+x.dt+' Missao '+String(x.num||'').replace(/[^A-Za-z0-9-]/g,'')+' Aviao '+(x.ord||'');
+      if(b.dataset.aa==='ver'){ if(verPrevGlobal) verPrevGlobal(x.html); return; }
+      if(b.dataset.aa==='edit'){
+        if(finMode||!x.fin) return;
+        const it2=Object.assign({},clonar(x.fin),{arqId:x.id});
+        pq2Fin=pq2Fin.filter(y=>y.id!==it2.id); pq2Fin.push(it2); salvarFin(); renderFinPQ2(); entrarFin(it2.id); return;
+      }
       if(b.dataset.aa==='pdf'){
         await pdfOuImprimir(x.html,base,false,null,()=>{ $('printArea').innerHTML=x.html; const t=document.title; document.title=base; window.print(); document.title=t; });
       } else if(b.dataset.aa==='doc'){
@@ -3340,8 +3363,8 @@ function cardMil(p,i){
     });
     pq2.nsProc=[...ja];
     const num=String(pq2.nrMissao||'').trim(), ord=parseInt(String(pq2.nrOrdem||'').replace(/\D/g,''),10)||0;
-    const reg={id:it.dt+'|'+num+'|'+ord+'|'+it.aer,dt:it.dt,num,ord,aer:it.aer,html:pq2Dados()};
-    pq2Arq=pq2Arq.filter(x=>x.id!==reg.id); pq2Arq.push(reg); salvarArq();
+    const reg={id:it.dt+'|'+num+'|'+ord+'|'+it.aer,dt:it.dt,num,ord,aer:it.aer,fin:{id:it.id,dt:it.dt,aer:it.aer,mi:it.mi,per:it.per,st:semAux(pq2),esc:clonar(it.esc)},html:pq2Dados()};
+    pq2Arq=pq2Arq.filter(x=>x.id!==reg.id&&x.id!==it.arqId); pq2Arq.push(reg); salvarArq();
     pq2Fin=pq2Fin.filter(x=>x.id!==it.id); salvarFin();
     salvar(); try{ renderLista(); }catch(e){}
     sairFin(); avisar('PQ-2 finalizada e arquivada.');
@@ -3457,7 +3480,6 @@ function cardMil(p,i){
       if(b.id==='pq2ColaNao'){ prev.innerHTML=''; return; }
       if(b.id==='pq2ColaOk'){
         achados.forEach(x=>pq2.lista.push({om:x.om||'',posto:x.posto||'',nr:x.nr||'',nome:x.nome||'',guerra:x.guerra||'',obs:x.obs||'SALTADOR'}));
-        pq2.lista=ordenarLista(pq2.lista);
         const n=achados.length; achados=[]; $('pq2ColaTx').value=''; prev.innerHTML='<div class="small">'+n+' adicionado(s).</div>';
         salvarPQ2(); renderListaPQ2();
       }
@@ -3541,13 +3563,18 @@ function cardMil(p,i){
     $('pq2Esc').addEventListener('change',ev=>{ const t=ev.target; if(t.dataset.k!=='ns') return; const r=pq2.lista[+t.dataset.r]; pq2.ns=pq2.ns||{}; if(t.checked) pq2.ns[nsKey(r)]=true; else delete pq2.ns[nsKey(r)]; salvarPQ2(); renderListaPQ2(); });
     $('pq2Lista').addEventListener('input',ev=>{
       const t=ev.target; if(t.dataset.r===undefined||t.type==='checkbox') return;
+      if(t.dataset.k==='obs'){ const p=t.selectionStart; t.value=t.value.toUpperCase(); try{t.setSelectionRange(p,p);}catch(e){} }
       pq2.lista[+t.dataset.r][t.dataset.k]=t.value; guardarEquipePrec(); salvarPQ2(); renderEscPQ2();
     });
+    $('pq2Lista').addEventListener('focusin',ev=>{ const t=ev.target; if(t.dataset&&t.dataset.k==='obs'){ t.dataset.prev=t.value; t.value=''; t.placeholder=t.dataset.prev; } });
+    $('pq2Lista').addEventListener('focusout',ev=>{ const t=ev.target; if(t.dataset&&t.dataset.k==='obs'){ if(!t.value.trim()){ t.value=t.dataset.prev||'SALTADOR'; pq2.lista[+t.dataset.r].obs=t.value; salvarPQ2(); renderEscPQ2(); } t.placeholder='Função'; } });
     $('pq2Lista').addEventListener('change',ev=>{
-      const t=ev.target; if(t.dataset.r===undefined) return;
+      const t=ev.target;
+      if(t.dataset.sel!==undefined){ const k=+t.dataset.sel; if(t.value&&pq2.lista[k]){ pq2.lista[k].obs=t.value; guardarEquipePrec(); salvarPQ2(); renderListaPQ2(); } return; }
+      if(t.dataset.r===undefined) return;
       if(t.dataset.k==='ns'){ const r=pq2.lista[+t.dataset.r]; pq2.ns=pq2.ns||{}; if(t.checked) pq2.ns[nsKey(r)]=true; else delete pq2.ns[nsKey(r)]; salvarPQ2(); renderListaPQ2(); return; }
       if(t.dataset.k!=='obs') return;
-      pq2.lista=ordenarLista(pq2.lista); salvarPQ2(); renderListaPQ2();
+      salvarPQ2(); renderListaPQ2();
     });
     $('pq2Lista').addEventListener('click',ev=>{
       const r=ev.target.dataset.rr; if(r===undefined) return;
@@ -3559,20 +3586,30 @@ function cardMil(p,i){
       pq2.lista=[]; pq2.ns={}; salvarPQ2(); renderListaPQ2();
     };
     $('pq2AddLinha').onclick=()=>{ pq2.lista.push({om:'',posto:'',nr:'',nome:'',obs:'SALTADOR'}); salvarPQ2(); renderListaPQ2(); };
+    $('pq2Resumo').addEventListener('change',ev=>{
+      const t=ev.target; if(t.dataset.abadd===undefined||t.value==='') return;
+      if(!Array.isArray(pq2.abSel)) pq2.abSel=[]; pq2.abSel.push(+t.value); salvarPQ2(); renderResumoPQ2();
+      const nx=$('pq2Resumo').querySelector('[data-ab="'+t.value+'"]'); if(nx) nx.focus();
+    });
+    $('pq2Resumo').addEventListener('click',ev=>{
+      const b=ev.target.closest('[data-abdel]'); if(!b) return; const i=+b.dataset.abdel;
+      pq2.abSel=(pq2.abSel||[]).filter(x=>x!==i); pq2.ab[i]=''; salvarPQ2(); renderResumoPQ2();
+    });
     $('pq2Resumo').addEventListener('input',ev=>{
       const i=ev.target.dataset.ab; if(i===undefined) return;
       pq2.ab[+i]=ev.target.value; $('pq2Total').textContent=$('pq2TotalS').textContent=somaAb(); salvarPQ2();
     });
     $('pq2Gerar').onclick=()=>{ if(pq2GerOk!==null&&pq2GerOk===pq2.mi){ verPQ2(); return; } pq2GerOk=pq2.mi; salvarPQ2(); $('pq2Baixar').style.display=''; $('pq2Gerar').textContent='Ver PQ-2'; $('pq2Baixar').scrollIntoView({behavior:'smooth',block:'end'}); };
-    const verPQ2=()=>{
+    const verPQ2=(hh)=>{
       const P=$('pq2Prev'), B=$('pq2PrevBody'), W=720;
-      B.innerHTML='<div id="pq2PrevPg" style="width:'+W+'px;background:#fff;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);transform-origin:top left">'+pq2Dados()+'</div>';
+      B.innerHTML='<div id="pq2PrevPg" style="width:'+W+'px;background:#fff;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);transform-origin:top left">'+(typeof hh==='string'?hh:pq2Dados())+'</div>';
       P.style.display='flex';
       const pg=$('pq2PrevPg'), k=Math.min(1,(B.clientWidth-16)/(W+24));
       const h0=pg.offsetHeight; let ampl=false;
       const ajusta=()=>{ const kk=ampl?1:k; pg.style.transform='scale('+kk+')'; pg.style.marginBottom=(-(h0*(1-kk)))+'px'; pg.style.marginRight=ampl?'0':(-(W*(1-kk)))+'px'; };
       ajusta(); B.scrollTop=0; pg.onclick=()=>{ ampl=!ampl; ajusta(); };
     };
+    verPrevGlobal=verPQ2;
     $('pq2PrevX').onclick=()=>{ $('pq2Prev').style.display='none'; $('pq2PrevBody').innerHTML=''; };
     $('pq2Pdf').onclick=async()=>{
       const nm2=nomeArquivo('pdf').replace('.pdf','');
