@@ -3545,15 +3545,18 @@ function cardMil(p,i){
   militares=carregar();
   carregarTrCfg(); carregarTri(); carregarSit(); renderHomeResumo();
   // seletores com "escolha…": a opção vazia some da lista quando o seletor abre
-  document.addEventListener('change',e=>{ if(e.target&&e.target.tagName==='SELECT') e.target._chg=true; },true);
+  document.addEventListener('change',e=>{ const t=e.target; if(!t||t.tagName!=='SELECT') return; if(e.isTrusted&&t._disp!==undefined&&t._disp===t.value){ e.stopImmediatePropagation(); return; } t._chg=true; },true);
+  // assim que uma opção é escolhida (sem esperar o seletor fechar) o campo já reage
+  document.addEventListener('input',e=>{ const sel=e.target; if(!sel||sel.tagName!=='SELECT'||!sel._ph||sel.selectedIndex<0||sel.value===''||sel._disp===sel.value) return; sel._chg=true; sel._disp=sel.value; sel.dispatchEvent(new Event('change',{bubbles:true})); },true);
   document.addEventListener('focusin',e=>{ const sel=e.target; if(!sel||sel.tagName!=='SELECT') return;
     const ph=sel.querySelector('option[value=""][disabled]'); if(!ph||sel.value!=='') return;
-    sel._ph=ph; sel._chg=false; ph.remove(); sel.selectedIndex=-1; });
+    sel._ph=ph; sel._chg=false; sel._disp=undefined; ph.remove(); sel.selectedIndex=-1; });
   document.addEventListener('focusout',e=>{ const sel=e.target; if(!sel||sel.tagName!=='SELECT'||!sel._ph) return;
+    if(sel.selectedIndex>=0&&sel.value!==''&&!sel._chg){ sel._chg=true; sel._disp=sel.value; sel.dispatchEvent(new Event('change',{bubbles:true})); }
     setTimeout(()=>{ const ph=sel._ph; if(!ph) return; sel._ph=null;
       const v=sel.selectedIndex>=0?sel.value:'';
       ph.selected=false; ph.removeAttribute('selected'); sel.insertBefore(ph,sel.firstChild); sel.value=v; if(v==='') sel.selectedIndex=0;
-      if(v!==''&&!sel._chg) sel.dispatchEvent(new Event('change',{bubbles:true})); },250); });
+    },250); });
   // seletor de calendário: campo de texto com o <input type=date> transparente por cima
   document.addEventListener('click',e=>{ const d=e.target.closest&&e.target.closest('input.dp'); if(!d) return;
     
