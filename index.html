@@ -1821,6 +1821,7 @@ if(typeof document!=='undefined'){
       <div class="missao">
         <div class="row" style="padding-right:30px;margin-bottom:8px">
           <div><label>Data da missão</label><div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(dataMis(m)))}"><input type="date" class="dp" data-dp="mis" data-c="data" data-i="${i}" value="${esc(dataMis(m))}" aria-label="Data da missão"></div></div>
+          <div><label>Tipo de salto</label><select data-i="${i}" data-c="salto" style="height:42px"><option${(m.salto||'SA')==='SA'?' selected':''}>SA</option><option${m.salto==='SL'?' selected':''}>SL</option></select></div>
         </div>
         <div class="row">
           <div><label>Aeronave</label>
@@ -1872,6 +1873,7 @@ if(typeof document!=='undefined'){
     if(t.dataset.i===undefined) return;
     const m=missoes[+t.dataset.i];
     if(t.dataset.c==='nSalt'){ m.nSalt=t.value; return; }
+    if(t.dataset.c==='salto'){ m.salto=t.value; return; }
     if(t.dataset.c==='data'){ m.data=t.value||hojeISO(); const tx=t.parentElement.querySelector('input[type=text]'); if(tx) tx.value=fmtCurto(m.data); renderMissoes(); return; }
     if(t.dataset.c==='per'){ m.periodo=t.value; renderMissoes(); return; }
     if(t.dataset.f!==undefined){
@@ -2076,7 +2078,7 @@ if(typeof document!=='undefined'){
       sel.forEach(x=>{ usados.add(x.p.nrPqdt); normal.push({...x,mi:o.mi}); });
       const extra=manuais.filter(x=>x.mi===o.mi&&!x.fun).map(x=>militares.find(p=>p.nrPqdt===x.nr)).filter(Boolean);
       extra.forEach(p=>normal.push({p:{...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)},mi:o.mi,motivo:'manual'}));
-      infos.push({mi:o.mi,aer:o.m.aer,label:o.label,periodo:o.per,nN:nEf+extra.length,nTotal:nT+extra.length,msSaltam:ms,extras:extra.length});
+      infos.push({mi:o.mi,aer:o.m.aer,label:o.label,periodo:o.per,salto:o.m.salto||'SA',nN:nEf+extra.length,nTotal:nT+extra.length,msSaltam:ms,extras:extra.length});
     });
     return {missoes:infos,grupos,normal,data,impedidos:impedidos.length,impLista:impedidos.map(p=>({nr:p.nrPqdt,txt:p.posto+' '+nomeG(p),tipo:(impedimentoEm(p,data)||{}).tipo||''})),reservados:militares.filter(p=>reserv.has(p.nrPqdt)&&filtroOk(p)).length};
   }
@@ -2618,7 +2620,7 @@ function cardMil(p,i){
     }
     document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ir(b.dataset.go));
     $('btnVoltar').onclick=()=>ir('home');
-    $('addMissao').onclick=()=>{ const ult=missoes[missoes.length-1]; missoes.push({aer:'KC-390',funs:[],periodo:'manha',nSalt:0,data:ult?dataMis(ult):hojeISO()}); renderMissoes(); };
+    $('addMissao').onclick=()=>{ const ult=missoes[missoes.length-1]; missoes.push({aer:'KC-390',funs:[],periodo:'manha',nSalt:0,salto:'SA',data:ult?dataMis(ult):hojeISO()}); renderMissoes(); };
     $('missoes').addEventListener('change',missaoChange);
     $('manterBox').addEventListener('change',missaoChange);
     $('missoes').addEventListener('input',e=>{
@@ -2885,7 +2887,7 @@ function cardMil(p,i){
     if(!ultimo) return;
     escalaAtual={
       data:ultimo.data,
-      missoes:ultimo.missoes.map(m=>({mi:m.mi,aer:m.aer,label:m.label,periodo:m.periodo})),
+      missoes:ultimo.missoes.map(m=>({mi:m.mi,aer:m.aer,label:m.label,periodo:m.periodo,salto:m.salto||'SA'})),
       grupos:ultimo.grupos.map(g=>({mi:g.mi,aer:g.aer,fun:g.fun,p:snap(g.itens[0]&&g.itens[0].p)})),
       normal:ultimo.normal.map(x=>({...snap(x.p),mi:x.mi})),
       cfg:{missoes:JSON.parse(JSON.stringify(ultimo.cfgMissoes||missoes)),manter:Object.assign({},manterAux),data:ultimo.data},
@@ -2906,21 +2908,21 @@ function cardMil(p,i){
     const anexa=m=>{ const h=m.hist[m.hist.length-1]; if(m._ant){ h.ant=m._ant; delete m._ant; } };
     const log=(m,aer,fun,res)=>{ m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:'',aer:aer||'',fun:fun||'',res,cod:pq2.codigo||''}); anexa(m); };
     const resNao=o.briefing?'nbrief':(o.rodov?'nrodov':'ncancel');
-    const reg=(m,aer,fun)=>{ m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:o.salto,aer,fun,res:'saltou',cod:pq2.codigo||''}); anexa(m); { const t=triParaData(esc.data,triJaTem(m,esc.data)); registrarSalto(m,o.salto,esc.data,t); if(!(t.ano===triAtual.ano&&t.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1); } };
+    const reg=(m,aer,fun,mi)=>{ const sal=((esc.missoes.find(x=>x.mi===mi)||{}).salto)||o.salto; m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:sal,aer,fun,res:'saltou',cod:pq2.codigo||''}); anexa(m); { const t=triParaData(esc.data,triJaTem(m,esc.data)); registrarSalto(m,sal,esc.data,t); if(!(t.ano===triAtual.ano&&t.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1); } };
     const escalados=new Set();
     const nsNr=new Set(Object.keys(pq2.ns||{}).filter(k=>/^\d+$/.test(k)));
     const nsHit=new Set();
     const ehNS=m=>nsNr.has(String(m.nrPqdt||'').replace(/\D/g,''));
     esc.grupos.forEach(g=>{ if(!g.p) return; const m=alvo(g.p.nrPqdt); if(!m) return; escalados.add(m.nrPqdt); if(ehNS(m)&&FUNCOES[g.fun].salta){ nsHit.add(m.nrPqdt); log(m,g.aer,g.fun,'ns'); return; }
-      if(tipo==='saiu'){ zerar(m,g.fun); if(FUNCOES[g.fun].salta) reg(m,g.aer,g.fun); else log(m,g.aer,g.fun,'aux'); }
+      if(tipo==='saiu'){ zerar(m,g.fun); if(FUNCOES[g.fun].salta) reg(m,g.aer,g.fun,g.mi); else log(m,g.aer,g.fun,'aux'); }
       else { if(o.briefing && !FUNCOES[g.fun].salta) zerar(m,g.fun); log(m,g.aer,g.fun,resNao); }
     });
     esc.normal.forEach(p=>{ if(!p) return; const m=alvo(p.nrPqdt); if(!m) return; escalados.add(m.nrPqdt); const aer=(esc.missoes.find(x=>x.mi===p.mi)||{}).aer||''; if(ehNS(m)){ nsHit.add(m.nrPqdt); log(m,aer,'SALTADOR','ns'); return; }
-      if(tipo==='saiu') reg(m,aer,'SALTADOR'); else log(m,aer,'SALTADOR',resNao);
+      if(tipo==='saiu') reg(m,aer,'SALTADOR',p.mi); else log(m,aer,'SALTADOR',resNao);
     });
     if(tipo==='saiu') nsHit.forEach(nr=>{ const m=alvo(nr); if(!m) return; m.imped=m.imped||[]; m.imped.push({tipo:'Rodoviária',de:esc.data,ate:esc.data,obs:'N/S'}); });
     if(tipo==='nao' && o.rodov) escalados.forEach(nr=>{ const m=alvo(nr); m.imped=m.imped||[]; m.imped.push({tipo:'Rodoviária',de:esc.data,ate:esc.data,obs:'Missão não saiu'}); });
-    esc.resultado={tipo,salto:o.salto,briefing:!!o.briefing,rodov:!!o.rodov,em:hojeISO()};
+    esc.resultado={tipo,salto:[...new Set(esc.missoes.map(x=>x.salto||o.salto))].join('/'),briefing:!!o.briefing,rodov:!!o.rodov,em:hojeISO()};
     salvar(); salvarEsc(); renderLista(); saiuNao=false; renderSaiu(); if(ultimo) renderResultado();
     if(tipo==='saiu'){ try{ enviarParaFinalizar(esc,[...nsNr]); }catch(e){} }
   }
@@ -2930,6 +2932,14 @@ function cardMil(p,i){
     militares=u.militares.map(migrar); salvar();
     { const dd=escalaAtual.data; pq2Fin=pq2Fin.filter(x=>x.dt!==dd); salvarFin(); try{ renderFinPQ2(); }catch(e){} }
     escalaAtual.resultado=null; salvarEsc(); renderLista(); renderSaiu(); if(ultimo) renderResultado();
+  }
+  // identificação de cada missão da escala: Missão nº - data - nº do avião - aeronave - período
+  function linhasMissoes(e){
+    return '<div style="margin-top:6px">'+(e.missoes||[]).map((m,k)=>{
+      const st=(m.mi===pq2.mi?pq2:(pq2.por&&pq2.por[m.mi]))||{};
+      const num=String(st.nrMissao||'').trim()||'—', ord=parseInt(String(st.nrOrdem||'').replace(/\D/g,''),10)||(k+1);
+      return `<div class="small" style="margin:4px 0">${k+1}. Missão ${esc_(num)} - ${esc_(fmtData(e.data))} - ${ord}º Av - ${esc_(m.aer)} - ${esc_(PER_CAP[normPer(m.periodo)]||'')} - ${esc_(m.salto||'SA')}</div>`;
+    }).join('')+'</div>';
   }
   function renderSaiu(){
     const d=$('pq2Saiu'); if(!d) return;
@@ -2944,8 +2954,8 @@ function cardMil(p,i){
         :`Missão não saiu. ${r.briefing?'Com briefing: auxiliares contaram a escala. ':(r.rodov?'Sem briefing, com rodoviária. ':'Cancelada com antecedência: todos mantêm a vez na escala.')}${r.rodov?'Escalados indisponíveis por 24h.':''}`;
       c=`<p style="margin:8px 0">${esc_(txt)}</p><div class="row" style="margin-top:0;gap:8px">${r.tipo==='saiu'?'<button class="ghost" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-sa="drive" id="saDrive">Drive Aet</button>':''}<button class="ghost danger" style="margin:0" data-sa="desfazer">Desfazer</button></div>`;
     } else c=`<div style="margin-top:8px"><b>Missão saiu?</b></div>
-      <div class="row"><div><label>Tipo de salto</label><select id="saTipo"><option>SA</option><option>SL</option></select></div></div>
-      <div class="row" style="margin-top:8px"><button class="primary" style="margin:0" data-sa="sim">Sim, saiu</button><button class="ghost" style="margin:0" data-sa="nao">Não saiu</button></div>
+      ${linhasMissoes(e)}
+      <div class="row" style="margin-top:8px"><button type="button" class="primary" style="margin:0;font-size:26px;font-weight:700;background:#1f8a4c;border-color:#1f8a4c;color:#fff;box-shadow:none" data-sa="sim" aria-label="Saiu">\u2713\uFE0E</button><button type="button" class="ghost" style="margin:0;font-size:26px;font-weight:700;color:#c0262d;border-color:#c0262d" data-sa="nao" aria-label="Não saiu">\u2715\uFE0E</button></div>
       ${saiuNao?`<div class="checks" style="grid-template-columns:1fr;margin-top:8px">
         <label><input type="radio" name="saOp" value="brief" checked> Houve briefing (todos 24h indisponíveis; auxiliares contam a escala)</label>
         <label><input type="radio" name="saOp" value="rodov"> Sem briefing, mas foi à rodoviária (todos 24h indisponíveis)</label>
@@ -3017,6 +3027,7 @@ function cardMil(p,i){
     const outros=manuais.filter(r=>!PREC_FUNS.includes(obsUp(r)) && (obsUp(r)!=='SACA-PINO'||TEM_SACAPINO(pq2.aer)));
     return ordenarLista([...prec,...auto,...outros]);
   }
+  function proxMissao(ix){ try{ const n=pq2Arq.map(x=>parseInt(x.num,10)).filter(v=>v>0); return n.length?String(Math.max(...n)+1+(ix||0)):''; }catch(e){ return ''; } }
   function puxarDaEscala(){
     if(!escalaAtual){ $('pq2Aviso').textContent='Nenhuma escala gerada ainda. Gere uma escala primeiro.'; return; }
     $('pq2Aviso').textContent='';
@@ -3026,6 +3037,7 @@ function cardMil(p,i){
     pq2.data=escalaAtual.data;
     pq2.periodo=normPer(cur.periodo);
     pq2.tipoAv=pq2.aer;
+    { const ix=Math.max(0,ms.findIndex(m=>m.mi===cur.mi)); if(!pq2.nrOrdem) pq2.nrOrdem=String(ix+1); if(!pq2.nrMissao) pq2.nrMissao=proxMissao(ix); }
     pq2.codigoManual=false;
     pq2.codigo=codigoAuto(pq2.aer,pq2.periodo);
     const m1=msDaMissao(pq2.mi);
@@ -3229,7 +3241,7 @@ function cardMil(p,i){
     <tr>${T(lbl('7 - ALTU LÇMT:','altu'),4,1)}${T(lbl('8 - TIPO LÇMT:','tipoLcmt'),3,1)}${T(lbl('9 - NR PSG:','nrPsg'),4,1)}</tr>
     <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),5,2,'vertical-align:middle;text-align:left')}${T('<b>HORA</b>',1,2,ctr)}${T(lbl('11 - POUSO:','hPouso'),2,1)}${T('<span style="font-size:8.5px;white-space:nowrap"><b>13 - TEMPO VÔO:</b> '+e(pq2.tempoVoo||'')+'</span>',3,2,'vertical-align:middle;text-align:left')}</tr>
     <tr data-h="300">${T(lbl('12 - DECOLAGEM:','hDecol'),2,1)}</tr>
-    <tr>${T('<b style="font-size:8px;white-space:nowrap">14 - TRIPULAÇÃO:</b>',2,4,'padding:2px 2px')}${T('1P- '+e(pq2.p1||''),4,1)}${T(lbl('15- UAE:','uae'),2,4,'vertical-align:top')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>16- ADRM PART:</b></div>'+e(pq2.adrmPart||''),1,4,ctr+';vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>17- ADRM CHEG:</b></div>'+e(pq2.adrmCheg||''),2,4,ctr+';vertical-align:middle;position:relative')}</tr>
+    <tr>${T('<b style="font-size:8px;white-space:nowrap">14 - TRIPULAÇÃO:</b>',2,4,'padding:2px 2px')}${T('1P- '+e(pq2.p1||''),4,1)}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>15- UAE:</b></div>'+e(pq2.uae||''),2,4,'text-align:center;vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>16- ADRM PART:</b></div>'+e(pq2.adrmPart||''),1,4,ctr+';vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>17- ADRM CHEG:</b></div>'+e(pq2.adrmCheg||''),2,4,ctr+';vertical-align:middle;position:relative')}</tr>
     <tr>${T('2P- '+e(pq2.p2||''),4,1)}</tr>
     <tr>${T('MEC – '+e(pq2.mec||''),4,1)}</tr>
     <tr>${T('LM – '+e(pq2.lm||''),4,1)}</tr>`;
@@ -3241,9 +3253,9 @@ function cardMil(p,i){
     const quebra='<div data-quebra="1" data-pg="1" style="height:1px"></div>';
     const fino=x=>dois?x.replace(/padding:2px 4px;/g,'padding:1px 4px;'):x;
     const PG='box-sizing:border-box;aspect-ratio:210/297;display:flex;flex-direction:column;padding-top:5%;padding-bottom:5%';
-    const RES=`<table style="width:70%;border-collapse:collapse;margin:14px auto 0;margin-top:auto"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:4px;font-weight:bold">RESUMO DE DISTRIBUIÇÃO DE PARAQUEDAS</td></tr>
+    const RES=`<div style="width:70%;margin:14px auto 0;margin-top:auto"><table style="width:100%;border-collapse:collapse"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:4px;font-weight:bold">RESUMO DE DISTRIBUIÇÃO DE PARAQUEDAS</td></tr>
     <tr>${['PARAQUEDAS','ABERTURAS','PARAQUEDAS','ABERTURAS'].map(t=>c('<b>'+t+'</b>','text-align:center')).join('')}</tr>${par}
-    <tr><td colspan="3" style="border:1px solid #000;text-align:center;padding:3px"><b>TOTAL DE ABERTURAS DA MISSÃO</b></td>${c('<b>'+somaAb()+'</b>','text-align:center')}</tr></table>`;
+    <tr><td colspan="3" style="border:1px solid #000;text-align:center;padding:3px"><b>TOTAL DE ABERTURAS DA MISSÃO</b></td>${c('<b>'+somaAb()+'</b>','text-align:center')}</tr></table>${pq2.pqNum?`<div style="text-align:right;font-weight:bold;margin-top:16px">${nn2(pq2.pqNum)}</div>`:''}</div>`;
     const corpo=dois
       ? `<div style="${PG}">${TAB+HEAD+TH+fino(dados.slice(0,Math.min(todos.length,CAP)).join(''))}</table></div>${quebra}<div style="${PG}">${TAB+TH+fino(dados.slice(Math.min(todos.length,CAP)).join(''))+FOOT}</table><div style="height:14px;flex:none"></div>${RES}</div>`
       : `<div style="${PG}">${TAB+HEAD+TH+dados.join('')+FOOT}</table><div style="height:14px;flex:none"></div>${RES}</div>`;
@@ -3267,7 +3279,7 @@ function cardMil(p,i){
   function renderArqPQ2(){
     const d=$('pq2Arq'); if(!d) return;
     const l=pq2Arq.slice().sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:(a.ord-b.ord));
-    const nome=x=>fmtCurto(x.dt)+' - Missão '+(x.num||'—')+' - '+(x.ord?x.ord+'º Avião':'Avião')+' - '+x.aer;
+    const nome=x=>(x.pqNum?'PQ-2 '+nn2(x.pqNum)+' · ':'')+fmtCurto(x.dt)+' - Missão '+(x.num||'—')+' - '+(x.ord?x.ord+'º Avião':'Avião')+' - '+x.aer;
     d.innerHTML=`<details class="res"><summary>PQ-2 arquivada · ${l.length}</summary>`+(l.length?l.map((x,i)=>`<div class="ait" data-ai="${esc(x.id)}" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><span>${i+1}. ${esc(nome(x))}</span><span style="flex:none;display:flex;align-items:center;gap:6px">${x.fin?`<span data-aa="edit" data-id="${esc(x.id)}" role="button" aria-label="Editar" style="color:#334;font-size:20px;line-height:20px;padding:0 6px">✎</span>`:''}</span></div>`+(arqAberta===x.id?`<div class="aop"><button class="ghost" data-aa="ver" data-id="${esc(x.id)}">Ver</button><button class="ghost" data-aa="pdf" data-id="${esc(x.id)}">PDF</button><button class="ghost" data-aa="doc" data-id="${esc(x.id)}">Word</button></div>`:'')).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 arquivada ainda. Ela entra aqui quando você registra o resultado da missão.</div>')+'</details>';
     const dt=d.querySelector('details'); if(dt&&arqAberta) dt.open=true;
   }
@@ -3305,10 +3317,17 @@ function cardMil(p,i){
     const bk=pq2;
     try{
       pq2={equipePadrao:pad,mi:m.mi,aer:m.aer,data:esc.data,periodo:normPer(m.periodo),tipoAv:m.aer,codigo:codigoAuto(m.aer,normPer(m.periodo)),lista:[]};
+      { const ix=Math.max(0,(esc.missoes||[]).findIndex(x=>x.mi===m.mi)); pq2.nrOrdem=String(ix+1); pq2.nrMissao=proxMissao(ix); }
       const m1=msDaMissao(m.mi); pq2.msAv=m1?msTxt(m1):'';
       pq2.lista=construirLista();
       return semAux(pq2);
     } finally { pq2=bk; }
+  }
+  // nº da PQ-2 no ano: 01, 02, 03… só recebe número quem saiu (cancelada não consome número)
+  const nn2=n=>String(n).padStart(2,'0');
+  function proxPq(ano){
+    const v=[]; pq2Arq.concat(pq2Fin).forEach(x=>{ if(String(x.dt||'').slice(0,4)===ano&&x.pqNum) v.push(+x.pqNum); });
+    return (v.length?Math.max(...v):0)+1;
   }
   function enviarParaFinalizar(esc,nsJa){
     const snapEsc={data:esc.data,missoes:clonar(esc.missoes),grupos:clonar(esc.grupos),normal:clonar(esc.normal),resultado:clonar(esc.resultado)};
@@ -3321,18 +3340,19 @@ function cardMil(p,i){
       st.mi=m.mi; st.nsProc=nsJa||[];
       const num=String(st.nrMissao||'').trim(), ord=parseInt(String(st.nrOrdem||'').replace(/\D/g,''),10)||0;
       const it={id:esc.data+'|'+m.mi+'|'+m.aer,dt:esc.data,aer:m.aer,mi:m.mi,per:m.periodo,num,ord,st,esc:snapEsc};
+      { const ex=pq2Fin.find(x=>x.id===it.id); it.pqNum=(ex&&ex.pqNum)||proxPq(String(esc.data).slice(0,4)); st.pqNum=it.pqNum; }
       pq2Fin=pq2Fin.filter(x=>x.id!==it.id); pq2Fin.push(it);
     });
     salvarFin(); renderFinPQ2();
     avisar('Missão registrada. A PQ-2 foi para "Finalizar PQ-2".');
   }
-  const nomeFin=x=>fmtCurto(x.dt)+' - '+(x.st&&x.st.nrMissao?'Missão '+x.st.nrMissao+' - ':'')+((parseInt(String((x.st&&x.st.nrOrdem)||'').replace(/\D/g,''),10)||0)?parseInt(String(x.st.nrOrdem).replace(/\D/g,''),10)+'º Avião - ':'')+x.aer+' · '+rotPer(normPer(x.per));
+  const nomeFin=x=>(x.pqNum?'PQ-2 '+nn2(x.pqNum)+' · ':'')+fmtCurto(x.dt)+' - '+(x.st&&x.st.nrMissao?'Missão '+x.st.nrMissao+' - ':'')+((parseInt(String((x.st&&x.st.nrOrdem)||'').replace(/\D/g,''),10)||0)?parseInt(String(x.st.nrOrdem).replace(/\D/g,''),10)+'º Avião - ':'')+x.aer+' · '+rotPer(normPer(x.per));
   function renderFinPQ2(){
     const d=$('pq2Fin'); if(!d) return;
     const od=d.querySelector('details.res'), ab=od?od.open:false;
     const l=pq2Fin.slice().sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:(a.mi-b.mi));
     d.innerHTML='<details class="res"'+(ab?' open':'')+'><summary>Finalizar PQ-2 · '+l.length+'</summary>'+(l.length?l.map(x=>{ const ord=parseInt(String((x.st&&x.st.nrOrdem)||'').replace(/\D/g,''),10)||0, num=String((x.st&&x.st.nrMissao)||'').trim();
-      return `<div style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px;display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b>${esc(fmtData(x.dt))}</b><div class="small" style="margin:2px 0 0">${esc('Missão '+(num||'—')+' · '+(ord?ord+'º Avião · ':'')+x.aer+' · '+rotPer(normPer(x.per)))}</div></div><button type="button" data-fe="${esc(x.id)}" aria-label="Editar" style="margin:0;width:34px;height:34px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;flex:none;cursor:pointer"><svg width="17" height="17" viewBox="0 0 24 24" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#0A3FA6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button><button type="button" data-fx="${esc(x.id)}" aria-label="Descartar" style="margin:0;width:30px;height:34px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;flex:none;cursor:pointer"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></button></div>`; }).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 aguardando. Ao marcar "Missão saiu? Sim", ela aparece aqui.</div>')+'</details>';
+      return `<div style="background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:8px;display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b>${x.pqNum?'PQ-2 '+nn2(x.pqNum)+' · ':''}${esc(fmtData(x.dt))}</b><div class="small" style="margin:2px 0 0">${esc('Missão '+(num||'—')+' · '+(ord?ord+'º Avião · ':'')+x.aer+' · '+rotPer(normPer(x.per)))}</div></div><button type="button" data-fe="${esc(x.id)}" aria-label="Editar" style="margin:0;width:34px;height:34px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;flex:none;cursor:pointer"><svg width="17" height="17" viewBox="0 0 24 24" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#0A3FA6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button><button type="button" data-fx="${esc(x.id)}" aria-label="Descartar" style="margin:0;width:30px;height:34px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;flex:none;cursor:pointer"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></button></div>`; }).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 aguardando. Ao marcar "Missão saiu? Sim", ela aparece aqui.</div>')+'</details>';
   }
   function entrarFin(id){
     const it=pq2Fin.find(x=>x.id===id); if(!it||finMode) return;
@@ -3375,7 +3395,7 @@ function cardMil(p,i){
     });
     pq2.nsProc=[...ja];
     const num=String(pq2.nrMissao||'').trim(), ord=parseInt(String(pq2.nrOrdem||'').replace(/\D/g,''),10)||0;
-    const reg={id:it.dt+'|'+num+'|'+ord+'|'+it.aer,dt:it.dt,num,ord,aer:it.aer,fin:{id:it.id,dt:it.dt,aer:it.aer,mi:it.mi,per:it.per,st:semAux(pq2),esc:clonar(it.esc)},html:pq2Dados()};
+    const reg={id:it.dt+'|'+num+'|'+ord+'|'+it.aer,dt:it.dt,num,ord,aer:it.aer,pqNum:it.pqNum||pq2.pqNum,fin:{id:it.id,dt:it.dt,aer:it.aer,mi:it.mi,per:it.per,st:semAux(pq2),esc:clonar(it.esc)},html:pq2Dados()};
     pq2Arq=pq2Arq.filter(x=>x.id!==reg.id&&x.id!==it.arqId); pq2Arq.push(reg); salvarArq();
     pq2Fin=pq2Fin.filter(x=>x.id!==it.id); salvarFin();
     salvar(); try{ renderLista(); }catch(e){}
@@ -3500,7 +3520,7 @@ function cardMil(p,i){
   function bindPQ2(){
     $('pq2Saiu').addEventListener('click',ev=>{
       const a=ev.target.dataset&&ev.target.dataset.sa; if(!a) return;
-      const salto=(document.getElementById('saTipo')||{}).value||'SA';
+      const salto='SA';
       if(a==='sim'){ aplicarResultado('saiu',{salto}); }
       if(a==='drive') document.getElementById('homeDrive').click();
       if(a==='nao'){ saiuNao=true; renderSaiu(); }
