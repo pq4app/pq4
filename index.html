@@ -2965,8 +2965,8 @@ function cardMil(p,i){
   }
   const esc_=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-  function codigoAuto(aer,periodo){
-    return 'L-'+(aer==='C-105'?'IHC':'IH')+'-'+(ehDiurno(periodo)?'D':'N');
+  function codigoAuto(aer,periodo,salto){
+    return (salto==='SL'?'LL':'L')+'-'+(aer==='C-105'?'IHC':'IH')+'-'+(ehDiurno(periodo)?'D':'N');
   }
   function fmtData(iso){
     if(!iso) return '';
@@ -3039,7 +3039,8 @@ function cardMil(p,i){
     pq2.tipoAv=pq2.aer;
     { const ix=Math.max(0,ms.findIndex(m=>m.mi===cur.mi)); if(!pq2.nrOrdem) pq2.nrOrdem=String(ix+1); if(!pq2.nrMissao) pq2.nrMissao=proxMissao(ix); }
     pq2.codigoManual=false;
-    pq2.codigo=codigoAuto(pq2.aer,pq2.periodo);
+    pq2.salto=cur.salto||'SA';
+    pq2.codigo=codigoAuto(pq2.aer,pq2.periodo,pq2.salto);
     const m1=msDaMissao(pq2.mi);
     pq2.msAv=m1?msTxt(m1):'';
     if(!m1) $('pq2Aviso').textContent='Nenhum MS AV foi escalado para este avião. Marque MS AV nas funções e gere a escala de novo, ou digite o campo 10.';
@@ -3086,7 +3087,7 @@ function cardMil(p,i){
     { const bx=$('pq2Baixar'), ok=(pq2GerOk!==null&&pq2GerOk===pq2.mi); if(bx) bx.style.display=ok?'':'none'; const g=$('pq2Gerar'); if(g) g.textContent=ok?'Ver PQ-2':'Gerar PQ-2'; }
     if(!pq2.aer) pq2.aer=(missoesEscala()[0]||{}).aer||'KC-390';
     pq2.periodo=normPer(pq2.periodo);
-    if(!pq2.codigo) pq2.codigo=codigoAuto(pq2.aer,pq2.periodo);
+    if(!pq2.codigo) pq2.codigo=codigoAuto(pq2.aer,pq2.periodo,pq2.salto);
     if(!pq2.tipoAv) pq2.tipoAv=pq2.aer;
     if(!pq2.lista) pq2.lista=[];
     if(!pq2.ab) pq2.ab=Array(16).fill('');
@@ -3316,7 +3317,7 @@ function cardMil(p,i){
   function estadoPadrao(m,esc,pad){
     const bk=pq2;
     try{
-      pq2={equipePadrao:pad,mi:m.mi,aer:m.aer,data:esc.data,periodo:normPer(m.periodo),tipoAv:m.aer,codigo:codigoAuto(m.aer,normPer(m.periodo)),lista:[]};
+      pq2={equipePadrao:pad,mi:m.mi,aer:m.aer,data:esc.data,periodo:normPer(m.periodo),tipoAv:m.aer,codigo:codigoAuto(m.aer,normPer(m.periodo),m.salto),salto:m.salto||'SA',lista:[]};
       { const ix=Math.max(0,(esc.missoes||[]).findIndex(x=>x.mi===m.mi)); pq2.nrOrdem=String(ix+1); pq2.nrMissao=proxMissao(ix); }
       const m1=msDaMissao(m.mi); pq2.msAv=m1?msTxt(m1):'';
       pq2.lista=construirLista();
@@ -3546,9 +3547,9 @@ function cardMil(p,i){
       pq2[k]=t.value;
       if(k==='nrOrdem' && escalaAtual){ guardarEquipePrec(); pq2.lista=construirLista(); renderListaPQ2(); }
       if(k==='codigo') pq2.codigoManual=true;
-      if(k==='tipoAv'){ const a=t.value.trim().toUpperCase().replace(/\s*\(.*$/,''); if(AERONAVES[a]){ pq2.aer=a; if(!pq2.codigoManual){ pq2.codigo=codigoAuto(a,pq2.periodo); const ci=$('pq2Campos').querySelector('[data-p="codigo"]'); if(ci) ci.value=pq2.codigo; } } }
+      if(k==='tipoAv'){ const a=t.value.trim().toUpperCase().replace(/\s*\(.*$/,''); if(AERONAVES[a]){ pq2.aer=a; if(!pq2.codigoManual){ pq2.codigo=codigoAuto(a,pq2.periodo,pq2.salto); const ci=$('pq2Campos').querySelector('[data-p="codigo"]'); if(ci) ci.value=pq2.codigo; } } }
       if((k==='aer'||k==='periodo') && !pq2.codigoManual){
-        pq2.codigo=codigoAuto(pq2.aer,pq2.periodo);
+        pq2.codigo=codigoAuto(pq2.aer,pq2.periodo,pq2.salto);
         const ci=$('pq2Campos').querySelector('[data-p="codigo"]'); if(ci) ci.value=pq2.codigo;
       }
       if(k==='aer'){ pq2.tipoAv=pq2.aer; const ti=$('pq2Campos').querySelector('[data-p="tipoAv"]'); if(ti) ti.value=pq2.tipoAv; }
