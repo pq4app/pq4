@@ -2935,10 +2935,10 @@ function cardMil(p,i){
   }
   // identificação de cada missão da escala: Missão nº - data - nº do avião - aeronave - período
   function linhasMissoes(e){
-    return '<div style="margin-top:6px">'+(e.missoes||[]).map((m,k)=>{
+    return '<div style="margin-top:6px;flex:1;min-width:0">'+(e.missoes||[]).map((m,k)=>{
       const st=(m.mi===pq2.mi?pq2:(pq2.por&&pq2.por[m.mi]))||{};
       const num=String(st.nrMissao||'').trim()||'—', ord=parseInt(String(st.nrOrdem||'').replace(/\D/g,''),10)||(k+1);
-      return `<div class="small" style="margin:4px 0">${k+1}. Missão ${esc_(num)} - ${esc_(fmtData(e.data))} - ${ord}º Av - ${esc_(m.aer)} - ${esc_(PER_CAP[normPer(m.periodo)]||'')} - ${esc_(m.salto||'SA')}</div>`;
+      return `<div class="small" style="margin:4px 0">${k+1}. Missão ${esc_(num)} - ${esc_(fmtCurto(e.data))} - ${esc_(m.aer)}<br>${ord}º Av - ${esc_(PER_CAP[normPer(m.periodo)]||'')} - ${esc_(m.salto||'SA')}</div>`;
     }).join('')+'</div>';
   }
   function renderSaiu(){
@@ -2954,8 +2954,7 @@ function cardMil(p,i){
         :`Missão não saiu. ${r.briefing?'Com briefing: auxiliares contaram a escala. ':(r.rodov?'Sem briefing, com rodoviária. ':'Cancelada com antecedência: todos mantêm a vez na escala.')}${r.rodov?'Escalados indisponíveis por 24h.':''}`;
       c=`<p style="margin:8px 0">${esc_(txt)}</p><div class="row" style="margin-top:0;gap:8px">${r.tipo==='saiu'?'<button class="ghost" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-sa="drive" id="saDrive">Drive Aet</button>':''}<button class="ghost danger" style="margin:0" data-sa="desfazer">Desfazer</button></div>`;
     } else c=`<div style="margin-top:8px"><b>Missão saiu?</b></div>
-      ${linhasMissoes(e)}
-      <div class="row" style="margin-top:8px"><button type="button" class="primary" style="margin:0;font-size:26px;font-weight:700;background:#1f8a4c;border-color:#1f8a4c;color:#fff;box-shadow:none" data-sa="sim" aria-label="Saiu">\u2713\uFE0E</button><button type="button" class="ghost" style="margin:0;font-size:26px;font-weight:700;color:#c0262d;border-color:#c0262d" data-sa="nao" aria-label="Não saiu">\u2715\uFE0E</button></div>
+      <div style="display:flex;align-items:center;gap:6px">${linhasMissoes(e)}<span style="flex:none;display:flex;align-items:center;gap:4px"><span data-sa="sim" role="button" aria-label="Saiu" style="color:#1f8a4c;font-size:22px;font-weight:700;line-height:1;padding:4px 8px;cursor:pointer">\u2713\uFE0E</span><span data-sa="nao" role="button" aria-label="Não saiu" style="color:#c0262d;font-size:20px;line-height:1;padding:4px 8px;cursor:pointer">\u2715\uFE0E</span></span></div>
       ${saiuNao?`<div class="checks" style="grid-template-columns:1fr;margin-top:8px">
         <label><input type="radio" name="saOp" value="brief" checked> Houve briefing (todos 24h indisponíveis; auxiliares contam a escala)</label>
         <label><input type="radio" name="saOp" value="rodov"> Sem briefing, mas foi à rodoviária (todos 24h indisponíveis)</label>
