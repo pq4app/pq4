@@ -224,6 +224,8 @@ button[data-impcok],button[data-impok]{align-self:center}
 #pq2Esc .nsb input{width:14px!important;height:14px!important;min-height:0!important;margin:0!important}
 #tab-vagas button#gerar,#tab-vagas button#confirmar,#tab-vagas button#refazer,#tab-vagas button#irPQ2,#tab-pq2 button#pq2Gerar,#tab-pq2 button#pq2Pdf,#tab-pq2 button#pq2Doc{box-sizing:border-box;height:44px;min-height:0;padding:0 14px;font-size:16px;margin:0;display:flex;align-items:center;justify-content:center;width:100%}
 #tab-pq2:not(.hide){display:flex;flex-direction:column;gap:12px}
+#tab-pq2.finmode #pq2Saiu,#tab-pq2.finmode #pq2Arq,#tab-pq2.finmode #pq2Fin,#tab-pq2.finmode #pq2Escalas{display:none!important}
+#pq2FinBar .row{gap:12px;margin:8px 0 0}
 #tab-pq2>*{margin-top:0!important;margin-bottom:0!important}
 #pq2Baixar:not([style*="none"]){display:flex!important;flex-direction:column;gap:12px}
 #pq2Baixar .row{margin:0!important;gap:12px}
@@ -268,6 +270,7 @@ button[data-impcok],button[data-impok]{align-self:center}
 </section>
 
 <section id="tab-pq2" class="hide">
+  <div class="card" id="pq2FinBar" style="display:none"></div>
   <div id="pq2Escalas" style="margin-bottom:10px"></div>
   <div id="pq2Aviso" class="warn"></div>
   <div id="pq2Wrap">
@@ -277,7 +280,7 @@ button[data-impcok],button[data-impok]{align-self:center}
     <div class="small" style="margin-top:6px">Toque em + Adicionar para incluir mais alguém e escolha a função.</div>
     <div id="pq2Salt"></div>
     <div id="pq2Lista"></div>
-    <button type="button" class="chip" id="pq2AddLinha" style="margin-top:6px;padding:4px 10px;font-size:13px">+ Adicionar</button><button type="button" class="chip danger" id="pq2Limpar" style="margin:6px 0 0 6px;padding:4px 10px;font-size:13px;color:#9b1c1c;border-color:rgba(155,28,28,.5)">Limpar lista</button></details>
+    <button type="button" class="chip" id="pq2AddLinha" style="margin-top:6px;padding:4px 10px;font-size:13px">+ Adicionar</button><button type="button" class="chip danger" id="pq2Limpar" style="margin:6px 0 0 6px;padding:4px 10px;font-size:13px;color:#9b1c1c;border-color:rgba(155,28,28,.5)">Limpar lista</button><button type="button" class="chip" id="pq2ColaBtn" style="margin:6px 0 0 6px;padding:4px 10px;font-size:13px">Colar lista</button><div id="pq2Cola" style="display:none;margin-top:10px"><textarea id="pq2ColaTx" rows="6" placeholder="Cole aqui a lista: OM, posto, nº Pqdt e nome (uma pessoa por linha)" style="width:100%;box-sizing:border-box;font-size:15px;border-radius:12px;padding:10px"></textarea><div class="row" style="gap:12px;margin:8px 0 0"><button type="button" class="ghost" id="pq2ColaLer" style="margin:0;height:44px;padding:0 14px;font-size:16px">Ler lista</button><button type="button" class="ghost" id="pq2ColaArq" style="margin:0;height:44px;padding:0 14px;font-size:16px">Planilha</button></div><input type="file" id="pq2ColaFile" accept=".xlsx,.csv,.tsv,.txt" style="display:none"><div id="pq2ColaPrev" style="margin-top:10px"></div></div></details>
   </div>
   </div>
   <div class="card">
@@ -289,6 +292,7 @@ button[data-impcok],button[data-impok]{align-self:center}
     <div id="pq2Resumo"></div></details>
   </div>
   <div class="card" id="pq2Saiu"></div>
+  <div class="card" id="pq2Fin"></div>
   <div class="card" id="pq2Arq"></div>
   <button class="primary" id="pq2Gerar">Gerar PQ-2</button>
   <div id="pq2Baixar" style="display:none">
@@ -2590,7 +2594,7 @@ function cardMil(p,i){
       if(t==='pq7'&&abrirPQ7) abrirPQ7();
       if(t==='pq8'&&abrirPQ8) abrirPQ8();
       if(t==='salto') svAbrir();
-      if(t==='pq2'){ pq2GerOk=null; if(!pq2.aer&&escalaAtual) puxarDaEscala(); else renderPQ2(); renderArqPQ2(); renderEscalasPQ2(); qgHomeBtn(); }
+      if(t==='pq2'){ pq2GerOk=null; if(!pq2.aer&&escalaAtual) puxarDaEscala(); else renderPQ2(); renderArqPQ2(); renderEscalasPQ2(); renderFinPQ2(); qgHomeBtn(); }
       window.scrollTo(0,0);
     }
     document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>ir(b.dataset.go));
@@ -2811,7 +2815,8 @@ function cardMil(p,i){
   if(escalaAtual&&Array.isArray(escalaAtual.manuais)) manuais=escalaAtual.manuais.slice();
   if(escalaAtual&&!escalaAtual.missoes) escalaAtual=null;   // formato antigo (um período só)
   try{ pq2=JSON.parse(localStorage.getItem(KEY_PQ2)||'{}'); }catch(e){}
-  const salvarPQ2=()=>{ try{localStorage.setItem(KEY_PQ2,JSON.stringify(pq2));}catch(e){} };
+  let finMode=null;
+  const salvarPQ2=()=>{ if(finMode){ const o={}; Object.keys(pq2).forEach(k=>{ if(k!=='por'&&k!=='equipePadrao') o[k]=pq2[k]; }); finMode.item.st=JSON.parse(JSON.stringify(o)); try{ salvarFin(); }catch(e){} return; } try{localStorage.setItem(KEY_PQ2,JSON.stringify(pq2));}catch(e){} };
   // escalas confirmadas ainda sem resultado (ex.: sábado e domingo): cada uma guarda a sua PQ-2
   const KEY_PEND='pq4_escpend';
   let pend=[]; try{ pend=JSON.parse(localStorage.getItem(KEY_PEND)||'[]'); if(!Array.isArray(pend)) pend=[]; }catch(e){ pend=[]; }
@@ -2872,7 +2877,7 @@ function cardMil(p,i){
   }
 
   const KEY_UNDO='pq4_undo';
-  const salvarEsc=()=>{ try{localStorage.setItem(KEY_ESC,JSON.stringify(escalaAtual));}catch(e){} };
+  const salvarEsc=()=>{ if(finMode) return; try{localStorage.setItem(KEY_ESC,JSON.stringify(escalaAtual));}catch(e){} };
   let saiuNao=false;
 
   function aplicarResultado(tipo,o){
@@ -2899,12 +2904,13 @@ function cardMil(p,i){
     if(tipo==='nao' && o.rodov) escalados.forEach(nr=>{ const m=alvo(nr); m.imped=m.imped||[]; m.imped.push({tipo:'Rodoviária',de:esc.data,ate:esc.data,obs:'Missão não saiu'}); });
     esc.resultado={tipo,salto:o.salto,briefing:!!o.briefing,rodov:!!o.rodov,em:hojeISO()};
     salvar(); salvarEsc(); renderLista(); saiuNao=false; renderSaiu(); if(ultimo) renderResultado();
-    try{ arquivarPQ2(); }catch(e){}
+    if(tipo==='saiu'){ try{ enviarParaFinalizar(esc,[...nsNr]); }catch(e){} }
   }
   function desfazerResultado(){
     let u=null; try{u=JSON.parse(localStorage.getItem(KEY_UNDO)||'null');}catch(e){}
     if(!u||!escalaAtual||!escalaAtual.resultado) return;
     militares=u.militares.map(migrar); salvar();
+    { const dd=escalaAtual.data; pq2Fin=pq2Fin.filter(x=>x.dt!==dd); salvarFin(); try{ renderFinPQ2(); }catch(e){} }
     escalaAtual.resultado=null; salvarEsc(); renderLista(); renderSaiu(); if(ultimo) renderResultado();
   }
   function renderSaiu(){
@@ -3121,6 +3127,7 @@ function cardMil(p,i){
   function renderEscPQ2(){
     const vis=pq2.lista.map((r,i)=>[r,i]).filter(([r])=>r.auto||String(r.nome||'').trim());
     $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b>${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small">${esc(r.obs||'SALTADOR')}</div></div>${NS_FUNS.includes(obsUp(r))?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
+    if(escalaAtual&&!escalaAtual.resultado&&!finMode) $('pq2Esc').insertAdjacentHTML('beforeend','<button class="ghost danger" id="pq2CancEsc" style="margin:10px 0 0;width:100%;height:40px;padding:0 14px;font-size:15px">Cancelar escala</button>');
     $('pq2NEsc').textContent=vis.length;
   }
   function renderListaPQ2(){
@@ -3228,6 +3235,188 @@ function cardMil(p,i){
       } else if(b.dataset.aa==='del'){
         if(!(await perguntar('Excluir esta PQ-2 do arquivo?'))) return;
         pq2Arq=pq2Arq.filter(y=>y.id!==x.id); arqAberta=null; salvarArq(); renderArqPQ2();
+      }
+    });
+  }
+
+  /* ===== Finalizar PQ-2 ===== */
+  const KEY_FIN='pq4_pq2fin';
+  let pq2Fin=[]; try{ pq2Fin=JSON.parse(localStorage.getItem(KEY_FIN)||'[]'); if(!Array.isArray(pq2Fin)) pq2Fin=[]; }catch(e){}
+  function salvarFin(){ try{localStorage.setItem(KEY_FIN,JSON.stringify(pq2Fin));}catch(e){} }
+  const clonar=o=>JSON.parse(JSON.stringify(o));
+  const semAux=o=>{ const x={}; Object.keys(o||{}).forEach(k=>{ if(k!=='por'&&k!=='equipePadrao') x[k]=o[k]; }); return clonar(x); };
+  function estadoPadrao(m,esc,pad){
+    const bk=pq2;
+    try{
+      pq2={equipePadrao:pad,mi:m.mi,aer:m.aer,data:esc.data,periodo:normPer(m.periodo),tipoAv:m.aer,codigo:codigoAuto(m.aer,normPer(m.periodo)),lista:[]};
+      const m1=msDaMissao(m.mi); pq2.msAv=m1?msTxt(m1):'';
+      pq2.lista=construirLista();
+      return semAux(pq2);
+    } finally { pq2=bk; }
+  }
+  function enviarParaFinalizar(esc,nsJa){
+    const snapEsc={data:esc.data,missoes:clonar(esc.missoes),grupos:clonar(esc.grupos),normal:clonar(esc.normal),resultado:clonar(esc.resultado)};
+    const por=pq2.por||{}, pad=pq2.equipePadrao, curMi=pq2.mi;
+    esc.missoes.forEach(m=>{
+      let st;
+      if(m.mi===curMi) st=semAux(pq2);
+      else if(por[m.mi]) st=clonar(por[m.mi]);
+      else st=estadoPadrao(m,esc,pad);
+      st.mi=m.mi; st.nsProc=nsJa||[];
+      const num=String(st.nrMissao||'').trim(), ord=parseInt(String(st.nrOrdem||'').replace(/\D/g,''),10)||0;
+      const it={id:esc.data+'|'+m.mi+'|'+m.aer,dt:esc.data,aer:m.aer,mi:m.mi,per:m.periodo,num,ord,st,esc:snapEsc};
+      pq2Fin=pq2Fin.filter(x=>x.id!==it.id); pq2Fin.push(it);
+    });
+    salvarFin(); renderFinPQ2();
+    avisar('Missão registrada. A PQ-2 foi para "Finalizar PQ-2".');
+  }
+  const nomeFin=x=>fmtCurto(x.dt)+' - '+(x.st&&x.st.nrMissao?'Missão '+x.st.nrMissao+' - ':'')+((parseInt(String((x.st&&x.st.nrOrdem)||'').replace(/\D/g,''),10)||0)?parseInt(String(x.st.nrOrdem).replace(/\D/g,''),10)+'º Avião - ':'')+x.aer+' · '+rotPer(normPer(x.per));
+  function renderFinPQ2(){
+    const d=$('pq2Fin'); if(!d) return;
+    const od=d.querySelector('details.res'), ab=od?od.open:false;
+    const l=pq2Fin.slice().sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:(a.mi-b.mi));
+    d.innerHTML='<details class="res"'+(ab?' open':'')+'><summary>Finalizar PQ-2 · '+l.length+'</summary>'+(l.length?l.map(x=>`<div class="lrow" style="display:flex;align-items:center;gap:8px;padding:6px 0"><span style="flex:1;min-width:0">${esc(nomeFin(x))}</span><button type="button" data-fe="${esc(x.id)}" aria-label="Editar" style="margin:0;width:40px;height:40px;min-height:0;padding:0;flex:none">✏️</button><button type="button" data-fx="${esc(x.id)}" aria-label="Descartar" style="margin:0;width:30px;height:40px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;flex:none;color:#a22">✕</button></div>`).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 aguardando. Ao marcar "Missão saiu? Sim", ela aparece aqui.</div>')+'</details>';
+  }
+  function entrarFin(id){
+    const it=pq2Fin.find(x=>x.id===id); if(!it||finMode) return;
+    finMode={item:it,bk:{pq2:pq2,escalaAtual:escalaAtual,ger:pq2GerOk}};
+    const pad=pq2.equipePadrao;
+    pq2=clonar(it.st); pq2.por={}; pq2.equipePadrao=pad; pq2GerOk=null;
+    escalaAtual=Object.assign({confirmada:true},clonar(it.esc));
+    $('tab-pq2').classList.add('finmode');
+    const b=$('pq2FinBar'); b.style.display='';
+    b.innerHTML='<b>Finalizando PQ-2</b><div class="small" style="margin:4px 0 0">'+esc(nomeFin(it))+'. Edite cabeçalho, tripulação, horários, GDH e marque quem foi N/S.</div><div class="row"><button class="ghost" style="margin:0;height:44px;padding:0 14px" id="finVoltar">Voltar</button><button class="ghost" style="margin:0;height:44px;padding:0 14px" id="finOk">Finalizar PQ-2</button></div>';
+    renderPQ2(); window.scrollTo(0,0);
+  }
+  function sairFin(){
+    if(!finMode) return;
+    const bk=finMode.bk; finMode=null;
+    pq2=bk.pq2; escalaAtual=bk.escalaAtual; pq2GerOk=bk.ger;
+    $('tab-pq2').classList.remove('finmode'); $('pq2FinBar').style.display='none'; $('pq2FinBar').innerHTML='';
+    renderPQ2(); renderSaiu(); renderEscalasPQ2(); renderFinPQ2(); renderArqPQ2(); window.scrollTo(0,0);
+  }
+  // N/S marcado na finalização: desconta o salto já registrado e aplica a regra de N/S
+  function corrigirNS(m,it){
+    const h0=(m.hist||[]).map((h,i)=>[h,i]).filter(([h])=>h.data===it.dt&&h.res==='saltou'&&(!h.aer||h.aer===it.aer));
+    if(!h0.length) return false;
+    const [h,i]=h0[h0.length-1];
+    let sidx=-1; (m.saltos||[]).forEach((x,k)=>{ if(x.data===it.dt) sidx=k; });
+    const restaura=h.ant&&!m.hist.some((x,j)=>j>i&&x.ant&&x.ant.c===h.ant.c);
+    if(sidx>=0) removerSalto(m,sidx,triAtual);
+    if(restaura){ if(h.ant.c==='aux'){ m.folgaBaseAux=h.ant.f; m.baseDataAux=h.ant.d; } else { m.folgaBase=h.ant.f; m.baseData=h.ant.d; } }
+    h.res='ns'; h.tipo=''; delete h.ant;
+    m.imped=m.imped||[]; m.imped.push({tipo:'Rodoviária',de:it.dt,ate:it.dt,obs:'N/S'});
+    return true;
+  }
+  function finalizarPQ2(){
+    if(!finMode) return;
+    const it=finMode.item;
+    const ja=new Set((it.st.nsProc||[]).map(String));
+    Object.keys(pq2.ns||{}).filter(k=>pq2.ns[k]&&/^\d+$/.test(k)&&!ja.has(k)).forEach(k=>{
+      const m=militares.find(p=>String(p.nrPqdt||'').replace(/\D/g,'')===k);
+      if(m&&corrigirNS(m,it)) ja.add(k);
+    });
+    pq2.nsProc=[...ja];
+    const num=String(pq2.nrMissao||'').trim(), ord=parseInt(String(pq2.nrOrdem||'').replace(/\D/g,''),10)||0;
+    const reg={id:it.dt+'|'+num+'|'+ord+'|'+it.aer,dt:it.dt,num,ord,aer:it.aer,html:pq2Dados()};
+    pq2Arq=pq2Arq.filter(x=>x.id!==reg.id); pq2Arq.push(reg); salvarArq();
+    pq2Fin=pq2Fin.filter(x=>x.id!==it.id); salvarFin();
+    salvar(); try{ renderLista(); }catch(e){}
+    sairFin(); avisar('PQ-2 finalizada e arquivada.');
+  }
+  function bindFin(){
+    $('pq2Fin').addEventListener('click',async ev=>{
+      const e=ev.target.closest('[data-fe]'); if(e){ entrarFin(e.dataset.fe); return; }
+      const x=ev.target.closest('[data-fx]'); if(x){ if(await perguntar('Descartar esta PQ-2 sem arquivar? Os saltos já registrados continuam.')){ pq2Fin=pq2Fin.filter(y=>y.id!==x.dataset.fx); salvarFin(); renderFinPQ2(); } }
+    });
+    $('pq2FinBar').addEventListener('click',ev=>{
+      const b=ev.target.closest('button'); if(!b) return;
+      if(b.id==='finVoltar') sairFin();
+      if(b.id==='finOk') finalizarPQ2();
+    });
+    $('pq2Esc').addEventListener('click',async ev=>{
+      if(!ev.target.closest('#pq2CancEsc')) return;
+      if(!(await perguntar('Cancelar a escala? Os militares voltam a ficar livres e nada é contabilizado.'))) return;
+      cancelarEscala();
+      pq2.lista=(pq2.lista||[]).filter(r=>!r.auto); pq2.ns={}; salvarPQ2();
+      renderPQ2(); renderEscalasPQ2();
+    });
+    renderFinPQ2();
+  }
+
+  /* ===== Colar lista / planilha de saltadores externos ===== */
+  function obsParaFun(t){
+    const v=String(t||'').trim().toUpperCase().replace(/\s+/g,' ');
+    if(!v) return 'SALTADOR';
+    if(/CH.*EQ.*PREC|CHEFE.*PREC/.test(v)) return 'CH EQ PREC';
+    if(/AUX.*DOMPSA/.test(v)) return 'AUX DOMPSA';
+    if(/DOMPSA/.test(v)) return 'DOMPSA';
+    if(/AUX.*PREC/.test(v)) return 'AUX PREC';
+    if(/PREC/.test(v)) return 'PREC';
+    if(/\bMS\b.*EQ|MESTRE.*EQ/.test(v)) return 'MS EQ';
+    if(/\bMS\b.*AV|MESTRE.*AV/.test(v)) return 'MS AV';
+    if(/M[ÉE]DICO/.test(v)) return 'MÉDICO';
+    if(/SACA.?PINO/.test(v)) return 'SACA-PINO';
+    if(/^SALTADOR$/.test(v)) return 'SALTADOR';
+    return v;
+  }
+  function lerListaPessoas(txt){
+    const lin=String(txt||'').replace(/\r/g,'').split('\n').map(x=>x.trim()).filter(Boolean);
+    const out=[]; let map=null;
+    const norm=t=>String(t||'').trim().replace(/^"|"$/g,'').trim();
+    lin.forEach(l0=>{
+      l0=l0.replace(/^\s*\d{1,3}\s*[\.\)\-–]\s+/,'');
+      const sepCols=/\t|;/.test(l0)||(l0.match(/,/g)||[]).length>=2;
+      if(sepCols){
+        const c=l0.split(/\t|;|,/).map(norm);
+        if(c.some(x=>/^nome/i.test(x))&&c.some(x=>/posto|grad/i.test(x))){
+          map={}; c.forEach((x,i)=>{ if(/^nome/i.test(x)) map.nome=i; else if(/posto|grad/i.test(x)) map.posto=i; else if(/pqdt|^n[ºo°]|^nr|ident|matr/i.test(x)) map.nr=i; else if(/^om$|unid|^org/i.test(x)) map.om=i; else if(/obs|fun[çc]|atribui/i.test(x)) map.obs=i; });
+          return;
+        }
+        const m=map||{om:0,posto:1,nr:2,nome:3};
+        if(/^\d{1,3}$/.test(c[0])&&c.length>Math.max(...Object.values(m))+1) c.shift();
+        const g=k=>m[k]!==undefined?c[m[k]]||'':'';
+        out.push({om:g('om').toUpperCase(),posto:g('posto'),nr:g('nr').replace(/\D/g,''),nome:g('nome').toUpperCase(),obs:obsParaFun(g('obs')||(c.length>Math.max(...Object.values(m))+1?c[Math.max(...Object.values(m))+1]:''))});
+        return;
+      }
+      if(/\bnome\b/i.test(l0)&&/posto|grad/i.test(l0)) return;
+      let ob=''; const mo=l0.match(/\s*(?:\||\s-\s|\()\s*(.+?)\)?\s*$/); if(mo){ ob=mo[1]; l0=l0.slice(0,mo.index); }
+      const p=lerPessoa(l0); if(!p) return;
+      out.push({om:p.om,posto:p.posto,nr:p.nr,nome:p.nome,obs:obsParaFun(ob)});
+    });
+    return out.filter(x=>x.nome||x.nr);
+  }
+  function bindCola(){
+    const prev=$('pq2ColaPrev'); let achados=[];
+    $('pq2ColaBtn').onclick=()=>{ const d=$('pq2Cola'); d.style.display=d.style.display==='none'?'':'none'; };
+    const mostrar=()=>{
+      achados=lerListaPessoas($('pq2ColaTx').value);
+      if(!achados.length){ prev.innerHTML='<div class="small">Nenhuma pessoa encontrada. Use: OM POSTO Nº NOME, uma por linha.</div>'; return; }
+      const ja=new Set(pq2.lista.map(r=>String(r.nr||'').replace(/\D/g,'')).filter(Boolean));
+      achados=achados.filter(x=>!x.nr||!ja.has(x.nr));
+      const sem=achados.filter(x=>!x.nr||!x.nome||!x.posto).length;
+      prev.innerHTML='<div class="small" style="margin:0 0 6px">'+achados.length+' pessoa(s) para adicionar'+(sem?' · '+sem+' com dado faltando (⚠, dá para completar depois)':'')+'</div>'
+        +achados.map(x=>`<div class="lrow small" style="padding:3px 0">${(!x.nr||!x.nome||!x.posto)?'⚠ ':''}${esc([x.om,x.posto,x.nr,x.nome].filter(Boolean).join(' · '))} <b>[${esc(x.obs)}]</b></div>`).join('')
+        +'<div class="row" style="gap:12px;margin:8px 0 0"><button type="button" class="ghost" id="pq2ColaNao" style="margin:0;height:44px;padding:0 14px;font-size:16px">Cancelar</button><button type="button" class="ghost" id="pq2ColaOk" style="margin:0;height:44px;padding:0 14px;font-size:16px">Adicionar '+achados.length+'</button></div>';
+    };
+    $('pq2ColaLer').onclick=mostrar;
+    $('pq2ColaArq').onclick=()=>$('pq2ColaFile').click();
+    $('pq2ColaFile').onchange=async e=>{
+      const f=e.target.files[0]; if(!f) return;
+      try{
+        let t;
+        if(/\.xlsx$/i.test(f.name)) t=await xlsxParaCSV(await f.arrayBuffer()); else t=await f.text();
+        $('pq2ColaTx').value=t; mostrar();
+      }catch(x){ prev.innerHTML='<div class="small">Não consegui ler o arquivo. Abra no Word ou Excel, copie e cole no campo.</div>'; }
+      e.target.value='';
+    };
+    prev.addEventListener('click',ev=>{
+      const b=ev.target.closest('button'); if(!b) return;
+      if(b.id==='pq2ColaNao'){ prev.innerHTML=''; return; }
+      if(b.id==='pq2ColaOk'){
+        achados.forEach(x=>pq2.lista.push({om:x.om||'',posto:x.posto||'',nr:x.nr||'',nome:x.nome||'',obs:x.obs||'SALTADOR'}));
+        const n=achados.length; achados=[]; $('pq2ColaTx').value=''; prev.innerHTML='<div class="small">'+n+' adicionado(s).</div>';
+        salvarPQ2(); renderListaPQ2();
       }
     });
   }
@@ -3385,7 +3574,7 @@ function cardMil(p,i){
     document.querySelectorAll('details.fdrop[open]').forEach(d=>{ if(!d.contains(e.target)) d.removeAttribute('open'); });
   },true);
   bind();
-  bindPQ2();
+  bindPQ2(); bindFin(); bindCola();
   renderMissoes();
   renderLista();
 }
