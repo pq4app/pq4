@@ -497,7 +497,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" style="margin-top:6px">Substitui a lista atual. O .xlsx padrão lê as 4 abas (Gancho, Livre, Escala MS e Escala Aux MS).</div>
     <div>
     <button class="ghost pill" id="exportarXlsx">Baixar planilha (Excel)</button>
-    <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="expXls">Saltos (Excel)</button><button class="ghost pill" id="arqBtn">Arquivados</button></div>
+    <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="arqBtn">Arquivados</button></div>
     <div id="arqAnos" style="display:none;margin-top:6px"></div>
     </div>
     </div>
@@ -2604,6 +2604,112 @@ function cardMil(p,i){
     baixarArquivo(new Blob(['﻿'+html],{type:'application/vnd.ms-excel'}),'Controle de Saltos '+triAtual.ano+' T'+triAtual.n+' ('+hojeISO()+').xls');
   }
 
+  /* ===== Planilha modelo: guarda a original importada e devolve a mesma, atualizada ===== */
+  function idbModelo(modo,buf,nome){
+    return new Promise((res,rej)=>{
+      const rq=indexedDB.open('pq4_modelo',1);
+      rq.onupgradeneeded=()=>rq.result.createObjectStore('k');
+      rq.onerror=()=>rej(rq.error);
+      rq.onsuccess=()=>{ const db=rq.result, tx=db.transaction('k',modo==='set'?'readwrite':'readonly'), st=tx.objectStore('k');
+        const q=modo==='set'?st.put({buf,nome,dt:Date.now()},'modelo'):st.get('modelo');
+        tx.oncomplete=()=>{ db.close(); res(modo==='set'?true:(q.result||null)); }; tx.onerror=()=>rej(tx.error); };
+    });
+  }
+  function zipPatch(buf,subs){
+    const u=new Uint8Array(buf), dv=new DataView(buf); let e=-1;
+    for(let i=u.length-22;i>=Math.max(0,u.length-70000);i--){ if(dv.getUint32(i,true)===0x06054b50){e=i;break;} }
+    if(e<0) throw new Error('zip');
+    const n=dv.getUint16(e+10,true); let c=dv.getUint32(e+16,true); const td=new TextDecoder(), partes=[], cen=[]; let off=0;
+    for(let k=0;k<n;k++){
+      const nl=dv.getUint16(c+28,true), el=dv.getUint16(c+30,true), cl=dv.getUint16(c+32,true), lo=dv.getUint32(c+42,true), csz=dv.getUint32(c+20,true);
+      const nome=td.decode(u.subarray(c+46,c+46+nl));
+      const lnl=dv.getUint16(lo+26,true), lel=dv.getUint16(lo+28,true);
+      const ch=u.slice(c,c+46+nl+el+cl), cdv=new DataView(ch.buffer);
+      let lh, dados;
+      if(subs[nome]){
+        const d=subs[nome], crc=crc32(d);
+        lh=u.slice(lo,lo+30+lnl); const ld=new DataView(lh.buffer);
+        ld.setUint16(6,ld.getUint16(6,true)&~8,true); ld.setUint16(8,0,true); ld.setUint32(14,crc,true); ld.setUint32(18,d.length,true); ld.setUint32(22,d.length,true); ld.setUint16(28,0,true);
+        dados=d;
+        cdv.setUint16(8,cdv.getUint16(8,true)&~8,true); cdv.setUint16(10,0,true); cdv.setUint32(16,crc,true); cdv.setUint32(20,d.length,true); cdv.setUint32(24,d.length,true);
+      } else {
+        lh=u.slice(lo,lo+30+lnl+lel); const ld=new DataView(lh.buffer);
+        ld.setUint16(6,ld.getUint16(6,true)&~8,true); ld.setUint32(14,cdv.getUint32(16,true),true); ld.setUint32(18,csz,true); ld.setUint32(22,cdv.getUint32(24,true),true);
+        cdv.setUint16(8,cdv.getUint16(8,true)&~8,true);
+        dados=u.subarray(lo+30+lnl+lel,lo+30+lnl+lel+csz);
+      }
+      cdv.setUint32(42,off,true);
+      partes.push(lh,dados); cen.push(ch); off+=lh.length+dados.length; c+=46+nl+el+cl;
+    }
+    let cs=0; cen.forEach(x=>cs+=x.length);
+    const ef=new DataView(new ArrayBuffer(22)); ef.setUint32(0,0x06054b50,true); ef.setUint16(8,n,true); ef.setUint16(10,n,true); ef.setUint32(12,cs,true); ef.setUint32(16,off,true);
+    return new Blob([...partes,...cen,new Uint8Array(ef.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+  async function xlsxAtualizar(buf,mil,ano){
+    const z=await lerZip(buf), dp=new DOMParser(), te=new TextEncoder(), NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+    const xml=t=>dp.parseFromString(t,'application/xml');
+    const wb=xml(await z.__ler('xl/workbook.xml')), rel=xml(await z.__ler('xl/_rels/workbook.xml.rels'));
+    const alvos={}; for(const r of rel.getElementsByTagName('Relationship')){ const t=r.getAttribute('Target'); alvos[r.getAttribute('Id')]=t.startsWith('/')?t.slice(1):'xl/'+t.replace(/^\.\//,''); }
+    const caminho={}; for(const sh of wb.getElementsByTagName('sheet')){ const rid=sh.getAttribute('r:id')||sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id'); caminho[sh.getAttribute('name')]=alvos[rid]; }
+    const nomes=Object.keys(caminho), nG=nomes.find(n=>/gancho/i.test(n)), nL=nomes.find(n=>/livre/i.test(n));
+    if(!nG||!nL) return null;
+    const ss=[]; const sst=await z.__ler('xl/sharedStrings.xml');
+    if(sst) for(const si of xml(sst).getElementsByTagName('si')) ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+    const colN=r=>{ let n=0; for(const ch of r.replace(/\d/g,'')) n=n*26+ch.charCodeAt(0)-64; return n-1; };
+    const colL=i=>{ let s='',n=i+1; while(n>0){ const m=(n-1)%26; s=String.fromCharCode(65+m)+s; n=Math.floor((n-1)/26); } return s; };
+    const abrir=async n=>{ const doc=xml(await z.__ler(caminho[n])), linhas={}; for(const row of doc.getElementsByTagName('row')) linhas[row.getAttribute('r')]=row; return {doc,linhas}; };
+    const A={G:await abrir(nG), L:await abrir(nL)};
+    const getc=(row,c)=>{ if(!row) return null; const ref=colL(c)+row.getAttribute('r'); for(const x of row.children) if(x.getAttribute('r')===ref) return x; return null; };
+    const criar=(sh,row,c)=>{ let el=getc(row,c); if(el) return el; el=sh.doc.createElementNS(NS,'c'); el.setAttribute('r',colL(c)+row.getAttribute('r')); let ant=null; for(const x of row.children){ if(colN(x.getAttribute('r'))>c){ ant=x; break; } } row.insertBefore(el,ant); row.removeAttribute('spans'); return el; };
+    const texto=el=>{ if(!el) return ''; const v=el.getElementsByTagName('v')[0], t=el.getAttribute('t'); if(t==='inlineStr') return [...el.getElementsByTagName('t')].map(x=>x.textContent).join(''); if(!v) return ''; return t==='s'?(ss[+v.textContent]||''):v.textContent; };
+    const limpar=el=>{ while(el.firstChild) el.removeChild(el.firstChild); el.removeAttribute('t'); };
+    const sujas=new Set();
+    const setNum=(sh,row,c,val)=>{ sujas.add(row); const el=criar(sh,row,c); limpar(el); const v=sh.doc.createElementNS(NS,'v'); v.textContent=String(val); el.appendChild(v); };
+    const setStr=(sh,row,c,s)=>{ sujas.add(row); const el=criar(sh,row,c); limpar(el); el.setAttribute('t','inlineStr'); const i=sh.doc.createElementNS(NS,'is'), t=sh.doc.createElementNS(NS,'t'); t.textContent=s; i.appendChild(t); el.appendChild(i); };
+    const setVazio=(sh,row,c)=>{ const el=getc(row,c); if(el) sujas.add(row); if(el) limpar(el); };
+    const serial=iso=>{ const [y,m,d]=iso.split('-').map(Number); return Date.UTC(y,m-1,d)/864e5+25569; };
+    const nrp=v=>String(v==null?'':v).split('.')[0].replace(/\D/g,'');
+    /* confere que é o modelo padrão (colunas dos trimestres nos lugares esperados) */
+    const BG=[{m:10,d:[11,14]},{m:17,d:[18,24]},{m:27,d:[28,34]},{m:37,d:[38,44]}], BL=[{m:6,d:[7,8]},{m:12,d:[13,14]},{m:17,d:[18,19]},{m:22,d:[23,24]}];
+    const ok=(sh,bl)=>bl.every(b=>/TRIMESTRE/i.test(texto(getc(sh.linhas['4'],b.m))));
+    if(!ok(A.G,BG)||!ok(A.L,BL)) return null;
+    const mp={}; mil.forEach(m=>{ mp[nrp(m.nrPqdt)]=m; });
+    const vistos=new Set(); let atualizados=0;
+    const blocos=(sh,row,m,bl,tipo)=>{
+      const sal=(m.saltos||[]).filter(x=>x.tipo===tipo&&String(x.ano||String(x.data).slice(0,4))===String(ano));
+      bl.forEach((b,k)=>{
+        const ds=[]; sal.filter(x=>(Number(x.tri)||1)===k+1).forEach(x=>{ const q=Math.max(1,Math.trunc(Number(x.qtd))||1); for(let i=0;i<q;i++) ds.push(x.data); });
+        ds.sort();
+        const cota=!!(m.triCota&&m.triCota[ano+'-'+(k+1)]);
+        if(cota&&ds.length) setStr(sh,row,b.m,'x'); else setVazio(sh,row,b.m);
+        const cap=b.d[1]-b.d[0]+1;
+        for(let i=0;i<cap;i++){ const c=b.d[0]+i;
+          if(i<ds.length&&!(i===cap-1&&ds.length>cap)) setNum(sh,row,c,serial(ds[i]));
+          else if(i===cap-1&&ds.length>cap) setStr(sh,row,c,ds.slice(cap-1).map(d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4)).join(' | '));
+          else setVazio(sh,row,c); }
+      });
+    };
+    for(const r of Object.keys(A.G.linhas)){
+      if(+r<6) continue; const row=A.G.linhas[r], nr=nrp(texto(getc(row,2))), m=nr&&mp[nr]; if(!m) continue; vistos.add(nr); atualizados++;
+      { const sv=texto(getc(row,0)).trim().toLowerCase(), ap=String(m.situacao||'Pronto').trim().toLowerCase(), conhecida=['pronto','ms','cmt','scmt','adj cmdo','formação básica','curso dompsa','curso prec','curso salto livre','rtbs/rtms','rtms','fora - baixado'].includes(sv);
+        if(sv!==ap&&(conhecida||ap!=='pronto')) setStr(A.G,row,0,m.situacao||'Pronto'); }
+      if(m.posto&&normPosto(texto(getc(row,1)))!==normPosto(m.posto)) setStr(A.G,row,1,m.posto);
+      if(/^\d{4}-\d{2}-\d{2}$/.test(m.ultimo||'')) setNum(A.G,row,9,serial(m.ultimo));
+      blocos(A.G,row,m,BG,'SA');
+    }
+    for(const r of Object.keys(A.L.linhas)){
+      if(+r<6) continue; const row=A.L.linhas[r], nr=nrp(texto(getc(row,2))), m=nr&&mp[nr]; if(!m) continue;
+      const ls=(m.saltos||[]).filter(x=>x.tipo==='SL').map(x=>x.data).sort(); if(ls.length) setNum(A.L,row,5,serial(ls[ls.length-1]));
+      blocos(A.L,row,m,BL,'SL');
+    }
+    /* nas linhas alteradas, apaga o valor guardado das fórmulas para o Excel recalcular */
+    sujas.forEach(row=>{ for(const x of row.children){ if(x.getElementsByTagName('f').length){ const v=x.getElementsByTagName('v')[0]; if(v) x.removeChild(v); x.removeAttribute('t'); } } });
+    const ser=d=>{ let t=new XMLSerializer().serializeToString(d); if(!/^<\?xml/.test(t)) t='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+t; return te.encode(t); };
+    const subs={}; subs[caminho[nG]]=ser(A.G.doc); subs[caminho[nL]]=ser(A.L.doc);
+    const wbTxt=await z.__ler('xl/workbook.xml'); subs['xl/workbook.xml']=te.encode(/<calcPr[^>]*\/>/.test(wbTxt)?wbTxt.replace(/<calcPr([^>]*?)\/>/,(s,a)=>/fullCalcOnLoad/.test(a)?s:'<calcPr'+a+' fullCalcOnLoad="1"/>'):wbTxt.replace('</workbook>','<calcPr fullCalcOnLoad="1"/></workbook>'));
+    return {blob:zipPatch(buf,subs),faltam:mil.filter(m=>!vistos.has(nrp(m.nrPqdt))).length,atualizados};
+  }
+
   function bind(){
     const TELAS={vagas:'ESCALA',pq2:'PQ-2',pq7:'PQ-7',pq8:'PQ-8',pq9:'PQ-9',lista:'Militares',dados:'Dados',salto:'Registrar salto',drive:'Drive Aet'};
     function ir(t){
@@ -2784,9 +2890,9 @@ function cardMil(p,i){
       const r=new FileReader();
       r.onerror=()=>renderImpStatus('Não foi possível ler o arquivo.','err');
       r.onload=async()=>{
-        let txt;
+        let txt, abasOk=false;
         if(/\.xlsx$/i.test(f.name)){
-          try{ txt=await xlsxPadraoParaCSV(r.result.slice(0)).catch(()=>null); if(!txt) txt=await xlsxParaCSV(r.result); }catch(x){ renderImpStatus('Não consegui ler o Excel. Salve como CSV e tente de novo.','err'); avisar('Não consegui ler o Excel. Salve como CSV e tente de novo.'); e.target.value=''; return; }
+          try{ txt=await xlsxPadraoParaCSV(r.result.slice(0)).catch(()=>null); abasOk=!!txt; if(!txt) txt=await xlsxParaCSV(r.result); }catch(x){ renderImpStatus('Não consegui ler o Excel. Salve como CSV e tente de novo.','err'); avisar('Não consegui ler o Excel. Salve como CSV e tente de novo.'); e.target.value=''; return; }
         } else txt=String(r.result);
         const res=parseCSV(txt);
         if(res.erro){ renderImpStatus('Erro: '+res.erro,'err'); avisar(res.erro); e.target.value=''; return;}
@@ -2797,12 +2903,18 @@ function cardMil(p,i){
         if(militares.length && !(await perguntar('Substituir a lista atual por '+res.rows.length+' militares?'))){ renderImpStatus(); e.target.value=''; return; }
         militares=res.rows.map(migrar).sort(cmpLista); { const ns=[...new Set(militares.map(m=>m.subunidade).filter(Boolean))]; if(ns.length) setSubs([...getSubs(),...ns.filter(x=>!getSubs().includes(x))]); } if(res.tri){ triAtual=res.tri; salvarTri(); } salvar(); renderLista(); renderTriInfo();
         try{ const d=new Date(); localStorage.setItem('pq4_imp',f.name+' · '+d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})); }catch(x){}
+        try{ if(/\.xlsx$/i.test(f.name)&&abasOk) idbModelo('set',r.result.slice(0),f.name).catch(()=>{}); }catch(x){}
         renderImpStatus(); e.target.value='';
         avisar(res.rows.length+' militares importados.'+(res.tri?' Trimestre aberto: '+res.tri.n+'º de '+res.tri.ano+'.':''));
       };
       if(/\.xlsx$/i.test(f.name)) r.readAsArrayBuffer(f); else r.readAsText(f,'utf-8');
     };
-    $('exportarXlsx').onclick=()=>{ if(!militares.length){ baixarArquivo(modeloXlsx(),'Controle_de_Salto_modelo.xlsx'); return; } const d=hojeISO(); baixarArquivo(modeloXlsx(militares,triAtual.ano),'Controle_de_Salto_atualizado_'+d+'.xlsx'); };
+    $('exportarXlsx').onclick=async()=>{
+      if(!militares.length){ baixarArquivo(modeloXlsx(),'Controle_de_Salto_modelo.xlsx'); return; }
+      const d=hojeISO();
+      try{ const g=await idbModelo('get'); if(g&&g.buf){ const r=await xlsxAtualizar(g.buf,militares,triAtual.ano); if(r){ baixarArquivo(r.blob,'Controle_de_Salto_atualizado_'+d+'.xlsx'); avisar('Planilha modelo atualizada ('+r.atualizados+' militares).'+(r.faltam?' '+r.faltam+' militar(es) cadastrado(s) no app não estão na planilha modelo: acrescente a linha na planilha.':'')); return; } } }catch(x){ try{ console.error(x); }catch(_){} }
+      baixarArquivo(modeloXlsx(militares,triAtual.ano),'Controle_de_Salto_atualizado_'+d+'.xlsx'); avisar('Não achei sua planilha modelo guardada, baixei no formato simples. Importe sua planilha .xlsx de novo para voltar ao modelo.');
+    };
     $('arqCsv').addEventListener('change',e=>{ const f=e.target.files[0]; $('csvNome').textContent=f?f.name:'Nenhum arquivo'; });
     $('novoTri').onclick=async()=>{
       const prox=proxTri(triAtual), fechaAno=triAtual.n>=4;
@@ -2816,7 +2928,7 @@ function cardMil(p,i){
       triAtual=prox; salvarTri(); salvar(); renderLista(); renderTriInfo(); renderTriLista(); renderHomeResumo(); renderArqAnos();
       avisar(fechaAno?(arqOk?('Ano arquivado. Aberto agora: '+prox.n+'º de '+prox.ano+'.'):('Não coube no armazenamento do aparelho. Baixe antes a planilha do ano. Aberto agora: '+prox.n+'º de '+prox.ano+'.')):('Trimestre finalizado. Aberto agora: '+prox.n+'º de '+prox.ano+'.'));
     };
-    $('expXls').onclick=exportarXls;
+    if($('expXls')) $('expXls').onclick=exportarXls;
     $('arqAnos').addEventListener('click',e=>{ const b=e.target.closest('[data-arqano]'); if(!b) return; const a=lerAnos().find(x=>x.ano===+b.dataset.arqano); if(a) baixarArquivo(modeloXlsx(a.mil,a.ano),'Controle_de_Salto_'+a.ano+'_arquivado.xlsx'); });
     $('arqBtn').onclick=()=>{ const el=$('arqAnos'); el.style.display=el.style.display==='none'?'':'none'; renderArqAnos(); };
     renderArqAnos();
