@@ -226,6 +226,8 @@ button[data-impcok],button[data-impok]{align-self:center}
 #tab-pq2:not(.hide){display:flex;flex-direction:column;gap:12px}
 #tab-pq2.finmode #pq2Saiu,#tab-pq2.finmode #pq2Arq,#tab-pq2.finmode #pq2Fin,#tab-pq2.finmode #pq2Escalas{display:none!important}
 #pq2FinBar .row{gap:12px;margin:8px 0 0}
+#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0 14px!important;font-size:16px!important;font-weight:500;display:flex;align-items:center;justify-content:center;margin-top:12px}
+button[data-hpdf],#pq7Pdf,#pq7Doc,#pq8Pdf,#pq8Doc,#pq9Pdf{box-sizing:border-box;height:44px;min-height:0;padding:0 14px!important;font-size:16px!important;display:flex;align-items:center;justify-content:center}
 #tab-pq2:not(.finmode) #pq2ResumoCard{display:none!important}
 #tab-pq2>*{margin-top:0!important;margin-bottom:0!important}
 #pq2Wrap{display:flex;flex-direction:column;gap:12px}
@@ -448,12 +450,10 @@ button[data-impcok],button[data-impok]{align-self:center}
   <div class="card">
     <details class="res" id="cadDet"><summary>Cadastrar militar novo</summary>
       <div style="margin-top:8px">
-        <div class="row"><div><label>Posto / graduação<select id="cdPosto"><option value="" disabled selected hidden>escolha…</option><option>Gen</option><option>Cel</option><option>TC</option><option>Maj</option><option>Cap</option><option>1º Ten</option><option>2º Ten</option><option>Asp</option><option>S Ten</option><option>1º Sgt</option><option>2º Sgt</option><option>3º Sgt</option><option>Cb</option><option>Sd EP</option><option>Sd EV</option></select></label></div><div><label>Situação<select id="cdSit"></select></label></div></div>
+        <div class="row"><div><label>Posto/Grad.<select id="cdPosto"><option value="" disabled selected hidden>escolha…</option><option>Gen</option><option>Cel</option><option>TC</option><option>Maj</option><option>Cap</option><option>1º Ten</option><option>2º Ten</option><option>Asp</option><option>S Ten</option><option>1º Sgt</option><option>2º Sgt</option><option>3º Sgt</option><option>Cb</option><option>Sd EP</option><option>Sd EV</option></select></label></div><div><label>Situação<select id="cdSit"></select></label></div><div><label>Prioridade<select id="cdPrio"><option value="" disabled selected hidden>escolha…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
         <label>Nome completo<input type="text" id="cdNome" placeholder="nome completo"></label>
-        <div class="row"><div><label>Nome de guerra<input type="text" id="cdGuerra" placeholder="nome de guerra"></label></div><div><label>Nº Pqdt<input type="text" inputmode="numeric" id="cdNr" placeholder="nº pqdt"></label></div></div>
-        <div class="row"><div><label>Cotas<input type="number" min="0" id="cdCotas" placeholder="0"></label></div><div><label>Prioridade (1 a 5)<select id="cdPrio"><option value="" disabled selected hidden>escolha…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
-        <div class="row"><div><label>Saltos SA<input type="number" min="0" id="cdSA" placeholder="0"></label></div><div><label>Saltos SL<input type="number" min="0" id="cdSL" placeholder="0"></label></div></div>
-        <label>Data do último salto<div class="dw"><input type="text" readonly id="cdDataT" placeholder="dd/mm/aa"><input type="date" class="dp" id="cdData" data-dp="cd" aria-label="Data do último salto"></div></label>
+        <div class="row"><div style="flex:1.7 1 0"><label>Nome de guerra<input type="text" id="cdGuerra" placeholder="nome de guerra"></label></div><div><label>Nº Pqdt<input type="text" inputmode="numeric" id="cdNr" placeholder="nº pqdt"></label></div><div style="flex:0.8 1 0"><label>Cotas<input type="number" min="0" id="cdCotas" placeholder="0"></label></div></div>
+        <div class="row"><div style="flex:0 0 80px"><label>Saltos SA<input type="number" min="0" id="cdSA" placeholder="0"></label></div><div style="flex:0 0 78px"><label>Saltos SL<input type="number" min="0" id="cdSL" placeholder="0"></label></div><div><label>Último salto<div class="dw"><input type="text" readonly id="cdDataT" placeholder="dd/mm/aa"><input type="date" class="dp" id="cdData" data-dp="cd" aria-label="Data do último salto"></div></label></div></div>
         <button class="primary" id="cdOk">Cadastrar</button>
         <div class="small" id="cdMsg" style="margin-top:8px"></div>
       </div>
