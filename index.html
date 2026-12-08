@@ -275,7 +275,7 @@ button[data-hpdf],#pq7Pdf,#pq7Doc,#pq8Pdf,#pq8Doc,#pq9Pdf{box-sizing:border-box;
     <button class="primary big" data-go="pq8">PQ-8</button>
     <button class="primary big" data-go="pq9">PQ-9</button>
   </div>
-  <div class="row hFim"><button class="ghost" data-go="salto">Registrar salto</button><button class="ghost" data-go="drive" id="homeDrive">Drive AET</button></div>
+  <div class="row hFim"><button class="ghost" data-go="salto">Registrar salto</button><button class="ghost" data-go="drive" id="homeDrive">Drive Aet</button></div>
 </section>
 
 <section id="tab-pq2" class="hide">
@@ -365,12 +365,12 @@ button[data-hpdf],#pq7Pdf,#pq7Doc,#pq8Pdf,#pq8Doc,#pq9Pdf{box-sizing:border-box;
   <div class="card">
     <div id="qgView"></div>
     <div class="small" id="qgUlt" style="margin-top:6px"></div>
-    <div class="row" style="margin-top:10px;gap:8px"><button class="ghost pill" id="qgCopiar" style="margin:0">Copiar linha</button><button class="primary pill" id="qgEnviar" style="margin:0">Enviar ao Drive AET</button></div>
+    <div class="row" style="margin-top:10px;gap:8px"><button class="ghost pill" id="qgCopiar" style="margin:0">Copiar linha</button><button class="primary pill" id="qgEnviar" style="margin:0">Enviar ao Drive Aet</button></div>
     <div class="small" id="qgMsg" style="margin-top:6px"></div>
     <details class="res" id="qgCfgDet" style="margin-top:10px"><summary>Configuração</summary>
-    <label style="margin:6px 0 2px;font-size:13px">Endereço do Drive AET (link do script)<input type="text" id="qgUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
+    <label style="margin:6px 0 2px;font-size:13px">Endereço do Drive Aet (link do script)<input type="text" id="qgUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
     <label style="margin:6px 0 2px;font-size:13px">Nome da OM na planilha<input type="text" id="qgNome" placeholder="CIP"></label>
-    <label style="margin:6px 0 2px;font-size:13px">Chave da OM<input type="text" id="qgChave" placeholder="fornecida pelo Adj Ant"></label>
+    <label style="margin:6px 0 2px;font-size:13px">Chave da OM<input type="text" id="qgChave" placeholder="fornecida pelo Adj Aet"></label>
     <label style="margin:6px 0 2px;font-size:13px">Capacidade da OM<input type="number" min="0" id="qgCap" placeholder="0"></label>
     <div class="small" style="margin-top:6px">Grupos A a E = prioridades 1 a 5. Pronto = ainda não saltou no trimestre, situação que salta e sem impedimento hoje (Férias, Baixado, Missão, Viagem, Outro, Serviço). Rodoviária não desconta.</div>
     </details>
@@ -614,7 +614,9 @@ function rankPosto(p){
 // Antiguidade: posto/graduação mais alto primeiro; empate: menor nº de Pqdt
 // Ordem da lista/planilha: antiguidade de posto/graduação e, dentro dela, ordem alfabética
 function cmpLista(a,b){
-  return rankPosto(a)-rankPosto(b) || String(a.nome).localeCompare(String(b.nome),'pt-BR');
+  const cm=p=>{ const s=String(p.situacao||'').toLowerCase(); return s==='cmt'?0:(s==='scmt'?1:2); };
+  const ev=p=>/\bev\b/i.test(String(p.posto||''))?1:0;
+  return cm(a)-cm(b) || rankPosto(a)-rankPosto(b) || ev(a)-ev(b) || String(a.nome).localeCompare(String(b.nome),'pt-BR');
 }
 function cmpAntiguidade(a,b){
   return rankPosto(a)-rankPosto(b) || Number(a.nrPqdt)-Number(b.nrPqdt);
@@ -1720,7 +1722,7 @@ if(typeof document!=='undefined'){
     el.innerHTML=L.length?('<div style="max-height:190px;overflow:auto;padding:0 6px">'+L.map((a,i)=>`<div class="row" style="margin:0;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;${i?'border-top:1px solid rgba(143,176,236,.35)':''}"><div style="min-width:0"><b>${a.ano}</b><div class="small">fechado em ${dataBR(a.em)}</div></div><button class="ghost pill" data-arqano="${a.ano}" style="width:auto;flex:0 0 auto;margin:0;padding:8px 16px">Baixar</button></div>`).join('')+'</div>'):'<div class="small" style="padding:4px 6px">Nenhum ano arquivado ainda.</div>';
   }
   function renderTriInfo(){ const el=$('triInfo'); if(!el) return; const e=estadoTri(); el.innerHTML='Trimestre aberto: '+triAtual.n+'º de '+triAtual.ano+(e.tag?' <a href="#" id="triTag" style="font-size:12px;font-weight:700;color:'+e.cor+';text-decoration:none">['+esc(e.tag)+']</a>':'')+(e.sub?'<div style="font-size:12px;'+(e.subCor?'color:'+e.subCor:'')+'">'+esc(e.sub)+'</div>':''); }
-  /* ===== Quadro do QG (Drive AET) ===== */
+  /* ===== Quadro do QG (Drive Aet) ===== */
   const KEY_QG='pq4_qg';
   function qgCfg(){ try{ const c=JSON.parse(localStorage.getItem(KEY_QG)||'null'); return c&&typeof c==='object'?c:{}; }catch(e){ return {}; } }
   function qgSalvarCfg(c){ try{ localStorage.setItem(KEY_QG,JSON.stringify(c)); }catch(e){} }
@@ -1760,14 +1762,14 @@ if(typeof document!=='undefined'){
   function qgMsg(t,erro){ const m=document.getElementById('qgMsg'); if(m){ m.textContent=t; m.style.color=erro?'#9b1c1c':''; } }
   async function enviarQG(){
     const c=qgCfg(), q=qgCalc();
-    if(!c.url||!c.chave||!q.om){ qgMsg('Preencha em Configuração: endereço do Drive AET, nome da OM e chave.',true); const d=document.getElementById('qgCfgDet'); if(d) d.open=true; return false; }
+    if(!c.url||!c.chave||!q.om){ qgMsg('Preencha em Configuração: endereço do Drive Aet, nome da OM e chave.',true); const d=document.getElementById('qgCfgDet'); if(d) d.open=true; return false; }
     q.chave=c.chave; qgMsg('Enviando…');
     try{
       const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(q)});
       const j=await r.json();
-      if(j&&j.ok){ try{ localStorage.setItem(KEY_QG+'_ult',JSON.stringify({sig:qgSig(q),gdh:q.gdh})); }catch(e){} qgMsg('Enviado ao Drive AET · GDH '+q.gdh+(j.aba?' · aba '+j.aba:'')); return true; }
-      qgMsg('O Drive AET recusou: '+((j&&j.erro)||'resposta inesperada'),true); return false;
-    }catch(e){ try{ localStorage.setItem(KEY_QG+'_pend','1'); }catch(_){} qgMsg('Sem conexão. Toque em Enviar ao Drive AET quando tiver sinal.',true); return false; }
+      if(j&&j.ok){ try{ localStorage.setItem(KEY_QG+'_ult',JSON.stringify({sig:qgSig(q),gdh:q.gdh})); }catch(e){} qgMsg('Enviado ao Drive Aet · GDH '+q.gdh+(j.aba?' · aba '+j.aba:'')); return true; }
+      qgMsg('O Drive Aet recusou: '+((j&&j.erro)||'resposta inesperada'),true); return false;
+    }catch(e){ try{ localStorage.setItem(KEY_QG+'_pend','1'); }catch(_){} qgMsg('Sem conexão. Toque em Enviar ao Drive Aet quando tiver sinal.',true); return false; }
   }
   (function(){
     const g=id=>document.getElementById(id);
@@ -2586,7 +2588,7 @@ function cardMil(p,i){
   }
 
   function bind(){
-    const TELAS={vagas:'ESCALA',pq2:'PQ-2',pq7:'PQ-7',pq8:'PQ-8',pq9:'PQ-9',lista:'Militares',dados:'Dados',salto:'Registrar salto',drive:'Drive AET'};
+    const TELAS={vagas:'ESCALA',pq2:'PQ-2',pq7:'PQ-7',pq8:'PQ-8',pq9:'PQ-9',lista:'Militares',dados:'Dados',salto:'Registrar salto',drive:'Drive Aet'};
     function ir(t){
       if(t==='home') renderHomeResumo();
       ['home','vagas','pq2','pq7','pq8','pq9','lista','dados','salto','drive'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
@@ -2928,7 +2930,7 @@ function cardMil(p,i){
       const r=e.resultado;
       const txt=r.tipo==='saiu'?`Missão saiu (${r.salto}). Saltos registrados, folga zerada para os escalados e PQ-7/PQ-8 atualizadas.`
         :`Missão não saiu. ${r.briefing?'Com briefing: auxiliares contaram a escala. ':(r.rodov?'Sem briefing, com rodoviária. ':'Cancelada com antecedência: todos mantêm a vez na escala.')}${r.rodov?'Escalados indisponíveis por 24h.':''}`;
-      c=`<p style="margin:8px 0">${esc_(txt)}</p><div class="row" style="margin-top:0;gap:8px">${r.tipo==='saiu'?'<button class="ghost" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-sa="drive" id="saDrive">Drive AET</button>':''}<button class="ghost danger" style="margin:0" data-sa="desfazer">Desfazer</button></div>`;
+      c=`<p style="margin:8px 0">${esc_(txt)}</p><div class="row" style="margin-top:0;gap:8px">${r.tipo==='saiu'?'<button class="ghost" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-sa="drive" id="saDrive">Drive Aet</button>':''}<button class="ghost danger" style="margin:0" data-sa="desfazer">Desfazer</button></div>`;
     } else c=`<div style="margin-top:8px"><b>Missão saiu?</b></div>
       <div class="row"><div><label>Tipo de salto</label><select id="saTipo"><option>SA</option><option>SL</option></select></div></div>
       <div class="row" style="margin-top:8px"><button class="primary" style="margin:0" data-sa="sim">Sim, saiu</button><button class="ghost" style="margin:0" data-sa="nao">Não saiu</button></div>
