@@ -36,6 +36,7 @@ button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .pill{font-size:12px;background:#e3ecfb;color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap}
 .small{font-size:13px;color:var(--muted)}
 .warn{color:#8a5300;font-size:14px}
+#pq2Cx:empty,#pq2Env:empty,#pq2Escalas:empty,#pq2Aviso:empty{display:none!important}
 #pq2Aviso:not(:empty){margin:0 0 18px;padding:2px 4px 0;position:relative;z-index:1}
 .mil{border-top:1px solid var(--line);padding:10px 0}
 .mil:first-child{border-top:0}
@@ -487,7 +488,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
         <div class="row"><div><label>Posto/Grad.<select id="cdPosto"><option value="" disabled selected hidden>escolha…</option><option>Gen</option><option>Cel</option><option>TC</option><option>Maj</option><option>Cap</option><option>1º Ten</option><option>2º Ten</option><option>Asp</option><option>S Ten</option><option>1º Sgt</option><option>2º Sgt</option><option>3º Sgt</option><option>Cb</option><option>Sd EP</option><option>Sd EV</option></select></label></div><div><label>Situação<select id="cdSit"></select></label></div><div><label>Prioridade<select id="cdPrio"><option value="" disabled selected hidden>escolha…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
         <label>Nome completo<input type="text" id="cdNome" placeholder="nome completo"></label>
         <div class="row"><div style="flex:1.7 1 0"><label>Nome de guerra<input type="text" id="cdGuerra" placeholder="nome de guerra"></label></div><div><label>Nº Pqdt<input type="text" inputmode="numeric" id="cdNr" placeholder="nº pqdt"></label></div><div style="flex:0.8 1 0"><label>Cotas<input type="number" min="0" id="cdCotas" placeholder="0"></label></div></div>
-        <div class="row"><div style="flex:0 0 80px"><label>Saltos SA<input type="number" min="0" id="cdSA" placeholder="0"></label></div><div style="flex:0 0 78px"><label>Saltos SL<input type="number" min="0" id="cdSL" placeholder="0"></label></div><div><label>Último salto<div class="dw"><input type="text" readonly id="cdDataT" placeholder="dd/mm/aa"><input type="date" class="dp" id="cdData" data-dp="cd" aria-label="Data do último salto"></div></label></div></div>
+        <div class="row"><div style="flex:0 0 80px"><label>Saltos SA<input type="number" min="0" id="cdSA" placeholder="0"></label></div><div style="flex:0 0 78px"><label>Saltos SL<input type="number" min="0" id="cdSL" placeholder="0"></label></div><div><label>Último salto<div class="dw"><input type="text" inputmode="numeric" autocomplete="off" id="cdDataT" placeholder="dd/mm/aa" maxlength="10" style="padding-right:40px"><span style="position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:17px;pointer-events:none">📅</span><input type="date" class="dp" id="cdData" data-dp="cd" aria-label="Escolher data no calendário" style="left:auto;right:0;width:42px"></div></label></div></div>
         <button class="primary" id="cdOk">Cadastrar</button>
         <div class="small" id="cdMsg" style="margin-top:8px"></div>
       </div>
@@ -2537,6 +2538,9 @@ function cardMil(p,i){
     $('cdPosto').addEventListener('change',prioAuto); $('cdCotas').addEventListener('input',prioAuto);
     $('cdPrio').addEventListener('change',()=>{ prioManual=true; });
     $('cdData').addEventListener('change',()=>{ $('cdDataT').value=fmtCurto($('cdData').value); });
+    $('cdDataT').addEventListener('input',()=>{ const t=$('cdDataT'); let d=t.value.replace(/\D/g,'').slice(0,8); let f=d; if(d.length>4) f=d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4); else if(d.length>2) f=d.slice(0,2)+'/'+d.slice(2); t.value=f;
+      let iso=''; if(d.length===6||d.length===8){ const dd=+d.slice(0,2), mm=+d.slice(2,4), yy=d.length===6?2000+ +d.slice(4):+d.slice(4); const dt=new Date(yy,mm-1,dd); if(dt.getFullYear()===yy&&dt.getMonth()===mm-1&&dt.getDate()===dd) iso=yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0'); }
+      $('cdData').value=iso; t.style.color=(d.length>=6&&!iso)?'#b3342a':''; });
     $('cdOk').onclick=()=>{
       const nome=$('cdNome').value.trim().toUpperCase(), nr=$('cdNr').value.replace(/\D/g,''), msg=$('cdMsg');
       if(!nome||!nr){ msg.style.color='#9b1c1c'; msg.textContent='Informe o nome completo e o Nº Pqdt.'; return; }
@@ -3261,7 +3265,7 @@ function cardMil(p,i){
     CAMPOS.forEach(([k,rot,tipo,cl])=>{
       if(!finMode&&SO_FIN.includes(k)) return;
       if(k==='recPqd'){
-        h+=`<div class="s4"><label>${esc(rot)}</label><input type="text" inputmode="numeric" placeholder="dd hhmm mm aa" data-p="recPqd" value="${esc(pq2.recPqd||'')}"></div>`;
+        h+=`<div class="s4"><label>${esc(rot)}</label><input type="text" inputmode="text" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="dd hhmm mm aa" data-p="recPqd" value="${esc(pq2.recPqd||'')}"></div>`;
         return;
       }
       h+=`<div${cl?` class="${cl}"`:''}><label>${esc(rot)}</label>${k==='data'?`<div class="dw"><input type="text" readonly placeholder="dd/mm/aa" data-p="data" value="${esc(fmtCurto(pq2.data))}"><input type="date" class="dp" data-dp="pq2" value="${esc(pq2.data||'')}" aria-label="Data"></div>`:`<input type="text"${(k==='hPouso'||k==='hDecol')?' inputmode="numeric" placeholder="hhmm"':''} data-p="${k}" value="${esc(pq2[k]||'')}">`}</div>`;
@@ -3345,7 +3349,8 @@ function cardMil(p,i){
     let nM=0;
     { const lb=$('pq2Limpar'); if(lb) lb.style.display=pq2.lista.some(r=>!r.auto)?'':'none'; }
     renderEscPQ2();
-    $('pq2Lista').innerHTML=pq2.lista.some(r=>!r.auto)?pq2.lista.map((r,i)=>r.auto?'':`
+    const oculta=r=>r.auto||(finMode&&r.env);   // ao finalizar, quem veio de outra OM só tem N/S (em Escalados)
+    $('pq2Lista').innerHTML=pq2.lista.some(r=>!oculta(r))?pq2.lista.map((r,i)=>oculta(r)?'':`
       <div class="lrow"><div style="display:flex;gap:5px;align-items:center"><b style="flex:0 0 16px;font-size:14px;text-align:center">${++nM}</b>
         <input type="text" data-r="${i}" data-k="om" placeholder="OM" value="${esc(r.om)}" style="flex:1 1 0;min-width:0;height:38px;padding:0 6px;font-size:14px;margin:0">
         <input type="text" data-r="${i}" data-k="posto" placeholder="Posto" value="${esc(r.posto)}" style="flex:.9 1 0;min-width:0;height:38px;padding:0 6px;font-size:14px;margin:0">
@@ -3355,7 +3360,7 @@ function cardMil(p,i){
         <div style="position:relative;flex:0 0 112px;min-width:0"><input type="text" data-r="${i}" data-k="obs" autocapitalize="characters" autocomplete="off" placeholder="Função" value="${esc((r.obs||'SALTADOR').toUpperCase())}" style="width:100%;box-sizing:border-box;height:38px;padding:0 22px 0 6px;font-size:13px;margin:0;text-transform:uppercase"><span aria-hidden="true" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--accent);pointer-events:none">▼</span><select data-sel="${i}" aria-label="Escolher função" style="position:absolute;right:0;top:0;width:34px;height:100%;opacity:.02;margin:0;padding:0;border:0;min-height:0"><option value="" selected disabled hidden></option>${opcoesFuncao()}</select></div></div>
       </div>`).join('')
       :'';
-    $('pq2NLista').textContent=pq2.lista.filter(r=>!r.auto).length;
+    $('pq2NLista').textContent=pq2.lista.filter(r=>!oculta(r)).length;
   }
   function somaAb(){ return pq2.ab.reduce((a,v)=>a+(Number(v)||0),0); }
   const RESUMO_TODOS=()=>RESUMO_E.concat(RESUMO_D);
@@ -3363,7 +3368,7 @@ function cardMil(p,i){
     if(!Array.isArray(pq2.abSel)) pq2.abSel=pq2.ab.map((v,i)=>v!==''&&v!=null?i:-1).filter(i=>i>=0);
     const nomes=RESUMO_TODOS();
     let h='<select data-abadd style="width:100%"><option value="">+ Adicionar paraquedas utilizado…</option>'+nomes.map((n,i)=>pq2.abSel.includes(i)?'':`<option value="${i}">${esc(n)}</option>`).join('')+'</select>';
-    h+='<div style="margin-top:6px">'+(pq2.abSel.length?pq2.abSel.map(i=>`<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1;font-size:14px">${esc(nomes[i])}</span><input type="number" inputmode="numeric" min="0" data-ab="${i}" placeholder="qtd" value="${esc(pq2.ab[i]||'')}" style="width:70px;height:36px;text-align:center"><button type="button" class="ghost" data-abdel="${i}" style="margin:0;height:36px;padding:0 12px;color:#9b1c1c">×</button></div>`).join(''):'<div class="small">Nenhum paraquedas selecionado.</div>')+'</div>';
+    h+='<div style="margin-top:6px">'+(pq2.abSel.length?pq2.abSel.map(i=>`<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1;min-width:0;font-size:14px">${esc(nomes[i])}</span><input type="number" inputmode="numeric" min="0" data-ab="${i}" placeholder="qtd" value="${esc(pq2.ab[i]||'')}" style="flex:none;width:64px;height:36px;margin:0;text-align:center"><button type="button" data-abdel="${i}" aria-label="Remover" style="flex:none;width:28px;height:36px;min-height:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;color:#b3342a;font-size:20px;line-height:1;cursor:pointer">×</button></div>`).join(''):'<div class="small">Nenhum paraquedas selecionado.</div>')+'</div>';
     $('pq2Resumo').innerHTML=h+'<p style="margin:8px 0 0;font-size:13px"><b>TOTAL: <span id="pq2Total">'+somaAb()+'</span></b></p>';
     $('pq2TotalS').textContent=somaAb();
   }
@@ -3768,6 +3773,8 @@ function cardMil(p,i){
     pq2Fin=pq2Fin.filter(x=>x.id!==it.id); salvarFin();
     salvar(); try{ renderLista(); }catch(e){}
     sairFin(); avisar('PQ-2 finalizada e arquivada.');
+    // se já havia uma PQ-2 finalizada esperando de outra OM para este avião, aplica agora (some o cartão)
+    setTimeout(async()=>{ try{ await cxPoll(); const l=cxMsgs.filter(m=>m.tipo==='final'&&m.meta&&m.meta.data===it.dt&&m.meta.aer===it.aer); for(const m of l) await cxReceber(m.arq); }catch(e){} },400);
   }
   function bindFin(){
     $('pq2Fin').addEventListener('click',async ev=>{
@@ -3916,6 +3923,7 @@ function cardMil(p,i){
       if(k==='recPqd'){ t.value=formataGDH(t.value); pq2.recPqd=t.value; salvarPQ2(); try{ t.setSelectionRange(t.value.length,t.value.length); }catch(x){} return; }
       if(k==='data'){ mascaraData(t); pq2.data=parseCurto(t.value); salvarPQ2(); return; }
       pq2[k]=t.value;
+      if(k==='nrOrdem'||k==='nrMissao'){ try{ renderSaiu(); }catch(x){} }
       if(k==='nrOrdem' && escalaAtual){ guardarEquipePrec(); pq2.lista=construirLista(); renderListaPQ2(); }
       if(k==='codigo') pq2.codigoManual=true;
       if(k==='tipoAv'){ const a=t.value.trim().toUpperCase().replace(/\s*\(.*$/,''); if(AERONAVES[a]){ pq2.aer=a; if(!pq2.codigoManual){ pq2.codigo=codigoAuto(a,pq2.periodo,pq2.salto); const ci=$('pq2Campos').querySelector('[data-p="codigo"]'); if(ci) ci.value=pq2.codigo; } } }
