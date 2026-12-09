@@ -294,7 +294,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   <div class="card hRes" id="homeResumo"></div>
   <div class="row hTopo">
     <button class="ghost" data-go="lista">Militares</button>
-    <button class="ghost" data-go="salto">Registrar salto</button>
+    <button class="ghost" data-go="salto">Registrar salto<span class="cxDot" id="cxSvDot" style="display:none"></span></button>
   </div>
   <div class="hMeio">
     <button class="primary big" data-go="vagas">ESCALA</button>
@@ -436,6 +436,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
 </section>
 
 <section id="tab-salto" class="hide">
+  <div id="svCx"></div>
   <div class="card">
     <label>Militar</label>
     <input type="text" id="svBusca" placeholder="nome, nome de guerra ou nº pqdt" autocomplete="off">
@@ -2511,7 +2512,7 @@ function cardMil(p,i){
     $('svSel').innerHTML=resumoMil(m); $('svForm').style.display='block';
     const h=(m.saltos||[]).map((x,i)=>({x,i})).sort((a,b)=>a.x.data<b.x.data?1:a.x.data>b.x.data?-1:0).slice(0,8);
     $('svHist').style.display='block';
-    $('svHist').innerHTML='<div class="sec">Últimos saltos registrados</div>'+(h.length?h.map(({x,i})=>`<div class="item"><span>${dataBR(x.data)} · ${x.qtd>1?x.qtd+' saltos ':''}${x.tipo} · ${x.tri}º tri/${x.ano}</span><button class="mini" style="margin:0" data-rs="${i}">✕</button></div>`).join(''):'<div class="small">Nenhum salto registrado.</div>');
+    $('svHist').innerHTML='<div class="sec">Últimos saltos registrados</div>'+(h.length?h.map(({x,i})=>`<div class="item"><span>${dataBR(x.data)} · ${x.qtd>1?x.qtd+' saltos ':''}${x.tipo} · ${x.tri}º tri/${x.ano}${x.obs?'<br><span class="small">'+esc(x.obs)+'</span>':''}</span><button class="mini" style="margin:0" data-rs="${i}">✕</button></div>`).join(''):'<div class="small">Nenhum salto registrado.</div>');
   }
   function renderSit(){
     $('sitLista').innerHTML=SITUACOES.map(([n,d],i)=>`<label><input type="checkbox" data-sit="${i}" ${d?'checked':''}>${esc(n)}</label>`).join('');
@@ -2654,7 +2655,7 @@ function cardMil(p,i){
     const cab=['Posto / Grad','Nr Pqdt','Nome Completo','Prioridade','Total Geral','SA','SL','Total de Cotas','Último posto','Data do último salto','Saltos no trimestre aberto (' +triAtual.n+'º/'+triAtual.ano+')','1º Tri','2º Tri','3º Tri','4º Tri','Saltos registrados (data · tipo · trimestre)'];
     const lin=ord.map(m=>{
       const por=[1,2,3,4].map(n=>(m.saltos||[]).filter(x=>x.ano===triAtual.ano&&x.tri===n).reduce((a,x)=>a+qtdSalto(x),0));
-      const lst=(m.saltos||[]).slice().sort((a,b)=>a.data<b.data?-1:1).map(x=>dataBR(x.data)+' '+x.tipo+(x.qtd>1?' x'+x.qtd:'')+' '+x.tri+'º').join(' | ');
+      const lst=(m.saltos||[]).slice().sort((a,b)=>a.data<b.data?-1:1).map(x=>dataBR(x.data)+' '+x.tipo+(x.qtd>1?' x'+x.qtd:'')+' '+x.tri+'º'+(x.obs?' ('+x.obs+')':'')).join(' | ');
       return '<tr>'+[m.posto,m.nrPqdt,m.nome,m.prioridade,m.total,m.sa,m.sl,m.quotas,m.ultimoPosto||m.posto,dataBR(m.ultimo),m.saltosTri,...por,lst].map(td).join('')+'</tr>';
     }).join('');
     const html='<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><table><tr>'+cab.map(th).join('')+'</tr>'+lin+'</table></body></html>';
@@ -2731,17 +2732,18 @@ function cardMil(p,i){
     const ok=(sh,bl)=>bl.every(b=>/TRIMESTRE/i.test(texto(getc(sh.linhas['4'],b.m))));
     if(!ok(A.G,BG)||!ok(A.L,BL)) return null;
     const mp={}; mil.forEach(m=>{ mp[nrp(m.nrPqdt)]=m; });
+    const notas=[]; // anotações dos saltos ("Saltou junto com...") para virar comentário da célula da data
     const vistos=new Set(); let atualizados=0;
     const blocos=(sh,row,m,bl,tipo)=>{
       const sal=(m.saltos||[]).filter(x=>x.tipo===tipo&&String(x.ano||String(x.data).slice(0,4))===String(ano));
       bl.forEach((b,k)=>{
-        const ds=[]; sal.filter(x=>(Number(x.tri)||1)===k+1).forEach(x=>{ const q=Math.max(1,Math.trunc(Number(x.qtd))||1); for(let i=0;i<q;i++) ds.push(x.data); });
+        const ds=[], dob={}; sal.filter(x=>(Number(x.tri)||1)===k+1).forEach(x=>{ const q=Math.max(1,Math.trunc(Number(x.qtd))||1); for(let i=0;i<q;i++) ds.push(x.data); if(x.obs) dob[x.data]=x.obs; });
         ds.sort();
         const cota=!!(m.triCota&&m.triCota[ano+'-'+(k+1)]);
         if(cota&&ds.length) setStr(sh,row,b.m,'x'); else setVazio(sh,row,b.m);
         const cap=b.d[1]-b.d[0]+1;
         for(let i=0;i<cap;i++){ const c=b.d[0]+i;
-          if(i<ds.length&&!(i===cap-1&&ds.length>cap)) setNum(sh,row,c,serial(ds[i]));
+          if(i<ds.length&&!(i===cap-1&&ds.length>cap)){ setNum(sh,row,c,serial(ds[i])); if(tipo==='SA'&&dob[ds[i]]) notas.push({ref:colL(c)+row.getAttribute('r'),col:c,row:+row.getAttribute('r')-1,txt:dob[ds[i]]}); }
           else if(i===cap-1&&ds.length>cap) setStr(sh,row,c,ds.slice(cap-1).map(d=>d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4)).join(' | '));
           else setVazio(sh,row,c); }
       });
@@ -2763,6 +2765,36 @@ function cardMil(p,i){
     sujas.forEach(row=>{ for(const x of row.children){ if(x.getElementsByTagName('f').length){ const v=x.getElementsByTagName('v')[0]; if(v) x.removeChild(v); x.removeAttribute('t'); } } });
     const ser=d=>{ let t=new XMLSerializer().serializeToString(d); if(!/^<\?xml/.test(t)) t='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'+t; return te.encode(t); };
     const subs={}; subs[caminho[nG]]=ser(A.G.doc); subs[caminho[nL]]=ser(A.L.doc);
+    /* comentários (notas) da planilha Gancho: só mexe se ela já tiver notas e a camada de desenho; senão deixa como está */
+    try{
+      if(notas.length){
+        const sp=caminho[nG], rp=sp.replace(/([^\/]+)$/,'_rels/$1.rels'), rtxt=await z.__ler(rp);
+        if(rtxt){
+          const rd=xml(rtxt); let pc='', pv='';
+          for(const r of rd.getElementsByTagName('Relationship')){ const ty=r.getAttribute('Type')||'', tg=r.getAttribute('Target')||'', ab=tg.startsWith('/')?tg.slice(1):('xl/'+tg.replace(/^\.\.\//,'')); if(/\/comments$/.test(ty)) pc=ab; if(/\/vmlDrawing$/.test(ty)) pv=ab; }
+          const ctxt=pc&&await z.__ler(pc), vtxt=pv&&await z.__ler(pv);
+          if(ctxt&&vtxt){
+            const cd=xml(ctxt), cNS=cd.documentElement.namespaceURI, autores=cd.getElementsByTagName('authors')[0], lista=cd.getElementsByTagName('commentList')[0];
+            let aid=[...autores.getElementsByTagName('author')].findIndex(a=>a.textContent==='PQ4');
+            if(aid<0){ const a=cd.createElementNS(cNS,'author'); a.textContent='PQ4'; autores.appendChild(a); aid=autores.getElementsByTagName('author').length-1; }
+            const exist={}; for(const c of lista.getElementsByTagName('comment')) exist[c.getAttribute('ref')]=c;
+            let vml=vtxt, novos='', mudou=false; const idm=(vml.match(/<o:idmap[^>]*data="([^"]*)"/)||[])[1]||'', blocos2=idm.split(',').map(Number).filter(Boolean), blk=blocos2.length?Math.max(...blocos2):1; let seq=0;
+            for(const n of notas){
+              const ex=exist[n.ref];
+              if(ex){ if(ex.textContent.includes(n.txt)) continue;
+                const r=cd.createElementNS(cNS,'r'), tt=cd.createElementNS(cNS,'t'); tt.setAttribute('xml:space','preserve'); tt.textContent='\n'+n.txt; r.appendChild(tt); ex.getElementsByTagName('text')[0].appendChild(r); mudou=true; continue; }
+              const c=cd.createElementNS(cNS,'comment'); c.setAttribute('ref',n.ref); c.setAttribute('authorId',String(aid));
+              const tx=cd.createElementNS(cNS,'text'), r=cd.createElementNS(cNS,'r'), rp2=cd.createElementNS(cNS,'rPr'), tt=cd.createElementNS(cNS,'t');
+              const sz=cd.createElementNS(cNS,'sz'); sz.setAttribute('val','9'); const rf=cd.createElementNS(cNS,'rFont'); rf.setAttribute('val','Tahoma'); rp2.appendChild(sz); rp2.appendChild(rf);
+              tt.textContent=n.txt; r.appendChild(rp2); r.appendChild(tt); tx.appendChild(r); c.appendChild(tx); lista.appendChild(c); mudou=true; exist[n.ref]=c;
+              if(seq<1000){ seq++;
+                novos+='<v:shape id="_x0000_s'+(blk*1024+seq)+'" type="#_x0000_t202" style=\'position:absolute;margin-left:80pt;margin-top:2pt;width:150pt;height:40pt;z-index:'+(900+seq)+';visibility:hidden\' fillcolor="#ffffe1" o:insetmode="auto"><v:fill color2="#ffffe1"/><v:shadow on="t" color="black" obscured="t"/><v:path o:connecttype="none"/><v:textbox style=\'mso-direction-alt:auto\'><div style=\'text-align:left\'></div></v:textbox><x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:Anchor>'+(n.col+1)+', 15, '+Math.max(0,n.row-1)+', 10, '+(n.col+3)+', 15, '+(n.row+3)+', 4</x:Anchor><x:AutoFill>False</x:AutoFill><x:Row>'+n.row+'</x:Row><x:Column>'+n.col+'</x:Column></x:ClientData></v:shape>'; }
+            }
+            if(mudou&&novos){ subs[pc]=ser(cd); subs[pv]=te.encode(vml.replace(/<\/xml>\s*$/,novos+'</xml>')); }
+          }
+        }
+      }
+    }catch(e){ /* sem comentários: segue só com as datas */ }
     const wbTxt=await z.__ler('xl/workbook.xml'); subs['xl/workbook.xml']=te.encode(/<calcPr[^>]*\/>/.test(wbTxt)?wbTxt.replace(/<calcPr([^>]*?)\/>/,(s,a)=>/fullCalcOnLoad/.test(a)?s:'<calcPr'+a+' fullCalcOnLoad="1"/>'):wbTxt.replace('</workbook>','<calcPr fullCalcOnLoad="1"/></workbook>'));
     return {blob:zipPatch(buf,subs),faltam:mil.filter(m=>!vistos.has(nrp(m.nrPqdt))).length,atualizados};
   }
@@ -3450,7 +3482,7 @@ function cardMil(p,i){
   const KEY_ARQ='pq4_pq2arq';
   let pq2Arq=[]; try{ pq2Arq=JSON.parse(localStorage.getItem(KEY_ARQ)||'[]'); }catch(e){}
   const salvarArq=()=>{ try{localStorage.setItem(KEY_ARQ,JSON.stringify(pq2Arq));}catch(e){} };
-  let arqAberta=null, arqLapis=null;
+  let arqAberta=null, arqLapis=null, arqVolta=null;
   function arquivarPQ2(){
     if(!pq2||!pq2.aer) return;
     const dt=pq2.data||hojeISO(), num=String(pq2.nrMissao||'').trim(), ord=parseInt(String(pq2.nrOrdem||'').replace(/\D/g,''),10)||0;
@@ -3462,8 +3494,13 @@ function cardMil(p,i){
     const d=$('pq2Arq'); if(!d) return;
     const l=pq2Arq.slice().sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:(a.ord-b.ord));
     const nome=x=>(x.pqNum?'PQ-2 '+nn2(x.pqNum)+' · ':'')+fmtCurto(x.dt)+' - Missão '+(x.num||'—')+' - '+(x.ord?x.ord+'º Avião':'Avião')+' - '+x.aer;
-    d.innerHTML=`<details class="res"><summary>PQ-2 arquivada · ${l.length}</summary>`+(l.length?l.map((x,i)=>`<div class="ait" data-ai="${esc(x.id)}" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><span>${i+1}. ${esc(nome(x))}</span><span style="flex:none;display:flex;align-items:center;gap:6px">${x.fin?`<span data-aa="lapis" data-id="${esc(x.id)}" role="button" aria-label="Editar" style="color:#334;font-size:20px;line-height:20px;padding:0 6px">✎</span>`:''}<span data-aa="del" data-id="${esc(x.id)}" role="button" aria-label="Excluir" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></span></span></div>`+(arqAberta===x.id?`<div class="aop"><button class="ghost" data-aa="pdf" data-id="${esc(x.id)}">PDF</button><button class="ghost" data-aa="doc" data-id="${esc(x.id)}">Word</button></div>`:'')+(arqLapis===x.id&&x.fin?`<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:2px 0 8px"><button class="ghost" data-aa="edit" data-id="${esc(x.id)}" style="margin:0;height:32px;min-height:0;padding:0 12px;font-size:13px;width:auto;flex:none">Voltar para a finalização</button>${(x.origens&&x.origens.length)?`<button class="ghost" data-aa="env" data-id="${esc(x.id)}" style="margin:0;height:32px;min-height:0;padding:0 12px;font-size:13px;width:auto;flex:none">Reenviar às OMs</button>`:''}</div>`:'')).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 arquivada ainda. Ela entra aqui quando você registra o resultado da missão.</div>')+'</details>';
-    const dt=d.querySelector('details'); if(dt&&arqAberta) dt.open=true;
+    const ic=(aa,id,lbl,svg)=>`<span data-aa="${aa}" data-id="${esc(id)}" role="button" aria-label="${lbl}" style="display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;cursor:pointer">${svg}</span>`;
+    const SV={ver:'<svg width="19" height="19" viewBox="0 0 24 24" style="display:block;pointer-events:none" fill="none" stroke="#0A3FA6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+      volta:'<svg width="19" height="19" viewBox="0 0 24 24" style="display:block;pointer-events:none" fill="none" stroke="#0A3FA6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>',
+      del:'<svg width="12" height="12" viewBox="0 0 15 15" style="display:block;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg>'};
+    const pq=(st)=>`margin:0;height:32px;min-height:0;padding:0 16px;font-size:14px;width:auto;flex:none;${st||''}`;
+    d.innerHTML=`<details class="res"><summary>PQ-2 arquivada · ${l.length}</summary>`+(l.length?l.map((x,i)=>`<div class="ait" data-ai="${esc(x.id)}" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="min-width:0"><b style="font-weight:600">${x.pqNum?'PQ-2 '+nn2(x.pqNum)+' · ':'PQ-2 · '}${esc(fmtCurto(x.dt))}</b><br><span class="small">MIS ${esc(x.num||'—')} · ${x.ord?x.ord+'º AV':'AV'} · ${esc(x.aer)}${x.junto?' · de '+esc(x.junto):''}</span></span><span style="flex:none;display:flex;align-items:center;gap:2px">${ic('ver',x.id,'Visualizar',SV.ver)}${x.fin?ic('volta',x.id,'Reenviar para a finalização',SV.volta):''}${ic('del',x.id,'Excluir',SV.del)}</span></div>`+(arqVolta===x.id&&x.fin?`<div style="text-align:center;margin:2px 0 10px"><div style="font-size:14px;margin-bottom:6px">Reenviar para a finalização?</div><div style="display:flex;gap:10px;justify-content:center"><button class="ghost" data-aa="edit" data-id="${esc(x.id)}" style="${pq()}">Sim</button><button class="ghost" data-aa="nao" data-id="${esc(x.id)}" style="${pq('border-color:#e3a3a3;background:#fdeeee;color:#9b1c1c')}">Não</button></div></div>`:'')+(arqAberta===x.id?`<div class="aop"><button class="ghost" data-aa="pdf" data-id="${esc(x.id)}">PDF</button><button class="ghost" data-aa="doc" data-id="${esc(x.id)}">Word</button></div>`+((cxTemEnvio(x))?`<div style="display:flex;justify-content:center;margin:2px 0 8px"><button class="ghost" data-aa="env" data-id="${esc(x.id)}" style="${pq()}">Enviar às OMs</button></div>`:''):'')).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 arquivada ainda. Ela entra aqui quando você registra o resultado da missão.</div>')+'</details>';
+    const dt=d.querySelector('details'); if(dt&&(arqAberta||arqVolta)) dt.open=true;
   }
   // processo inverso: desfaz saltos/folgas da missão e descarta a escala
   function desfazerMissaoMil(m,dt,aer){
@@ -3496,11 +3533,13 @@ function cardMil(p,i){
       const b=ev.target.closest('[data-aa]'); if(!b) return;
       const x=pq2Arq.find(y=>y.id===b.dataset.id); if(!x) return;
       const base='PQ-2 '+x.dt+' Missao '+String(x.num||'').replace(/[^A-Za-z0-9-]/g,'')+' Aviao '+(x.ord||'');
-      if(b.dataset.aa==='lapis'){ arqLapis=arqLapis===x.id?null:x.id; renderArqPQ2(); return; }
+      if(b.dataset.aa==='volta'){ arqVolta=arqVolta===x.id?null:x.id; renderArqPQ2(); return; }
+      if(b.dataset.aa==='nao'){ arqVolta=null; renderArqPQ2(); return; }
       if(b.dataset.aa==='ver'){ if(verPrevGlobal) verPrevGlobal(x.html); return; }
       if(b.dataset.aa==='env'){ cxReenviar(x); return; }
       if(b.dataset.aa==='edit'){
         if(finMode||!x.fin) return;
+        arqVolta=null;
         const it2=Object.assign({},clonar(x.fin),{arqId:x.id});
         pq2Fin=pq2Fin.filter(y=>y.id!==it2.id); pq2Fin.push(it2); salvarFin(); renderFinPQ2(); entrarFin(it2.id); return;
       }
@@ -3601,9 +3640,11 @@ function cardMil(p,i){
     cxRender();
   }
   function cxRender(){
-    const d=$('pq2Cx'), dot=$('cxHomeDot'); if(dot) dot.style.display=cxMsgs.length?'inline-block':'none';
+    const d=$('pq2Cx'), dot=$('cxHomeDot'), msgsPq=cxMsgs.filter(m=>m.tipo!=='registro'), nReg=cxMsgs.length-msgsPq.length; if(dot) dot.style.display=msgsPq.length?'inline-block':'none';
+    { const sd=$('cxSvDot'); if(sd) sd.style.display=nReg?'inline-block':'none'; }
+    try{ svCxRender(); }catch(e){}
     if(!d) return;
-    if(!cxMsgs.length){ d.innerHTML=''; return; }
+    if(!msgsPq.length){ d.innerHTML=''; return; }
     const card=m=>{
       const t=m.meta||{}, fin=m.tipo==='final', canc=m.tipo==='cancela', nomes=t.nomes||[];
       const prev=m.tipo==='escala'?cxRecLog().find(x=>x.envId===m.id):null;
@@ -3620,7 +3661,7 @@ function cardMil(p,i){
        +extra+((fin||canc)?'':(t.funs||[]).map(f=>'<div style="font-size:14px;color:#445;margin-top:2px"><b>'+esc(f.fun)+'</b> – '+esc(f.nome)+'</div>').join('')+'<div data-cxv="'+esc(m.arq)+'" style="display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#445;margin-top:2px;cursor:pointer"><span>'+(t.n||nomes.length)+' saltadores</span><span style="font-size:12px;color:#1a3f8f">'+(cxVer[m.arq]?'▲':'▼')+'</span></div>'+(cxVer[m.arq]?'<div style="font-size:13px;color:#334;margin-top:4px;line-height:1.5">'+nomes.map(esc).join('<br>')+'</div>':''))
        +'<div style="display:flex;gap:10px;margin-top:16px;justify-content:center"><button type="button" data-cxr="'+esc(m.arq)+'" style="height:30px;min-height:0;margin:0;padding:0;border-radius:15px;font-size:13px;font-weight:600;width:96px;color:#b3342a;background:#fff6f6;border:1px solid #d9a1a1;box-shadow:none">'+(canc?'Manter':'Recusar')+'</button><button type="button" class="primary" data-cxo="'+esc(m.arq)+'" style="height:30px;min-height:0;margin:0;padding:0;border-radius:15px;font-size:13px;font-weight:600;width:96px">'+(canc?'Remover':'Receber')+'</button></div></div>';
     };
-    d.innerHTML='<button type="button" class="primary" id="cxFaixa" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:40px;margin:0 0 6px;padding:0 14px;font-size:15px;font-weight:600;border-radius:13px"><span class="cxDot" style="margin:0;border:1.5px solid #fff"></span>Receber PQ-2 ('+cxMsgs.length+')<span style="margin-left:auto;font-size:11px">'+(cxAberto?'▲':'▼')+'</span></button>'+(cxAberto?cxMsgs.map(card).join(''):'');
+    d.innerHTML='<button type="button" class="primary" id="cxFaixa" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:40px;margin:0 0 6px;padding:0 14px;font-size:15px;font-weight:600;border-radius:13px"><span class="cxDot" style="margin:0;border:1.5px solid #fff"></span>Receber PQ-2 ('+msgsPq.length+')<span style="margin-left:auto;font-size:11px">'+(cxAberto?'▲':'▼')+'</span></button>'+(cxAberto?msgsPq.map(card).join(''):'');
   }
   const KEY_CXREC='pq4_cxrec';
   const cxRecLog=()=>{ try{ const l=JSON.parse(localStorage.getItem(KEY_CXREC)||'[]'); return Array.isArray(l)?l:[]; }catch(e){ return []; } };
@@ -3649,6 +3690,7 @@ function cardMil(p,i){
         cand.forEach(m=>{ if(corrigirNS(m,{dt:x.dt,aer:x.aer})){ corr++; if(x.fin&&x.fin.st){ x.fin.st.ns=x.fin.st.ns||{}; x.fin.st.ns[String(m.nrPqdt).replace(/\D/g,'')]=true; x.fin.st.nsProc=(x.fin.st.nsProc||[]).concat([String(m.nrPqdt).replace(/\D/g,'')]); } } });
         if(corr){ salvar(); try{ renderLista(); }catch(e){} }
       }
+      { const ob=cxObsJunto(full.de,t.av); militares.forEach(mm=>{ if((mm.hist||[]).some(h=>h.data===x.dt&&h.res==='saltou'&&(!h.aer||h.aer===x.aer))){ const sv=(mm.saltos||[]).filter(k=>k.data===x.dt).pop(); if(sv&&!sv.obs) sv.obs=ob; } }); salvar(); }
       x.html=dd.html; x.recebidaDe=full.de; salvarArq(); renderArqPQ2();
       await cxApagar(arq); avisar('PQ-2 arquivada atualizada com a versão de '+full.de+'.'+(corr?' '+corr+' NS corrigido(s).':' Os saltos não foram contados de novo.')); return;
     }
@@ -3675,17 +3717,79 @@ function cardMil(p,i){
   // nº Pqdt dos militares marcados NS na PQ-2 finalizada
   const nsDaArq=x=>{ const n=(x&&x.fin&&x.fin.st&&x.fin.st.ns)||{}; return Object.keys(n).filter(k=>n[k]&&/^\d+$/.test(k)); };
   // reenvia a PQ-2 finalizada às OMs que cederam saltadores
+  const cxEu=()=>[cxCfg().om,getSigla()].map(v=>String(v||'').trim().toUpperCase()).filter(Boolean);
+  // militares de outra OM inseridos à mão (que não mandaram escala): recebem um registro de salto
+  const cxExternos=x=>{ const st=(x.fin&&x.fin.st)||{}, ns=st.ns||{}, eu=cxEu();
+    return (st.lista||[]).filter(r=>!r.auto&&!r.env&&r.om&&r.nr&&!eu.includes(String(r.om).trim().toUpperCase())&&!ns[String(r.nr).replace(/\D/g,'')]); };
+  const cxTemEnvio=x=>!x.junto&&(((x.origens||[]).length>0)||cxExternos(x).length>0);
+  let cxOmsCache=[];
+  async function cxOmsCarregar(){ try{ const j=await cxChamar({acao:'oms'}); cxOmsCache=j.oms||[]; try{ localStorage.setItem(KEY_CXOMS,JSON.stringify(cxOmsCache)); }catch(e){} }catch(e){ try{ cxOmsCache=JSON.parse(localStorage.getItem(KEY_CXOMS)||'[]'); }catch(e2){ cxOmsCache=[]; } } }
+  function cxOmNome(n){ const u=String(n||'').trim().toUpperCase(); return (cxOmsCache.find(o=>String(o).trim().toUpperCase()===u))||''; }
+  const cxSaltoTipo=x=>{ const e=x.fin&&x.fin.esc, mm=(e&&e.missoes)||[], m=mm.find(k=>k.aer===x.aer)||mm[0]; const v=String((m&&m.salto)||(e&&e.resultado&&e.resultado.salto)||'SA'); return /^SL/i.test(v)?'SL':'SA'; };
+  // envia a PQ-2 finalizada: às OMs que cederam saltadores (volta pela PQ-2) e o registro de salto às OMs de quem saltou junto
   async function cxReenviar(x){
     const por={}; (x.origens||[]).forEach(o=>{ (por[o.om]=por[o.om]||[]).push(o.envId); });
-    const oms=Object.keys(por); if(!oms.length) return;
+    const oms=Object.keys(por);
+    if(cxCfg().ok) await cxOmsCarregar();
+    const ext={}, semCx=[]; cxExternos(x).forEach(r=>{ const om=cxOmNome(r.om); if(!om){ if(!semCx.includes(r.om)) semCx.push(r.om); return; } (ext[om]=ext[om]||[]).push(r); });
+    const omsE=Object.keys(ext);
+    if(!oms.length&&!omsE.length){ avisar(semCx.length?'Não há correio para '+semCx.join(', ')+'. Envie o PDF pelo WhatsApp.':'Nada para enviar.'); return; }
     if(!cxCfg().ok){ avisar('Preencha em Dados > Quadro do QG > Configuração: endereço do script, nome da OM e chave.'); return; }
-    if(!(await perguntar('Enviar esta PQ-2 finalizada para: '+oms.join(', ')+'?'))) return;
+    const txt=(oms.length?'PQ-2 finalizada para: '+oms.join(', ')+'. ':'')+(omsE.length?'Registro de salto para: '+omsE.join(', ')+'. ':'')+(semCx.length?'(Sem correio: '+semCx.join(', ')+'.) ':'')+'Enviar?';
+    if(!(await perguntar(txt))) return;
     const ok=[], falha=[];
     for(const om of oms){
-      try{ await cxChamar({acao:'enviar',para:om,tipo:'final',envId:'F|'+x.id+'|'+cxCfg().om,meta:{aer:x.aer,data:x.dt,periodo:x.per||'',envIds:por[om],ns:nsDaArq(x)},dados:{html:x.html}}); ok.push(om); }
+      try{ await cxChamar({acao:'enviar',para:om,tipo:'final',envId:'F|'+x.id+'|'+cxCfg().om,meta:{aer:x.aer,data:x.dt,periodo:x.per||'',av:x.ord||0,num:x.num||'',envIds:por[om],ns:nsDaArq(x)},dados:{html:x.html}}); ok.push(om); }
       catch(er){ falha.push(om+' ('+er.message+')'); }
     }
-    avisar((ok.length?'Enviada para '+ok.join(', ')+'. ':'')+(falha.length?'Falhou: '+falha.join('; ')+'.':''));
+    for(const om of omsE){
+      const pess=ext[om].map(r=>({nr:String(r.nr).replace(/\D/g,''),nome:r.nome||'',posto:r.posto||'',guerra:r.guerra||'',fun:r.obs||'SALTADOR'}));
+      try{ await cxChamar({acao:'enviar',para:om,tipo:'registro',envId:'R|'+x.id+'|'+om+'|'+cxCfg().om,meta:{aer:x.aer,data:x.dt,periodo:x.per||'',av:x.ord||0,num:x.num||'',pq:x.pqNum||0,salto:cxSaltoTipo(x),pess:pess.map(p=>({nr:p.nr,nome:p.nome}))},dados:{pess,html:x.html}}); if(!ok.includes(om)) ok.push(om); }
+      catch(er){ falha.push(om+' ('+er.message+')'); }
+    }
+    avisar((ok.length?'Enviado para '+ok.join(', ')+'. ':'')+(falha.length?'Falhou: '+falha.join('; ')+'.':''));
+  }
+  /* --- registro de salto recebido (militar da minha OM que saltou no avião de outra OM) --- */
+  const cxObsJunto=(de,av)=>'Saltou junto com o '+(av?av+'º AV do ':'')+de;
+  function svCxRender(){
+    const d=$('svCx'); if(!d) return;
+    const l=cxMsgs.filter(m=>m.tipo==='registro');
+    if(!l.length){ d.innerHTML=''; return; }
+    d.innerHTML=l.map(m=>{
+      const t=m.meta||{}, ps=t.pess||[];
+      const linhas=ps.map(p=>{ const mm=militares.find(k=>String(k.nrPqdt||'').replace(/\D/g,'')===String(p.nr)); return '<div style="font-size:14px;color:#445;margin-top:2px">'+(mm?esc(mm.posto+' '+nomeG(mm)):esc(p.nome||p.nr)+' <span style="color:#b3342a">(não está no seu cadastro)</span>')+'</div>'; }).join('');
+      return '<div class="card" style="border:1px solid #e08a8a;margin-bottom:10px">'
+       +'<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px;color:#1a3f8f">'+esc(m.de)+'</b><span style="font-size:12px;color:#667">'+horaCx(m.ts)+'</span></div>'
+       +'<div style="font-size:13px;font-weight:700;color:#b3342a;margin-top:2px;display:flex;align-items:center;gap:6px"><span class="cxDot" style="margin:0"></span>Registro de salto</div>'
+       +'<div style="font-size:14px;margin-top:3px">'+(ps.length>1?'Seus militares saltaram':'Seu militar saltou')+' em '+esc(fmtCurto(t.data||''))+(t.av?', no '+esc(t.av)+'º AV,':'')+' compondo o avião do '+esc(m.de)+'</div>'
+       +'<div style="font-size:14px;color:#445;margin-top:1px">MIS '+esc(t.num||'—')+' · '+esc(t.aer||'')+' · '+esc(t.salto||'SA')+'</div>'+linhas
+       +'<div style="display:flex;gap:10px;margin-top:14px;justify-content:center"><button type="button" class="primary" data-svr="'+esc(m.arq)+'" style="height:32px;min-height:0;margin:0;padding:0 16px;font-size:14px;width:auto">Registrar salto</button>'
+       +'<button type="button" data-svx="'+esc(m.arq)+'" style="height:32px;min-height:0;margin:0;padding:0 16px;font-size:14px;width:auto;color:#9b1c1c;background:#fdeeee;border:1px solid #e3a3a3;box-shadow:none">Recusar</button></div></div>';
+    }).join('');
+  }
+  async function svCxRegistrar(arq){
+    let full; try{ full=(await cxChamar({acao:'ler',arq})).msg; }catch(er){ avisar('Não consegui buscar agora ('+er.message+'). Tente de novo com sinal.'); return; }
+    const t=full.meta||{}, dd=full.dados||{}, ps=dd.pess||t.pess||[], data=t.data, aer=t.aer||'', sal=(t.salto==='SL')?'SL':'SA';
+    if(!data||!ps.length){ avisar('Registro sem dados.'); return; }
+    const ok=[], falta=[], ja=[], obs=cxObsJunto(full.de,t.av);
+    ps.forEach(p=>{
+      const m=militares.find(k=>String(k.nrPqdt||'').replace(/\D/g,'')===String(p.nr).replace(/\D/g,''));
+      if(!m){ falta.push(p.nome||p.nr); return; }
+      m.hist=m.hist||[];
+      if(m.hist.some(h=>h.data===data&&h.res==='saltou'&&h.aer===aer)){ ja.push(nomeG(m)); return; }
+      const ant={c:'ms',f:m.folgaBase,d:m.baseData}; m.folgaBase=0; m.baseData=data;
+      m.hist.push({data,tipo:sal,aer,fun:'SALTADOR',res:'saltou',cod:'',ua:m.ultimo||'',up:m.ultimoPosto||'',ant});
+      const tr=triParaData(data,triJaTem(m,data)); registrarSalto(m,sal,data,tr);
+      if(!(tr.ano===triAtual.ano&&tr.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1);
+      m.saltos[m.saltos.length-1].obs=obs; ok.push(nomeG(m));
+    });
+    if(!ok.length){ if(falta.length) avisar('Nenhum militar encontrado no seu cadastro: '+falta.join(', ')+'.'); else { await cxApagar(arq); avisar('Esse salto já estava registrado.'); } return; }
+    const rid='R|'+full.id;
+    pq2Arq=pq2Arq.filter(y=>y.id!==rid);
+    pq2Arq.push({id:rid,dt:data,num:t.num||'',ord:t.av||0,aer,per:t.periodo||'',origens:[],pqNum:0,junto:full.de,html:dd.html||''});
+    salvarArq(); salvar(); try{ renderLista(); renderArqPQ2(); }catch(e){}
+    await cxApagar(arq);
+    avisar('Salto registrado: '+ok.join(', ')+'. Anotação "'+obs+'" no salto.'+(falta.length?' Não encontrei: '+falta.join(', ')+'.':'')+' PQ-2 arquivada como comprovante.');
   }
   const cxEnviosDaEscala=()=>{ const e=escalaAtual; return (e&&!e.resultado)?envLog().filter(x=>x.dt===e.data):[]; };
   async function cxAvisarCancelamento(envs){
@@ -3707,6 +3811,7 @@ function cardMil(p,i){
   }
   { const _canc=cancelarEscala; cancelarEscala=function(){ const envs=cxEnviosDaEscala(); _canc.apply(this,arguments); cxAvisarCancelamento(envs); }; }
   function bindCorreio(){
+    { const sv=$('svCx'); if(sv) sv.addEventListener('click',ev=>{ const r=ev.target.closest('[data-svr]'); if(r){ svCxRegistrar(r.dataset.svr); return; } const x=ev.target.closest('[data-svx]'); if(x){ perguntar('Recusar e apagar este registro? Nada muda para você nem para a outra OM.').then(ok=>{ if(ok) cxApagar(x.dataset.svx); }); } }); }
     const d=$('pq2Cx'); if(d) d.addEventListener('click',ev=>{
       if(ev.target.closest('#cxFaixa')){ cxAberto=!cxAberto; cxRender(); return; }
       const v=ev.target.closest('[data-cxv]'); if(v){ cxVer[v.dataset.cxv]=!cxVer[v.dataset.cxv]; cxRender(); return; }
