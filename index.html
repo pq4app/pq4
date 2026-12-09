@@ -2584,6 +2584,8 @@ function cardMil(p,i){
       }
       $('svTri').dataset.man=''; salvar(); svRender(); svCotaPadrao();
       $('svQtd').value=1; $('svMsg').textContent=aviso;
+      { const b=$('svOk'); b.disabled=true; b.style.opacity='.45'; b.textContent='Registrado ✓';
+        setTimeout(()=>{ b.disabled=false; b.style.opacity=''; b.textContent='Registrar salto'; },3000); }
     };
     $('svHist').onclick=async ev=>{
       const b=ev.target.closest('[data-rs]'); if(!b) return;
