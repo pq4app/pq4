@@ -1186,11 +1186,23 @@ function nomeMk(m){
   const i=g?n.indexOf(g):-1;
   return i<0?n:n.slice(0,i)+'\u0001'+g+'\u0002'+n.slice(i+g.length);
 }
+// versão sem acento e em maiúsculas, mantendo o mesmo tamanho (para achar o nome de guerra dentro do nome mesmo com acento/caixa diferentes)
+const semAcentoLen=t=>Array.from(String(t||'')).map(c=>{ const x=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(); return x.length===1?x:c.toUpperCase(); }).join('');
+function acharGuerra(nome,guerra){
+  const n=semAcentoLen(nome), g=semAcentoLen(guerra).replace(/\s+/g,' ').trim();
+  if(!g) return null;
+  let i=n.indexOf(g); if(i>=0) return [i,i+g.length];
+  const nn=n.replace(/\s+/g,' ');   // espaços duplicados no nome
+  if(nn!==n){ const k=nn.indexOf(g); if(k>=0){ let a=0,b=0; for(; a<n.length&&b<k; a++){ if(!(n[a]===' '&&n[a-1]===' ')) b++; } return [a,a+g.length]; } }
+  // nome de guerra com mais de uma palavra escritas separadas no nome: marca a primeira palavra que aparece inteira
+  for(const w of g.split(' ').filter(x=>x.length>=3)){ const r=new RegExp('(^|[^A-Z])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Z])'); const m=r.exec(n); if(m){ const st=m.index+m[1].length; return [st,st+w.length]; } }
+  return null;
+}
 function nomeComGuerra(m,esc){
-  const n=String(m.nome||'').toUpperCase(), g=String(m.guerra||'').toUpperCase().trim();
-  const i=g?n.indexOf(g):-1;
-  if(i<0) return esc(n);
-  return esc(n.slice(0,i))+'<b>'+esc(g)+'</b>'+esc(n.slice(i+g.length));
+  const n=String(m.nome||'').toUpperCase(), g=String(m.guerra||'').trim();
+  const r=acharGuerra(m.nome,g);
+  if(!r) return esc(n);
+  return esc(n.slice(0,r[0]))+'<b>'+esc(n.slice(r[0],r[1]))+'</b>'+esc(n.slice(r[1]));
 }
 function fmtDataBR4(iso){ if(!iso) return ''; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y; }
 // tipo 'pq7' (ano,n) ou 'pq8' (ano). cfg: {nrAdt,nrBi,data,local,cmt}
@@ -3421,12 +3433,9 @@ function cardMil(p,i){
   }
 
 
+  const guerraDeNome=nm=>{ const k=semAcentoLen(nm).replace(/\s+/g,' ').trim(); const m=k&&militares.find(x=>semAcentoLen(x.nome).replace(/\s+/g,' ').trim()===k); return m?m.guerra||'':''; };
   const guerraDeNr=nr=>{ const d=String(nr||'').replace(/\D/g,''); const m=d&&militares.find(x=>String(x.nrPqdt)===d); return m?m.guerra||'':''; };
-  function msAvHTML(){
-    const t=String(pq2.msAv||'').toUpperCase(); let best='';
-    militares.forEach(m=>{ const g=String(m.guerra||'').toUpperCase().trim(); if(g&&t.endsWith(g)&&g.length>best.length) best=g; });
-    return best?esc(t.slice(0,t.length-best.length))+'<b>'+esc(best)+'</b>':esc(t);
-  }
+  function msAvHTML(){ return esc(String(pq2.msAv||'').toUpperCase()); }
   let verPrevGlobal=null;
   let pq2Fechar=false;   // true só ao finalizar: desenha o cancelamento das linhas em branco
   function pq2HTML(){
@@ -3449,7 +3458,7 @@ function cardMil(p,i){
     const dados=[];
     for(let i=0;i<total;i++){
       const r=todos[i]||{};
-      dados.push(`<tr>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center')}${T(e(r.posto||''),1,1,'text-align:center')}${T(e(r.nr||''),1,1,'text-align:center')}${T(nomeComGuerra({nome:r.nome,guerra:r.guerra||guerraDeNr(r.nr)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
+      dados.push(`<tr>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center')}${T(e(r.posto||''),1,1,'text-align:center')}${T(e(r.nr||''),1,1,'text-align:center')}${T(nomeComGuerra({nome:r.nome,guerra:r.guerra||guerraDeNr(r.nr)||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
     }
     const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center')}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
     const ctr='text-align:center';
