@@ -1955,7 +1955,7 @@ if(typeof document!=='undefined'){
       funs.forEach(f=>{ h+=`<div style="margin-top:8px"><b>${esc(f.fun)}</b></div>`+f.its.map(x=>linha(x,f.fun)).join('')+(f.fks||[]).map(k=>vazio).join(''); });
       if(m.nTotal){
         const nl=ultimo.normal.filter(x=>x.mi===m.mi);
-        h+=`<div style="margin-top:10px"><b>Saltadores</b> · ${m.nN} de ${m.nTotal}${m.msSaltam?' (já inclui '+m.msSaltam+' MS)':''}</div>`+linhasSub(nl,x=>linha(x,''));
+        h+=`<div style="margin-top:10px"><b>Saltadores</b> · ${m.nN} de ${m.nTotal}</div>`+linhasSub(nl,x=>linha(x,''));
         if(nl.length<m.nN) h+=`<p class="warn">Faltam ${m.nN-nl.length} militar(es) elegível(is).</p>`;
       }
       if(!(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado)) h+=`<div data-addwrap="${m.mi}" style="margin-top:8px"><button class="mini" style="margin:0" data-add="${m.mi}">+ Escalar</button></div>`;
@@ -2090,7 +2090,7 @@ if(typeof document!=='undefined'){
       grupos.push({mi:x.mi,aer:o.m.aer,fun:x.fun,n:1,itens:[it],fk:it.fk});
     });
     grupos.sort((a,b)=>TODAS_FUNCOES.indexOf(a.fun)-TODAS_FUNCOES.indexOf(b.fun));
-    // saltadores normais de cada avião; MS AV e MS EQ ocupam vagas do total
+    // saltadores normais de cada avião; MS AV e MS EQ ficam por fora (não descontam do total pedido)
     const normal=[], infos=[];
     // divisão de vagas por subunidade (só saltadores normais)
     const rq={}; let usaQ=false;
@@ -2098,7 +2098,7 @@ if(typeof document!=='undefined'){
     ordem.forEach(o=>{
       const nT=nSaltDe(o.m);
       const ms=grupos.filter(g=>g.mi===o.mi && FUNCOES[g.fun].salta && g.itens[0]).length;
-      const nEf=Math.max(0,nT-ms);
+      const nEf=Math.max(0,nT);
       const sel=selNormalSub(base,nEf,o.per,usados,rq,usaQ);
       sel.forEach(x=>{ usados.add(x.p.nrPqdt); normal.push({...x,mi:o.mi}); });
       const extra=manuais.filter(x=>x.mi===o.mi&&!x.fun).map(x=>militares.find(p=>p.nrPqdt===x.nr)).filter(Boolean);
