@@ -1103,7 +1103,7 @@ function carregarTrCfg(){ try{ const c=JSON.parse(localStorage.getItem(KEY_TRCFG
 function salvarTrCfg(){ try{ localStorage.setItem(KEY_TRCFG,JSON.stringify(cfgTri)); }catch(e){} }
 const knTri=k=>{ const [a,n]=String(k).split('-').map(Number); return a*4+n; };
 function periodoPadrao(ano,n){ const m1=(n-1)*3+1, m3=m1+2, q=x=>String(x).padStart(2,'0'); return {ini:ano+'-'+q(m1)+'-01',fim:ano+'-'+q(m3)+'-'+q(new Date(ano,m3,0).getDate())}; }
-function periodoTri(ano,n){ const d=periodoPadrao(ano,n), c=cfgTri[ano+'-'+n]||{}; return {ini:c.ini||d.ini,fim:c.fim||d.fim,aviso:c.aviso||'',alterado:!!(c.ini||c.fim),padrao:d}; }
+function periodoTri(ano,n){ const d=periodoPadrao(ano,n), c=cfgTri[ano+'-'+n]||{}; return {ini:c.ini||d.ini,fim:c.fim||d.fim,aviso:c.aviso||'',biNr:c.biNr||'',biData:c.biData||'',alterado:!!(c.ini||c.fim),padrao:d}; }
 function triPadrao(data){ const [y,m]=data.split('-').map(Number); return {ano:y,n:Math.ceil(m/3)}; }
 function trisDaData(data){ const y=+data.slice(0,4), L=[]; for(let a=y-1;a<=y+1;a++) for(let n=1;n<=4;n++){ const p=periodoTri(a,n); if(p.ini<=data&&data<=p.fim) L.push({ano:a,n}); } return L; }
 // trimestre a que um salto da data pertence; jaTem(chave) diz se o militar já tem salto naquele trimestre
@@ -1744,8 +1744,8 @@ if(typeof document!=='undefined'){
     const L=[pv,triAtual,pr];
     el.innerHTML=L.map(t=>{
       const k=t.ano+'-'+t.n, p=periodoTri(t.ano,t.n), ed=trEd===k, atual=t.ano===triAtual.ano&&t.n===triAtual.n;
-      let h=`<div style="padding:8px 0;${k!==L[0].ano+'-'+L[0].n?'border-top:1px solid rgba(143,176,236,.35)':''}"><div class="row" style="margin:0;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0"><b>${t.n}º trimestre de ${t.ano}</b>${atual?' <span class="small">(aberto)</span>':''}${p.alterado?' <span style="font-size:11px;font-weight:700;color:#fff;background:#d98200;border-radius:8px;padding:1px 7px">alterado</span>':''}<div class="small">${dataBR(p.ini)} a ${dataBR(p.fim)}${p.aviso?' · '+esc(p.aviso):''}</div></div><button class="ghost pill" data-tred="${k}" style="width:auto;flex:0 0 auto;margin:0;padding:8px 16px">${ed?'Fechar':'Editar'}</button></div>`;
-      if(ed){ const fs='', ls='margin:6px 0 2px;font-size:13px'; h+=`<div style="margin-top:4px"><div class="row" style="margin:0;gap:8px"><label style="${ls}">Começa em<div class="dw"><input type="text" readonly id="trIniT" style="${fs}" value="${esc(fmtCurto(p.ini))}"><input type="date" class="dp" id="trIni" data-dp="tr" value="${p.ini}" aria-label="Começa em"></div></label><label style="${ls}">Prazo final<div class="dw"><input type="text" readonly id="trFimT" style="${fs}" value="${esc(fmtCurto(p.fim))}"><input type="date" class="dp" id="trFim" data-dp="tr" value="${p.fim}" aria-label="Prazo final"></div></label></div><label style="${ls}">Boletim (antecipação e prorrogação)<input type="text" id="trAviso" style="${fs}" placeholder="BI Nr 12, de 10 de fevereiro de 2026, do Cmdo Bda Inf Pqdt" value="${esc(p.aviso)}"></label><div class="row" style="margin:0;gap:8px"><button class="ghost pill" id="trSalvar" style="margin:8px 0 0;flex:1">Salvar</button>${p.alterado||p.aviso?'<button class="ghost pill" id="trPadrao" style="margin:8px 0 0;flex:1">Calendário padrão</button>':''}</div></div>`; }
+      let h=`<div style="padding:8px 0;${k!==L[0].ano+'-'+L[0].n?'border-top:1px solid rgba(143,176,236,.35)':''}"><div class="row" style="margin:0;gap:8px;align-items:center;justify-content:space-between"><div style="min-width:0"><b>${t.n}º trimestre de ${t.ano}</b>${atual?' <span class="small">(aberto)</span>':''}${p.alterado?' <span style="font-size:11px;font-weight:700;color:#fff;background:#d98200;border-radius:8px;padding:1px 7px">alterado</span>':''}<div class="small">${dataBR(p.ini)} a ${dataBR(p.fim)}${p.biNr&&p.biData?' · BI '+esc(p.biNr)+' de '+esc(fmtCurto(p.biData)):(p.aviso?' · '+esc(p.aviso):'')}</div></div><button class="ghost pill" data-tred="${k}" style="width:auto;flex:0 0 auto;margin:0;padding:8px 16px">${ed?'Fechar':'Editar'}</button></div>`;
+      if(ed){ const fs='', ls='margin:6px 0 2px;font-size:13px'; h+=`<div style="margin-top:4px"><div class="row" style="margin:0;gap:8px"><label style="${ls}">Começa em<div class="dw"><input type="text" readonly id="trIniT" style="${fs}" value="${esc(fmtCurto(p.ini))}"><input type="date" class="dp" id="trIni" data-dp="tr" value="${p.ini}" aria-label="Começa em"></div></label><label style="${ls}">Prazo final<div class="dw"><input type="text" readonly id="trFimT" style="${fs}" value="${esc(fmtCurto(p.fim))}"><input type="date" class="dp" id="trFim" data-dp="tr" value="${p.fim}" aria-label="Prazo final"></div></label></div><div class="row" style="margin:0;gap:8px"><label style="${ls}">Nº do BI<input type="text" id="trBiNr" inputmode="numeric" placeholder="12" value="${esc(p.biNr||'')}"></label><label style="${ls}">Data do BI<div class="dw"><input type="text" readonly id="trBiDT" placeholder="dd/mm/aa" value="${p.biData?esc(fmtCurto(p.biData)):''}"><input type="date" class="dp" id="trBiD" data-dp="tr" value="${p.biData||''}" aria-label="Data do BI"></div></label></div><div class="small" style="margin:4px 0 0">BI do Cmdo Bda Inf Pqdt que antecipou ou prorrogou o prazo (vai para a PQ-7 e a PQ-8).</div><div class="row" style="margin:0;gap:8px"><button class="ghost pill" id="trSalvar" style="margin:8px 0 0;flex:1">Salvar</button>${p.alterado||p.aviso?'<button class="ghost pill" id="trPadrao" style="margin:8px 0 0;flex:1">Calendário padrão</button>':''}</div></div>`; }
       return h+'</div>';
     }).join('');
   }
@@ -1771,10 +1771,12 @@ if(typeof document!=='undefined'){
       const b=e.target.closest('[data-tred]');
       if(b){ trEd=trEd===b.dataset.tred?null:b.dataset.tred; renderTriLista(); return; }
       if(e.target.id==='trSalvar'){
-        const [a,n]=trEd.split('-').map(Number), pd=periodoPadrao(a,n), ini=$('trIni').value, fim=$('trFim').value, av=$('trAviso').value.trim();
+        const [a,n]=trEd.split('-').map(Number), pd=periodoPadrao(a,n), ini=$('trIni').value, fim=$('trFim').value, biNr=$('trBiNr').value.trim(), biD=$('trBiD').value, cfg0=cfgTri[trEd]||{};
         if(!ini||!fim){ avisar('Informe as duas datas.'); return; }
         if(ini>fim){ avisar('A data de início é depois do prazo final.'); return; }
-        const novo={}; if(ini!==pd.ini) novo.ini=ini; if(fim!==pd.fim) novo.fim=fim; if(av) novo.aviso=av;
+        if((biNr&&!biD)||(!biNr&&biD)){ avisar('Informe o número e a data do BI.'); return; }
+        const novo={}; if(ini!==pd.ini) novo.ini=ini; if(fim!==pd.fim) novo.fim=fim;
+        if(biNr&&biD){ novo.biNr=biNr; novo.biData=biD; novo.aviso='BI Nr '+biNr+', de '+dataExtensa(biD)+', do Cmdo Bda Inf Pqdt'; } else if(cfg0.aviso&&!cfg0.biNr) novo.aviso=cfg0.aviso;
         aplicarCfgTri(trEd,novo);
       }
       if(e.target.id==='trPadrao') aplicarCfgTri(trEd,null);
@@ -2280,9 +2282,15 @@ function cardMil(p,i){
       ov.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(15,25,55,.45);display:flex;align-items:center;justify-content:center;padding:24px';
       const bx=document.createElement('div');
       bx.className='card'; bx.style.cssText='max-width:360px;width:100%;margin:0;background:rgba(255,255,255,.95)';
-      const t=document.createElement('div'); t.style.cssText='font-size:16px;line-height:1.4;margin-bottom:12px'; t.textContent=msg; bx.appendChild(t);
-      const row=document.createElement('div'); row.className='row'; bx.appendChild(row);
-      botoes.forEach(([rot,val,cls])=>{ const b=document.createElement('button'); b.type='button'; b.className=cls; b.style.margin='0'; b.textContent=rot; b.onclick=()=>{ ov.remove(); res(val); }; row.appendChild(b); });
+      const t=document.createElement('div'); t.style.cssText='font-size:15px;line-height:1.4;margin-bottom:14px'; t.textContent=msg; bx.appendChild(t);
+      const row=document.createElement('div'); row.style.cssText='display:flex;gap:10px;justify-content:center'; bx.appendChild(row);
+      // padrão: pílula pequena. Azul = confirmar / OK; vermelho clarinho = cancelar / não / ação perigosa
+      const temPerigo=botoes.some(x=>/danger/.test(x[2]||''));
+      botoes.forEach(([rot,val,cls])=>{ cls=cls||'';
+        const azul=botoes.length===1?true:(/danger/.test(cls)?false:(/primary/.test(cls)?true:temPerigo));
+        const b=document.createElement('button'); b.type='button'; b.className=azul?'ghost':'ghost danger';
+        b.style.cssText='margin:0;height:32px;min-height:0;padding:0 22px;width:auto;flex:none;font-size:14px'+(azul?';color:#0A3FA6;border-color:#0A3FA6':'');
+        b.textContent=rot; b.onclick=()=>{ ov.remove(); res(val); }; row.appendChild(b); });
       ov.appendChild(bx); document.body.appendChild(ov);
     });
   }
@@ -3543,8 +3551,9 @@ function cardMil(p,i){
       escalaAtual=null; ultimo=null; trocados.clear(); manuais=[];
       try{localStorage.removeItem(KEY_ESC);}catch(e){}
       try{ $('resultado').innerHTML=''; }catch(e){}
-      if(pq2&&pq2.data===x.dt&&pq2.aer===x.aer){ pq2.lista=(pq2.lista||[]).filter(r=>r.auto||!r.env); pq2.origens=[]; salvarPQ2(); }
     }
+    // a PQ-2 aberta desta missão também zera: escalados, equipe PREC e outros e quem veio de outra OM (precisa gerar nova escala)
+    if(pq2&&pq2.data===x.dt&&pq2.aer===x.aer){ pq2.lista=[]; pq2.origens=[]; pq2.ns={}; pq2.nsProc=[]; salvarPQ2(); }
     salvar(); try{ renderLista(); renderSaiu(); renderEscalasPQ2(); renderFinPQ2(); renderArqPQ2(); renderPQ2(); }catch(e){}
     return n;
   }
@@ -3985,7 +3994,7 @@ function cardMil(p,i){
     $('pq2FinBar').addEventListener('click',ev=>{
       const b=ev.target.closest('button'); if(!b) return;
       if(b.id==='finVoltar') sairFin();
-      if(b.id==='finOk'){ (async()=>{ if(await perguntar('Salvar e arquivar esta PQ-2? Confira cabeçalho, tripulação, horários, GDH e N/S. Para alterar depois, toque no lápis na PQ-2 arquivada.')) finalizarPQ2(); })(); }
+      if(b.id==='finOk'){ (async()=>{ if(await perguntar('Salvar e arquivar esta PQ-2? Confira cabeçalho, tripulação, horários, GDH e N/S. Para alterar depois, use a seta ↩ na PQ-2 arquivada.')) finalizarPQ2(); })(); }
     });
     $('pq2Esc').addEventListener('click',async ev=>{
       if(!ev.target.closest('#pq2CancEsc')) return;
