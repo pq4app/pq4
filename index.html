@@ -1791,7 +1791,7 @@ if(typeof document!=='undefined'){
   function renderQG(){
     qgHomeBtn(); const el=document.getElementById('qgView'); if(!el) return;
     const q=qgCalc(), c=qgCfg();
-    const ini=document.getElementById('qgUrl'); if(ini&&document.activeElement!==ini){ ini.value=c.url||''; document.getElementById('qgNome').value=c.nome||''; document.getElementById('qgChave').value=c.chave||''; document.getElementById('qgCap').value=c.cap||''; }
+    ['qgUrl','qgNome','qgChave','qgCap'].forEach(id=>{ const e=document.getElementById(id); const k={qgUrl:'url',qgNome:'nome',qgChave:'chave',qgCap:'cap'}[id]; if(e&&document.activeElement!==e) e.value=c[k]||''; });
     const u=qgUlt(), ue=document.getElementById('qgUlt'); if(ue) ue.textContent=u?'Última atualização: '+u.gdh+(u.sig===qgSig(q)?' · em dia':' · há mudanças a enviar'):'Ainda não enviado.';
     const th='padding:3px 6px;text-align:center;font-size:12px', td='padding:3px 6px;text-align:center;font-size:14px';
     el.innerHTML='<div class="small" style="margin-bottom:4px">'+esc(q.om||'(defina o nome da OM)')+' · '+esc(q.tri)+'</div><div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%"><tr><th style="'+th+'"></th><th style="'+th+'">Apto</th><th style="'+th+'">Saltou</th><th style="'+th+'">Pronto</th></tr>'+q.grupos.map(x=>'<tr><td style="'+td+';font-weight:700">'+x.L+'</td><td style="'+td+'">'+x.apto+'</td><td style="'+td+'">'+x.saltou+'</td><td style="'+td+'">'+x.pronto+'</td></tr>').join('')+'</table></div><div class="small" style="margin-top:6px">Saltadores Pronto na OM: <b>'+q.saltadoresPronto+'</b> · Capacidade: <b>'+q.capacidade+'</b> · MS Pronto: <b>'+q.msPronto+'</b></div>';
