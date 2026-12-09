@@ -250,8 +250,7 @@ button[data-impcok],button[data-impok]{align-self:center}
 #tab-pq2.finmode #pq2Campos{order:3}
 #tab-pq2.finmode #pq2EscCard{order:4}
 #tab-pq2.finmode #pq2ResumoCard{order:5}
-#tab-pq2.finmode #pq2Gerar{order:6}
-#tab-pq2.finmode #pq2Baixar{order:7}
+#tab-pq2.finmode #pq2Gerar,#tab-pq2.finmode #pq2Baixar{display:none!important}
 #tab-pq2.finmode #pq2FinBar{order:8}
 #pq2FinBar .row{gap:12px;margin:8px 0 0}
 #lista .mil{padding:6px 0}
@@ -3082,7 +3081,7 @@ function cardMil(p,i){
     const anexa=m=>{ const h=m.hist[m.hist.length-1]; if(m._ant){ h.ant=m._ant; delete m._ant; } };
     const log=(m,aer,fun,res)=>{ m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:'',aer:aer||'',fun:fun||'',res,cod:pq2.codigo||''}); anexa(m); };
     const resNao=o.briefing?'nbrief':(o.rodov?'nrodov':'ncancel');
-    const reg=(m,aer,fun,mi)=>{ const sal=((esc.missoes.find(x=>x.mi===mi)||{}).salto)||o.salto; m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:sal,aer,fun,res:'saltou',cod:pq2.codigo||''}); anexa(m); { const t=triParaData(esc.data,triJaTem(m,esc.data)); registrarSalto(m,sal,esc.data,t); if(!(t.ano===triAtual.ano&&t.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1); } };
+    const reg=(m,aer,fun,mi)=>{ const sal=((esc.missoes.find(x=>x.mi===mi)||{}).salto)||o.salto; m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:sal,aer,fun,res:'saltou',cod:pq2.codigo||'',ua:m.ultimo||'',up:m.ultimoPosto||''}); anexa(m); { const t=triParaData(esc.data,triJaTem(m,esc.data)); registrarSalto(m,sal,esc.data,t); if(!(t.ano===triAtual.ano&&t.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1); } };
     const escalados=new Set();
     const nsNr=new Set(Object.keys(pq2.ns||{}).filter(k=>/^\d+$/.test(k)));
     const nsHit=new Set();
@@ -3463,8 +3462,33 @@ function cardMil(p,i){
     const d=$('pq2Arq'); if(!d) return;
     const l=pq2Arq.slice().sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:(a.ord-b.ord));
     const nome=x=>(x.pqNum?'PQ-2 '+nn2(x.pqNum)+' · ':'')+fmtCurto(x.dt)+' - Missão '+(x.num||'—')+' - '+(x.ord?x.ord+'º Avião':'Avião')+' - '+x.aer;
-    d.innerHTML=`<details class="res"><summary>PQ-2 arquivada · ${l.length}</summary>`+(l.length?l.map((x,i)=>`<div class="ait" data-ai="${esc(x.id)}" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><span>${i+1}. ${esc(nome(x))}</span><span style="flex:none;display:flex;align-items:center;gap:6px">${x.fin?`<span data-aa="lapis" data-id="${esc(x.id)}" role="button" aria-label="Editar" style="color:#334;font-size:20px;line-height:20px;padding:0 6px">✎</span>`:''}</span></div>`+(arqAberta===x.id?`<div class="aop"><button class="ghost" data-aa="pdf" data-id="${esc(x.id)}">PDF</button><button class="ghost" data-aa="doc" data-id="${esc(x.id)}">Word</button></div>`:'')+(arqLapis===x.id&&x.fin?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 8px"><button class="ghost" data-aa="edit" data-id="${esc(x.id)}" style="margin:0;height:32px;min-height:0;padding:0 12px;font-size:13px;width:auto;flex:none">Voltar para a finalização</button>${(x.origens&&x.origens.length)?`<button class="ghost" data-aa="env" data-id="${esc(x.id)}" style="margin:0;height:32px;min-height:0;padding:0 12px;font-size:13px;width:auto;flex:none">Reenviar às OMs</button>`:''}</div>`:'')).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 arquivada ainda. Ela entra aqui quando você registra o resultado da missão.</div>')+'</details>';
+    d.innerHTML=`<details class="res"><summary>PQ-2 arquivada · ${l.length}</summary>`+(l.length?l.map((x,i)=>`<div class="ait" data-ai="${esc(x.id)}" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><span>${i+1}. ${esc(nome(x))}</span><span style="flex:none;display:flex;align-items:center;gap:6px">${x.fin?`<span data-aa="lapis" data-id="${esc(x.id)}" role="button" aria-label="Editar" style="color:#334;font-size:20px;line-height:20px;padding:0 6px">✎</span>`:''}<span data-aa="del" data-id="${esc(x.id)}" role="button" aria-label="Excluir" style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></span></span></div>`+(arqAberta===x.id?`<div class="aop"><button class="ghost" data-aa="pdf" data-id="${esc(x.id)}">PDF</button><button class="ghost" data-aa="doc" data-id="${esc(x.id)}">Word</button></div>`:'')+(arqLapis===x.id&&x.fin?`<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:2px 0 8px"><button class="ghost" data-aa="edit" data-id="${esc(x.id)}" style="margin:0;height:32px;min-height:0;padding:0 12px;font-size:13px;width:auto;flex:none">Voltar para a finalização</button>${(x.origens&&x.origens.length)?`<button class="ghost" data-aa="env" data-id="${esc(x.id)}" style="margin:0;height:32px;min-height:0;padding:0 12px;font-size:13px;width:auto;flex:none">Reenviar às OMs</button>`:''}</div>`:'')).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 arquivada ainda. Ela entra aqui quando você registra o resultado da missão.</div>')+'</details>';
     const dt=d.querySelector('details'); if(dt&&arqAberta) dt.open=true;
+  }
+  // processo inverso: desfaz saltos/folgas da missão e descarta a escala
+  function desfazerMissaoMil(m,dt,aer){
+    let mexeu=false;
+    for(let i=(m.hist||[]).length-1;i>=0;i--){
+      const h=m.hist[i]; if(h.data!==dt||(h.aer&&h.aer!==aer)) continue;
+      if(h.res==='saltou'){ let sidx=-1; (m.saltos||[]).forEach((x,k)=>{ if(x.data===dt) sidx=k; }); if(sidx>=0) removerSalto(m,sidx,triAtual); if(h.ua!==undefined&&m.ultimo===dt&&!(m.saltos||[]).some(x=>x.data===dt)){ m.ultimo=h.ua; m.ultimoPosto=h.up||m.ultimoPosto; } }
+      const restaura=h.ant&&!m.hist.some((x,j)=>j>i&&x.ant&&x.ant.c===h.ant.c);
+      if(restaura){ if(h.ant.c==='aux'){ m.folgaBaseAux=h.ant.f; m.baseDataAux=h.ant.d; } else { m.folgaBase=h.ant.f; m.baseData=h.ant.d; } }
+      m.hist.splice(i,1); mexeu=true;
+    }
+    return mexeu;
+  }
+  function excluirPQ2Arq(x){
+    let n=0; militares.forEach(m=>{ if(desfazerMissaoMil(m,x.dt,x.aer)) n++; });
+    pq2Arq=pq2Arq.filter(y=>y.id!==x.id); arqAberta=null; arqLapis=null; salvarArq();
+    pq2Fin=pq2Fin.filter(y=>!(y.dt===x.dt&&y.aer===x.aer)); salvarFin();
+    if(escalaAtual&&escalaAtual.data===x.dt&&(escalaAtual.missoes||[]).some(m=>m.aer===x.aer)){
+      escalaAtual=null; ultimo=null; trocados.clear(); manuais=[];
+      try{localStorage.removeItem(KEY_ESC);}catch(e){}
+      try{ $('resultado').innerHTML=''; }catch(e){}
+      if(pq2&&pq2.data===x.dt&&pq2.aer===x.aer){ pq2.lista=(pq2.lista||[]).filter(r=>r.auto||!r.env); pq2.origens=[]; salvarPQ2(); }
+    }
+    salvar(); try{ renderLista(); renderSaiu(); renderEscalasPQ2(); renderFinPQ2(); renderArqPQ2(); renderPQ2(); }catch(e){}
+    return n;
   }
   function bindArqPQ2(){
     $('pq2Arq').addEventListener('click',async ev=>{
@@ -3486,8 +3510,10 @@ function cardMil(p,i){
         const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>PQ-2</title></head><body>'+x.html+'</body></html>';
         baixarArquivo(docxBlob(html,false),base+'.docx');
       } else if(b.dataset.aa==='del'){
-        if(!(await perguntar('Excluir esta PQ-2 do arquivo?'))) return;
-        pq2Arq=pq2Arq.filter(y=>y.id!==x.id); arqAberta=null; salvarArq(); renderArqPQ2();
+        if(finMode) return;
+        const outras=pq2Arq.filter(y=>y.id!==x.id&&y.dt===x.dt&&y.aer===x.aer).length;
+        if(!(await perguntar('Excluir esta PQ-2? Os saltos e as escalas desta missão serão desconsiderados.'+(outras?' Há outra PQ-2 deste mesmo avião e dia: os saltos de ambas serão desfeitos.':'')))) return;
+        const n=excluirPQ2Arq(x); avisar('PQ-2 excluída. '+n+' militar(es) tiveram o salto desfeito.');
       }
     });
   }
