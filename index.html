@@ -11,6 +11,8 @@
 <title>PQ-4</title>
 <meta name="apple-mobile-web-app-title" content="PQ-4">
 <style>
+.cxDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e02b2b;margin-left:8px;vertical-align:middle;animation:cxp 1.4s infinite}
+@keyframes cxp{0%{box-shadow:0 0 0 0 rgba(224,43,43,.6)}70%{box-shadow:0 0 0 7px rgba(224,43,43,0)}100%{box-shadow:0 0 0 0 rgba(224,43,43,0)}}
 .pill{padding:8px 12px!important;font-size:13px!important;min-height:0!important;height:36px;margin:8px 0 0!important}.fileRow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:4px 4px 4px 10px;margin-top:6px;background:rgba(255,255,255,.5)}.fnome{flex:1;min-width:0}.fnome b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fnome span{font-size:11px;line-height:1.2;color:var(--muted)}.fbtn{margin:0;background:var(--accent);color:#fff!important;border-radius:10px;padding:8px 12px;font-weight:600;font-size:13px;cursor:pointer;flex:none}.fileHide{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 :root{--bg:#f4f6f3;--card:#fff;--ink:#1d2a1f;--accent:#17479c;--muted:#5f6b61;--line:#dde3dc}
 *{box-sizing:border-box}
@@ -285,7 +287,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   </div>
   <div class="hMeio">
     <button class="primary big" data-go="vagas">ESCALA</button>
-    <button class="primary big" data-go="pq2">PQ-2</button>
+    <button class="primary big" data-go="pq2">PQ-2<span class="cxDot" id="cxHomeDot" style="display:none"></span></button>
     <button class="primary big" data-go="pq7">PQ-7</button>
     <button class="primary big" data-go="pq8">PQ-8</button>
     <button class="primary big" data-go="pq9">PQ-9</button>
@@ -294,6 +296,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
 </section>
 
 <section id="tab-pq2" class="hide">
+  <div id="pq2Cx"></div>
   <div class="card" id="pq2FinBar" style="display:none"></div>
   <div id="pq2Escalas" style="margin-bottom:10px"></div>
   <div id="pq2Aviso" class="warn"></div>
@@ -1967,7 +1970,7 @@ if(typeof document!=='undefined'){
     else if(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado)
       h+='<div class="card small">Resultado da missão já registrado. Para alterar, use "Desfazer" na PQ-2.</div>';
     else if(escalaAtual&&escalaAtual.confirmada)
-      h+='<div class="card small" style="margin-top:12px;margin-bottom:0">Escala confirmada e reservada. Ninguém foi contabilizado ainda: salto e folga só valem depois de marcar "Missão saiu?" na PQ-2. Para trocar um militar, use "Impedir".</div><button class="primary" id="confirmar" disabled style="opacity:.55;margin-top:12px">Escala confirmada</button><div class="row" style="margin-top:8px"><button class="ghost" style="margin:0" id="refazer">Refazer escala</button><button class="ghost" style="margin:0" id="irPQ2">Abrir PQ-2</button></div>';
+      h+='<div class="card small" style="margin-top:12px;margin-bottom:0">Escala confirmada e reservada. Ninguém foi contabilizado ainda: salto e folga só valem depois de marcar "Missão saiu?" na PQ-2. Para trocar um militar, use "Impedir".</div><button class="primary" id="confirmar" disabled style="opacity:.55;margin-top:12px">Escala confirmada</button>'+cxBotaoEnviar()+'<div class="row" style="margin-top:8px"><button class="ghost" style="margin:0" id="refazer">Refazer escala</button><button class="ghost" style="margin:0" id="irPQ2">Abrir PQ-2</button></div>';
     if(!(escalaAtual&&escalaAtual.confirmada)&&ultimo.grupos.length+ultimo.normal.length) h+='<button class="primary" id="confirmar">Confirmar escala</button>';
     if(fila.length){
       const ds=[{d:ultimo.data,on:true},...fila.map(r=>({d:r.u.data}))].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
@@ -1977,6 +1980,7 @@ if(typeof document!=='undefined'){
     const lock=escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado;
     if(lock) $('resultado').querySelectorAll('[data-imp],[data-troc]').forEach(x=>x.remove());
     const b=$('confirmar'); if(b&&!b.disabled) b.onclick=confirmar;
+    if($('cxEnviar')) $('cxEnviar').onclick=cxAbrirEnvio;
     if($('irPQ2')) $('irPQ2').onclick=()=>document.querySelector('[data-go="pq2"]').click();
     if($('refazer')) $('refazer').onclick=refazerEscala;
     if($('fecharEsc')) $('fecharEsc').onclick=async()=>{
@@ -3412,7 +3416,7 @@ function cardMil(p,i){
   function arquivarPQ2(){
     if(!pq2||!pq2.aer) return;
     const dt=pq2.data||hojeISO(), num=String(pq2.nrMissao||'').trim(), ord=parseInt(String(pq2.nrOrdem||'').replace(/\D/g,''),10)||0;
-    const reg={id:dt+'|'+num+'|'+ord+'|'+pq2.aer,dt,num,ord,aer:pq2.aer,html:(()=>{ pq2Fechar=true; try{ return pq2Dados(); } finally{ pq2Fechar=false; } })()};
+    const reg={id:dt+'|'+num+'|'+ord+'|'+pq2.aer,dt,num,ord,aer:pq2.aer,per:pq2.periodo||'',origens:(pq2.origens||[]).slice(),html:(()=>{ pq2Fechar=true; try{ return pq2Dados(); } finally{ pq2Fechar=false; } })()};
     pq2Arq=pq2Arq.filter(x=>x.id!==reg.id); pq2Arq.push(reg); salvarArq(); renderArqPQ2();
     avisar('Missão registrada. PQ-2 arquivada.');
   }
@@ -3420,7 +3424,7 @@ function cardMil(p,i){
     const d=$('pq2Arq'); if(!d) return;
     const l=pq2Arq.slice().sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:(a.ord-b.ord));
     const nome=x=>(x.pqNum?'PQ-2 '+nn2(x.pqNum)+' · ':'')+fmtCurto(x.dt)+' - Missão '+(x.num||'—')+' - '+(x.ord?x.ord+'º Avião':'Avião')+' - '+x.aer;
-    d.innerHTML=`<details class="res"><summary>PQ-2 arquivada · ${l.length}</summary>`+(l.length?l.map((x,i)=>`<div class="ait" data-ai="${esc(x.id)}" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><span>${i+1}. ${esc(nome(x))}</span><span style="flex:none;display:flex;align-items:center;gap:6px">${x.fin?`<span data-aa="edit" data-id="${esc(x.id)}" role="button" aria-label="Editar" style="color:#334;font-size:20px;line-height:20px;padding:0 6px">✎</span>`:''}</span></div>`+(arqAberta===x.id?`<div class="aop"><button class="ghost" data-aa="ver" data-id="${esc(x.id)}">Ver</button><button class="ghost" data-aa="pdf" data-id="${esc(x.id)}">PDF</button><button class="ghost" data-aa="doc" data-id="${esc(x.id)}">Word</button></div>`:'')).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 arquivada ainda. Ela entra aqui quando você registra o resultado da missão.</div>')+'</details>';
+    d.innerHTML=`<details class="res"><summary>PQ-2 arquivada · ${l.length}</summary>`+(l.length?l.map((x,i)=>`<div class="ait" data-ai="${esc(x.id)}" style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px"><span>${i+1}. ${esc(nome(x))}</span><span style="flex:none;display:flex;align-items:center;gap:6px">${x.fin?`<span data-aa="edit" data-id="${esc(x.id)}" role="button" aria-label="Editar" style="color:#334;font-size:20px;line-height:20px;padding:0 6px">✎</span>`:''}</span></div>`+(arqAberta===x.id?`<div class="aop"><button class="ghost" data-aa="ver" data-id="${esc(x.id)}">Ver</button><button class="ghost" data-aa="pdf" data-id="${esc(x.id)}">PDF</button><button class="ghost" data-aa="doc" data-id="${esc(x.id)}">Word</button>${(x.origens&&x.origens.length)?`<button class="ghost" data-aa="env" data-id="${esc(x.id)}">Reenviar às OMs dos saltadores</button>`:''}</div>`:'')).join(''):'<div class="small" style="margin-top:6px">Nenhuma PQ-2 arquivada ainda. Ela entra aqui quando você registra o resultado da missão.</div>')+'</details>';
     const dt=d.querySelector('details'); if(dt&&arqAberta) dt.open=true;
   }
   function bindArqPQ2(){
@@ -3430,6 +3434,7 @@ function cardMil(p,i){
       const x=pq2Arq.find(y=>y.id===b.dataset.id); if(!x) return;
       const base='PQ-2 '+x.dt+' Missao '+String(x.num||'').replace(/[^A-Za-z0-9-]/g,'')+' Aviao '+(x.ord||'');
       if(b.dataset.aa==='ver'){ if(verPrevGlobal) verPrevGlobal(x.html); return; }
+      if(b.dataset.aa==='env'){ cxReenviar(x); return; }
       if(b.dataset.aa==='edit'){
         if(finMode||!x.fin) return;
         const it2=Object.assign({},clonar(x.fin),{arqId:x.id});
@@ -3445,6 +3450,141 @@ function cardMil(p,i){
         pq2Arq=pq2Arq.filter(y=>y.id!==x.id); arqAberta=null; salvarArq(); renderArqPQ2();
       }
     });
+  }
+
+
+  /* ===== Correio entre OMs ===== */
+  const KEY_ENV='pq4_env', KEY_CXOMS='pq4_omlista';
+  let cxMsgs=[], cxBusy=false, cxAberto=true, cxVer={};
+  const envLog=()=>{ try{ const l=JSON.parse(localStorage.getItem(KEY_ENV)||'[]'); return Array.isArray(l)?l:[]; }catch(e){ return []; } };
+  const envSalvar=l=>{ try{ localStorage.setItem(KEY_ENV,JSON.stringify(l.slice(-80))); }catch(e){} };
+  function cxCfg(){ const c=qgCfg(), om=(c.nome||getSigla()||'').trim(); return {url:c.url||'',om,chave:c.chave||'',ok:!!(c.url&&c.chave&&om)}; }
+  async function cxChamar(o){
+    const c=cxCfg(); if(!c.ok) throw new Error('Preencha em Dados > Quadro do QG > Configuração: endereço, nome da OM e chave.');
+    const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({om:c.om,chave:c.chave},o))});
+    const j=await r.json(); if(!j||!j.ok) throw new Error((j&&j.erro)||'resposta inesperada'); return j;
+  }
+  const horaCx=ts=>{ const d=new Date(ts), h=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'), hj=new Date(); return (d.toDateString()===hj.toDateString()?'hoje':String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0'))+', '+h; };
+
+  /* --- enviar --- */
+  // regra: se a escala tem MS AV, o avião é desta OM e não há o que enviar
+  function cxEnviaveis(){ const e=escalaAtual; if(!e||!e.confirmada||e.resultado) return []; return (e.missoes||[]).filter(m=>!msDaMissao(m.mi)); }
+  function cxAvDe(m){ const ms=escalaAtual.missoes.filter(x=>normPer(x.periodo)===normPer(m.periodo)); return ms.findIndex(x=>x.mi===m.mi)+1; }
+  function cxRows(m){
+    const e=escalaAtual, rows=[];
+    e.grupos.filter(g=>g.mi===m.mi&&g.p).forEach(g=>{ const r=linhaDe(g.p,g.fun); delete r.auto; rows.push(r); });
+    e.normal.filter(x=>x.mi===m.mi).forEach(x=>{ const r=linhaDe(x,''); delete r.auto; rows.push(r); });
+    return rows;
+  }
+  const cxRotAv=(av,per)=>av+'º AV – '+rotPer(per).replace(/^./,c=>c.toUpperCase());
+  function cxBotaoEnviar(){
+    const mis=cxEnviaveis(); if(!mis.length) return '';
+    const log=envLog().filter(x=>x.dt===escalaAtual.data);
+    const st=log.length?'<div style="margin-top:10px;border:1px solid #9fd1ae;background:#f2fbf4;color:#1f6b3a;font-size:14px;border-radius:13px;padding:8px 12px">'+log.slice(-4).map(x=>'✓ '+esc(x.aer)+' '+esc(cxRotAv(x.av||1,x.per))+' enviada para <b>'+esc(x.para)+'</b> · '+horaCx(x.ts)).join('<br>')+'</div>':'';
+    return '<div style="display:flex;justify-content:center;margin-top:10px"><button class="primary" id="cxEnviar" style="width:150px;height:34px;min-height:0;margin:0;padding:0;border-radius:17px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #111">Enviar escala ➤</button></div>'+st;
+  }
+  async function cxAbrirEnvio(){
+    if(!cxCfg().ok){ avisar('Para enviar, preencha em Dados > Quadro do QG > Configuração: endereço do script, nome da OM e chave.'); return; }
+    const mis=cxEnviaveis(); if(!mis.length) return;
+    const el=document.createElement('div'); el.id='cxSheet';
+    el.innerHTML='<div style="position:fixed;inset:0;background:rgba(20,35,80,.35);z-index:9998" data-cx="x"></div><div style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#fff;border-radius:22px 22px 0 0;padding:18px 16px 26px;box-shadow:0 -6px 24px rgba(0,0,0,.18);max-height:85vh;overflow:auto"><div style="font-size:19px;font-weight:700;color:#1a3f8f">Enviar escala</div><div id="cxLista" style="margin:10px 0 12px"></div><label style="font-size:13px;color:#667">Para qual OM?</label><select id="cxOm" style="width:100%;margin:4px 0 6px;font-size:16px;height:44px"><option value="">Carregando…</option></select><div id="cxMsgEnv" class="small" style="min-height:18px;margin:2px 0 10px"></div><div style="display:flex;gap:10px;justify-content:center"><button type="button" data-cx="x" style="width:120px;height:36px;min-height:0;margin:0;padding:0;border-radius:18px;font-size:14px;color:#b3342a;background:#fff6f6;border:1px solid #d9a1a1;box-shadow:none">Cancelar</button><button type="button" class="primary" id="cxOk" data-cx="ok" style="width:120px;height:36px;min-height:0;margin:0;padding:0;border-radius:18px;font-size:15px">Enviar</button></div></div>';
+    document.body.appendChild(el);
+    $('cxLista').innerHTML=mis.map(m=>{ const n=cxRows(m).length; return '<label style="display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:14px"><input type="checkbox" checked data-mi="'+m.mi+'" style="width:20px;height:20px;margin:0;flex:none;padding:0"><span style="flex:1;min-width:0"><b style="color:#1a3f8f">'+esc(cxRotAv(cxAvDe(m),m.periodo))+'</b> · '+esc(m.aer)+' · '+esc(fmtCurto(escalaAtual.data))+' · '+n+' pessoa(s)</span></label>'; }).join('');
+    const sel=$('cxOm'), pre=$('cxMsgEnv');
+    const povoar=l=>{ sel.innerHTML=l.length?l.map(o=>'<option>'+esc(o)+'</option>').join(''):'<option value="">(nenhuma OM)</option>'; };
+    try{ povoar(JSON.parse(localStorage.getItem(KEY_CXOMS)||'[]')); }catch(e){ povoar([]); }
+    cxChamar({acao:'oms'}).then(j=>{ const v=sel.value; povoar(j.oms||[]); try{ localStorage.setItem(KEY_CXOMS,JSON.stringify(j.oms||[])); }catch(e){} if(v&&[...sel.options].some(o=>o.value===v)) sel.value=v; })
+      .catch(er=>{ if(!sel.value) pre.textContent='Sem conexão com o correio: '+er.message; });
+    el.onclick=async ev=>{
+      const b=ev.target.closest('[data-cx]'); if(!b) return;
+      if(b.dataset.cx==='x'){ el.remove(); return; }
+      const para=sel.value; if(!para){ pre.textContent='Escolha a OM de destino.'; return; }
+      const sels=[...el.querySelectorAll('input[data-mi]:checked')].map(i=>+i.dataset.mi); if(!sels.length){ pre.textContent='Marque ao menos um avião.'; return; }
+      b.disabled=true; pre.textContent='Enviando…'; const c=cxCfg(); let ok=0, erro='';
+      for(const mi of sels){
+        const m=escalaAtual.missoes.find(x=>x.mi===mi); if(!m) continue;
+        const rows=cxRows(m), av=cxAvDe(m), envId=[c.om,escalaAtual.data,m.aer,normPer(m.periodo),av].join('|');
+        const meta={aer:m.aer,data:escalaAtual.data,periodo:normPer(m.periodo),salto:m.salto||'SA',av,n:rows.length,nomes:rows.map(r=>((r.posto||'')+' '+(r.guerra||r.nome||'')).trim())};
+        try{
+          const j=await cxChamar({acao:'enviar',para,tipo:'escala',envId,meta,dados:{rows}});
+          const l=envLog().filter(x=>x.envId!==envId); l.push({envId,para,ts:j.ts||Date.now(),dt:escalaAtual.data,aer:m.aer,per:normPer(m.periodo),av}); envSalvar(l); ok++;
+        }catch(er){ erro=er.message; }
+      }
+      if(ok&&!erro){ el.remove(); renderResultado(); avisar('Escala enviada para '+para+'.'); }
+      else { b.disabled=false; pre.textContent=(ok?ok+' enviada(s). ':'')+'Falhou: '+(erro||'sem conexão')+'. Tente de novo.'; if(ok) renderResultado(); }
+    };
+  }
+
+  /* --- receber --- */
+  async function cxPoll(){
+    const c=cxCfg(); if(!c.ok||cxBusy||(navigator.onLine===false)) return;
+    cxBusy=true;
+    try{ const j=await cxChamar({acao:'caixa'}); cxMsgs=j.msgs||[]; }catch(e){ /* script sem correio ou sem sinal: segue sem faixa */ }
+    finally{ cxBusy=false; }
+    cxRender();
+  }
+  function cxRender(){
+    const d=$('pq2Cx'), dot=$('cxHomeDot'); if(dot) dot.style.display=cxMsgs.length?'inline-block':'none';
+    if(!d) return;
+    if(!cxMsgs.length){ d.innerHTML=''; return; }
+    const card=m=>{
+      const t=m.meta||{}, fin=m.tipo==='final', nomes=t.nomes||[];
+      return '<div style="background:#fff;border:1px solid #c5d3f0;border-radius:14px;padding:10px 12px;margin:0 0 6px">'
+       +'<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px;color:#1a3f8f">'+esc(m.de)+'</b><span style="font-size:12px;color:#667">'+horaCx(m.ts)+'</span></div>'
+       +'<div style="font-size:14px;margin-top:3px">'+esc(t.aer||'')+' · '+esc(fmtCurto(t.data||''))+'</div>'
+       +'<div style="font-size:14px;font-weight:600;color:#1a3f8f;margin-top:1px">'+(fin?'PQ-2 finalizada · ':'')+(t.av?esc(cxRotAv(t.av,t.periodo)):esc(rotPer(t.periodo)))+'</div>'
+       +(fin?'':'<div data-cxv="'+esc(m.arq)+'" style="display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#445;margin-top:2px;cursor:pointer"><span>'+(t.n||nomes.length)+' saltadores</span><span style="font-size:12px;color:#1a3f8f">'+(cxVer[m.arq]?'▲':'▼')+'</span></div>'+(cxVer[m.arq]?'<div style="font-size:13px;color:#334;margin-top:4px;line-height:1.5">'+nomes.map(esc).join('<br>')+'</div>':''))
+       +'<div style="display:flex;gap:10px;margin-top:16px;justify-content:center"><button type="button" data-cxr="'+esc(m.arq)+'" style="height:30px;min-height:0;margin:0;padding:0;border-radius:15px;font-size:13px;font-weight:600;width:96px;color:#b3342a;background:#fff6f6;border:1px solid #d9a1a1;box-shadow:none">Recusar</button><button type="button" class="primary" data-cxo="'+esc(m.arq)+'" style="height:30px;min-height:0;margin:0;padding:0;border-radius:15px;font-size:13px;font-weight:600;width:96px">Receber</button></div></div>';
+    };
+    d.innerHTML='<button type="button" class="primary" id="cxFaixa" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:40px;margin:0 0 6px;padding:0 14px;font-size:15px;font-weight:600;border-radius:13px"><span class="cxDot" style="margin:0;border:1.5px solid #fff"></span>Receber PQ-2 ('+cxMsgs.length+')<span style="margin-left:auto;font-size:11px">'+(cxAberto?'▲':'▼')+'</span></button>'+(cxAberto?cxMsgs.map(card).join(''):'');
+  }
+  async function cxApagar(arq){ try{ await cxChamar({acao:'apagar',arq}); }catch(e){} cxMsgs=cxMsgs.filter(x=>x.arq!==arq); cxRender(); }
+  async function cxReceber(arq){
+    const m=cxMsgs.find(x=>x.arq===arq); if(!m) return;
+    let full; try{ full=(await cxChamar({acao:'ler',arq})).msg; }catch(er){ avisar('Não consegui buscar agora ('+er.message+'). Tente de novo com sinal.'); return; }
+    const t=full.meta||{}, dd=full.dados||{};
+    if(full.tipo==='final'){
+      const ids=t.envIds||[], lg=envLog();
+      const e=lg.find(x=>ids.includes(x.envId))||lg.find(x=>x.dt===t.data&&x.aer===t.aer&&x.para===full.de);
+      const dt=e?e.dt:t.data, aer=e?e.aer:t.aer, per=e?e.per:t.periodo;
+      const x=pq2Arq.find(y=>y.dt===dt&&y.aer===aer&&(!y.per||!per||y.per===per));
+      if(!x){ avisar('Esta PQ-2 ainda não tem correspondente arquivada aqui. Marque "Missão saiu?" na sua PQ-2 primeiro e depois toque em Receber.'); return; }
+      x.html=dd.html; x.recebidaDe=full.de; salvarArq(); renderArqPQ2();
+      await cxApagar(arq); avisar('PQ-2 arquivada atualizada com a versão de '+full.de+'. Os saltos não foram contados de novo.'); return;
+    }
+    if(!pq2||!pq2.aer){ avisar('Abra a PQ-2 do avião (gere a escala do avião e toque em Abrir PQ-2) e depois toque em Receber.'); return; }
+    if(pq2.data!==t.data||pq2.aer!==t.aer){ if(!(await perguntar('A PQ-2 aberta é '+pq2.aer+' de '+fmtCurto(pq2.data||'')+' e este envio é '+(t.aer||'')+' de '+fmtCurto(t.data||'')+'. Colocar essas pessoas nela mesmo assim?'))) return; }
+    pq2.lista=Array.isArray(pq2.lista)?pq2.lista:[];
+    const ja=new Set(pq2.lista.map(r=>String(r.nr||'').replace(/\D/g,'')).filter(Boolean)); let n=0;
+    (dd.rows||[]).forEach(r=>{ const nr=String(r.nr||'').replace(/\D/g,''); if(nr&&ja.has(nr)) return; pq2.lista.push({om:r.om||full.de,posto:r.posto||'',nr:r.nr||'',nome:r.nome||'',guerra:r.guerra||'',obs:r.obs||'SALTADOR'}); n++; });
+    pq2.origens=(pq2.origens||[]).filter(o=>!(o.om===full.de&&o.envId===full.id)); pq2.origens.push({om:full.de,envId:full.id});
+    salvarPQ2(); renderListaPQ2();
+    await cxApagar(arq); avisar(n+' pessoa(s) de '+full.de+' entraram na PQ-2.');
+  }
+  // reenvia a PQ-2 finalizada às OMs que cederam saltadores
+  async function cxReenviar(x){
+    const por={}; (x.origens||[]).forEach(o=>{ (por[o.om]=por[o.om]||[]).push(o.envId); });
+    const oms=Object.keys(por); if(!oms.length) return;
+    if(!cxCfg().ok){ avisar('Preencha em Dados > Quadro do QG > Configuração: endereço do script, nome da OM e chave.'); return; }
+    if(!(await perguntar('Enviar esta PQ-2 finalizada para: '+oms.join(', ')+'?'))) return;
+    const ok=[], falha=[];
+    for(const om of oms){
+      try{ await cxChamar({acao:'enviar',para:om,tipo:'final',envId:'F|'+x.id+'|'+cxCfg().om,meta:{aer:x.aer,data:x.dt,periodo:x.per||'',envIds:por[om]},dados:{html:x.html}}); ok.push(om); }
+      catch(er){ falha.push(om+' ('+er.message+')'); }
+    }
+    avisar((ok.length?'Enviada para '+ok.join(', ')+'. ':'')+(falha.length?'Falhou: '+falha.join('; ')+'.':''));
+  }
+  function bindCorreio(){
+    const d=$('pq2Cx'); if(d) d.addEventListener('click',ev=>{
+      if(ev.target.closest('#cxFaixa')){ cxAberto=!cxAberto; cxRender(); return; }
+      const v=ev.target.closest('[data-cxv]'); if(v){ cxVer[v.dataset.cxv]=!cxVer[v.dataset.cxv]; cxRender(); return; }
+      const r=ev.target.closest('[data-cxr]'); if(r){ perguntar('Recusar e apagar este envio? Nada muda para você nem para a outra OM.').then(ok=>{ if(ok) cxApagar(r.dataset.cxr); }); return; }
+      const o=ev.target.closest('[data-cxo]'); if(o){ o.disabled=true; cxReceber(o.dataset.cxo).finally(()=>{ o.disabled=false; }); }
+    });
+    document.querySelector('[data-go="pq2"]').addEventListener('click',()=>{ cxPoll(); });
+    document.addEventListener('visibilitychange',()=>{ if(!document.hidden) cxPoll(); });
+    setInterval(()=>{ if(!document.hidden) cxPoll(); },120000);
+    setTimeout(cxPoll,4000);
   }
 
   /* ===== Finalizar PQ-2 ===== */
@@ -3535,7 +3675,7 @@ function cardMil(p,i){
     });
     pq2.nsProc=[...ja];
     const num=String(pq2.nrMissao||'').trim(), ord=parseInt(String(pq2.nrOrdem||'').replace(/\D/g,''),10)||0;
-    const reg={id:it.dt+'|'+num+'|'+ord+'|'+it.aer,dt:it.dt,num,ord,aer:it.aer,pqNum:it.pqNum||pq2.pqNum,fin:{id:it.id,dt:it.dt,aer:it.aer,mi:it.mi,per:it.per,st:semAux(pq2),esc:clonar(it.esc)},html:pq2Dados()};
+    const reg={id:it.dt+'|'+num+'|'+ord+'|'+it.aer,dt:it.dt,num,ord,aer:it.aer,per:it.per||pq2.periodo||'',origens:(pq2.origens||[]).slice(),pqNum:it.pqNum||pq2.pqNum,fin:{id:it.id,dt:it.dt,aer:it.aer,mi:it.mi,per:it.per,st:semAux(pq2),esc:clonar(it.esc)},html:pq2Dados()};
     pq2Arq=pq2Arq.filter(x=>x.id!==reg.id&&x.id!==it.arqId); pq2Arq.push(reg); salvarArq();
     pq2Fin=pq2Fin.filter(x=>x.id!==it.id); salvarFin();
     salvar(); try{ renderLista(); }catch(e){}
@@ -3979,7 +4119,7 @@ function cardMil(p,i){
     document.querySelectorAll('details.fdrop[open]').forEach(d=>{ if(!d.contains(e.target)) d.removeAttribute('open'); });
   },true);
   bind();
-  bindPQ2(); bindFin(); bindCola(); bindAlm();
+  bindPQ2(); bindFin(); bindCola(); bindAlm(); bindCorreio();
   renderMissoes();
   renderLista();
 }
