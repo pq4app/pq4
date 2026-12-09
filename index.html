@@ -250,6 +250,8 @@ button[data-impcok],button[data-impok]{align-self:center}
 #tab-pq2.finmode #pq2Campos{order:3}
 #tab-pq2.finmode #pq2EscCard{order:4}
 #tab-pq2.finmode #pq2ResumoCard{order:5}
+#tab-pq2.finmode #pq2TriCard{order:6}
+#tab-pq2:not(.finmode) #pq2TriCard{display:none!important}
 #tab-pq2.finmode #pq2Gerar,#tab-pq2.finmode #pq2Baixar{display:none!important}
 #tab-pq2.finmode #pq2FinBar{order:8}
 #pq2FinBar .row{gap:12px;margin:8px 0 0}
@@ -331,6 +333,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <details class="res"><summary>Resumo de distribuição de paraquedas (aberturas)<span style="margin-left:auto;margin-right:6px" id="pq2TotalS">0</span></summary>
     <div id="pq2Resumo"></div></details>
   </div>
+  <div class="card" id="pq2TriCard" style="display:none"></div>
   <div class="card" id="pq2Saiu"></div>
   <div class="card" id="pq2Fin"></div>
   <div class="card" id="pq2Arq"></div>
@@ -3176,7 +3179,7 @@ function cardMil(p,i){
       const r=e.resultado;
       const txt=r.tipo==='saiu'?`Missão saiu (${r.salto}). Saltos registrados, folga zerada para os escalados e PQ-7/PQ-8 atualizadas.`
         :`Missão não saiu. ${r.briefing?'Com briefing: auxiliares contaram a escala. ':(r.rodov?'Sem briefing, com rodoviária. ':'Cancelada com antecedência: todos mantêm a vez na escala.')}${r.rodov?'Escalados indisponíveis por 24h.':''}`;
-      c=`<p style="margin:8px 0">${esc_(txt)}</p><div class="row" style="margin-top:0;gap:8px">${r.tipo==='saiu'?'<button class="ghost" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-sa="drive" id="saDrive">Drive Aet</button>':''}<button class="ghost danger" style="margin:0" data-sa="desfazer">Desfazer</button></div>`;
+      c=`<p style="margin:8px 0">${esc_(txt)}</p><div style="display:flex;gap:10px;justify-content:center;margin-top:6px">${r.tipo==='saiu'?'<button class="ghost" style="margin:0;height:32px;min-height:0;padding:0 16px;width:auto;flex:none;font-size:14px;color:#0A3FA6;border-color:#0A3FA6" data-sa="drive" id="saDrive">Drive Aet</button>':''}<button class="ghost danger" style="margin:0;height:32px;min-height:0;padding:0 16px;width:auto;flex:none;font-size:14px" data-sa="desfazer">Desfazer</button></div>`;
     } else c=`<div style="margin-top:8px"><b>Missão saiu?</b></div>
       <div style="display:flex;align-items:center;gap:6px">${linhasMissoes(e)}<span style="flex:none;display:flex;align-items:center;gap:4px"><span data-sa="sim" role="button" aria-label="Saiu" style="color:#1f8a4c;font-size:22px;font-weight:700;line-height:1;padding:4px 8px;cursor:pointer">\u2713\uFE0E</span><span data-sa="nao" role="button" aria-label="Não saiu" style="color:#c0262d;font-size:20px;line-height:1;padding:4px 8px;cursor:pointer">\u2715\uFE0E</span></span></div>
       ${saiuNao?`<div class="checks saop" style="grid-template-columns:1fr;margin-top:6px;gap:2px">
@@ -3882,7 +3885,38 @@ function cardMil(p,i){
     avisar('Missão registrada. A PQ-2 foi para "Finalizar PQ-2".');
   }
   const nomeFin=x=>(x.pqNum?'PQ-2 '+nn2(x.pqNum)+' · ':'')+fmtCurto(x.dt)+' - '+(x.st&&x.st.nrMissao?'Missão '+x.st.nrMissao+' - ':'')+((parseInt(String((x.st&&x.st.nrOrdem)||'').replace(/\D/g,''),10)||0)?parseInt(String(x.st.nrOrdem).replace(/\D/g,''),10)+'º Avião - ':'')+x.aer+' · '+rotPer(normPer(x.per));
+  /* trimestre dos saltos (só quando a data cai em dois trimestres ao mesmo tempo): conferência e troca na mão */
+  function triSaltosFin(){
+    if(!finMode) return null; const it=finMode.item, trs=trisDaData(it.dt); if(trs.length<2) return null;
+    const lista=[];
+    militares.forEach(m=>{ if(!(m.hist||[]).some(h=>h.data===it.dt&&h.res==='saltou'&&(!h.aer||h.aer===it.aer))) return;
+      let idx=-1; (m.saltos||[]).forEach((x,k)=>{ if(x.data===it.dt) idx=k; }); if(idx<0) return;
+      lista.push({m,tri:{ano:m.saltos[idx].ano,n:m.saltos[idx].tri}}); });
+    return {dt:it.dt,trs,lista};
+  }
+  function mudarTriSalto(m,dt,to){
+    let idx=-1; (m.saltos||[]).forEach((x,k)=>{ if(x.data===dt) idx=k; }); if(idx<0) return;
+    const sv=m.saltos[idx], tipo=sv.tipo, q=qtdSalto(sv), obs=sv.obs;
+    removerSalto(m,idx,triAtual); registrarSalto(m,tipo,dt,to,true,q);
+    const n=m.saltos[m.saltos.length-1]; if(obs) n.obs=obs; n.man=1;
+    if(!(to.ano===triAtual.ano&&to.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1);
+  }
+  const triMov=new Set();
+  function renderTriFin(){
+    const d=$('pq2TriCard'); if(!d) return;
+    const T=triSaltosFin(); if(!T||!T.lista.length){ d.style.display='none'; d.innerHTML=''; return; }
+    d.style.display='';
+    const ab=(d.querySelector('details')||{}).open;
+    const por=T.trs.map(t=>({t,l:T.lista.filter(x=>x.tri.ano===t.ano&&x.tri.n===t.n)}));
+    const resumo=por.filter(g=>g.l.length).map(g=>g.l.length+' no '+g.t.n+'º').join(' · ');
+    d.innerHTML='<details class="res"'+(ab?' open':'')+'><summary>Trimestre dos saltos<span style="margin-left:auto;margin-right:6px;font-size:13px;font-weight:500">'+esc(resumo)+'</span></summary>'
+      +(()=>{ const A=por[0], B=por[por.length-1]; const vis=T.lista.filter(x=>(x.tri.ano===A.t.ano&&x.tri.n===A.t.n)||triMov.has(String(x.m.nrPqdt)));
+        const head='<div class="small" style="margin:6px 0 2px">'+(vis.length?'Ainda não saltaram no '+A.t.n+'º tri/'+A.t.ano+' e contam nele. Os demais contam no '+B.t.n+'º tri/'+B.t.ano+'.':'Todos contam no '+B.t.n+'º tri/'+B.t.ano+'.')+'</div>';
+        return head+vis.map(x=>{ const o=(x.tri.ano===A.t.ano&&x.tri.n===A.t.n)?B:A; return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding:6px 0;font-size:14px"><span>'+esc(fmtPosto(x.m.posto))+' <b>'+esc(nomeG(x.m).toUpperCase())+'</b></span><button type="button" class="ghost" data-tri="'+esc(x.m.nrPqdt)+'" data-to="'+o.t.ano+'-'+o.t.n+'" style="margin:0;height:28px;min-height:0;padding:0 12px;width:auto;flex:none;font-size:13px">'+x.tri.n+'º tri · trocar</button></div>'; }).join(''); })()
+      +'</details>';
+  }
   function renderFinPQ2(){
+    try{ renderTriFin(); }catch(e){}
     const d=$('pq2Fin'); if(!d) return;
     const od=d.querySelector('details.res'), ab=finMode?true:(od?od.open:false);
     const l=pq2Fin.slice().sort((a,b)=>a.dt<b.dt?-1:a.dt>b.dt?1:(a.mi-b.mi));
@@ -3893,12 +3927,13 @@ function cardMil(p,i){
   function entrarFin(id){
     const it=pq2Fin.find(x=>x.id===id); if(!it||finMode) return;
     finMode={item:it,bk:{pq2:pq2,escalaAtual:escalaAtual,ger:pq2GerOk}};
+    triMov.clear();
     const pad=pq2.equipePadrao;
     pq2=clonar(it.st); pq2.por={}; pq2.equipePadrao=pad; pq2GerOk=null;
     escalaAtual=Object.assign({confirmada:true},clonar(it.esc));
     $('tab-pq2').classList.add('finmode');
     const b=$('pq2FinBar'); b.style.display='';
-    b.innerHTML='<div class="row"><button class="ghost" style="margin:0;height:44px;padding:0 14px" id="finVoltar">Voltar</button><button class="ghost" style="margin:0;height:44px;padding:0 14px" id="finOk">Salvar</button></div>';
+    b.innerHTML='<div style="display:flex;gap:10px;justify-content:center"><button class="ghost" style="margin:0;height:32px;min-height:0;padding:0 22px;width:auto;flex:none;font-size:14px" id="finVoltar">Voltar</button><button class="ghost" style="margin:0;height:32px;min-height:0;padding:0 22px;width:auto;flex:none;font-size:14px;color:#0A3FA6;border-color:#0A3FA6" id="finOk">Salvar</button></div>';
     renderPQ2(); try{ const dc=$('pq2Campos').querySelector('details.res'); if(dc) dc.open=true; }catch(e){} renderFinPQ2(); window.scrollTo(0,0);
   }
   function sairFin(){
@@ -3940,6 +3975,9 @@ function cardMil(p,i){
     setTimeout(async()=>{ try{ await cxPoll(); const l=cxMsgs.filter(m=>m.tipo==='final'&&m.meta&&m.meta.data===it.dt&&m.meta.aer===it.aer); for(const m of l) await cxReceber(m.arq); }catch(e){} },400);
   }
   function bindFin(){
+    $('pq2TriCard').addEventListener('click',ev=>{ const b=ev.target.closest('[data-tri]'); if(!b||!finMode) return;
+      const m=militares.find(x=>String(x.nrPqdt)===b.dataset.tri); if(!m) return; const [a,n]=b.dataset.to.split('-').map(Number);
+      triMov.add(String(m.nrPqdt)); mudarTriSalto(m,finMode.item.dt,{ano:a,n}); salvar(); try{ renderLista(); }catch(e){} renderTriFin(); });
     $('pq2Fin').addEventListener('click',async ev=>{
       const x=ev.target.closest('[data-fx]'); if(!x){ const e=ev.target.closest('[data-fe]'); if(e){ entrarFin(e.dataset.fe); return; } }
       if(x){ if(await perguntar('Descartar esta PQ-2 sem arquivar? Os saltos já registrados continuam.')){ if(finMode&&finMode.item.id===x.dataset.fx) sairFin(); pq2Fin=pq2Fin.filter(y=>y.id!==x.dataset.fx); salvarFin(); renderFinPQ2(); } }
