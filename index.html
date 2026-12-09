@@ -11,6 +11,7 @@
 <title>PQ-4</title>
 <meta name="apple-mobile-web-app-title" content="PQ-4">
 <style>
+#cxHomeDot{width:15px;height:15px;margin-left:10px}
 .cxDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e02b2b;margin-left:8px;vertical-align:middle;animation:cxp 1.4s infinite}
 @keyframes cxp{0%{box-shadow:0 0 0 0 rgba(224,43,43,.6)}70%{box-shadow:0 0 0 7px rgba(224,43,43,0)}100%{box-shadow:0 0 0 0 rgba(224,43,43,0)}}
 .pill{padding:8px 12px!important;font-size:13px!important;min-height:0!important;height:36px;margin:8px 0 0!important}.fileRow{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:4px 4px 4px 10px;margin-top:6px;background:rgba(255,255,255,.5)}.fnome{flex:1;min-width:0}.fnome b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fnome span{font-size:11px;line-height:1.2;color:var(--muted)}.fbtn{margin:0;background:var(--accent);color:#fff!important;border-radius:10px;padding:8px 12px;font-weight:600;font-size:13px;cursor:pointer;flex:none}.fileHide{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
@@ -297,6 +298,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
 
 <section id="tab-pq2" class="hide">
   <div id="pq2Cx"></div>
+  <div id="pq2Env"></div>
   <div class="card" id="pq2FinBar" style="display:none"></div>
   <div id="pq2Escalas" style="margin-bottom:10px"></div>
   <div id="pq2Aviso" class="warn"></div>
@@ -313,7 +315,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   </div>
   <div class="card">
     <details class="res"><summary><span>Escalados (<span id="pq2NEsc">0</span>)</span></summary>
-    <div id="pq2Esc" style="margin-top:6px"></div></details>
+    <div id="pq2EscLeg" class="small" style="margin-top:6px;font-weight:600"></div><div id="pq2Esc" style="margin-top:6px"></div></details>
   </div>
   <div class="card" id="pq2ResumoCard">
     <details class="res"><summary>Resumo de distribuição de paraquedas (aberturas)<span style="margin-left:auto;margin-right:6px" id="pq2TotalS">0</span></summary>
@@ -2120,6 +2122,11 @@ if(typeof document!=='undefined'){
     const ir=()=>{ const r=$('resultado'); if(!r||!r.firstElementChild) return; const y=r.getBoundingClientRect().top+(window.pageYOffset||0)-110; window.scrollTo(0,Math.max(0,y)); };
     ir(); setTimeout(ir,80); setTimeout(ir,350);
   }
+  // depois de confirmar: desce até o fim do resultado, onde estão Escala confirmada / Enviar / Refazer / Abrir PQ-2
+  function descerResultado(){
+    const ir=()=>{ const r=$('resultado'); if(!r||!r.firstElementChild) return; const y=r.getBoundingClientRect().bottom+(window.pageYOffset||0)-window.innerHeight+24; window.scrollTo(0,Math.max(0,y)); };
+    ir(); setTimeout(ir,80); setTimeout(ir,350);
+  }
   function confirmar(){
     if(!ultimo) return;
     guardarEscala();
@@ -2127,7 +2134,7 @@ if(typeof document!=='undefined'){
     pend=pend.filter(x=>x.data!==escalaAtual.data); salvarPend();
     salvarEsc();
     puxarDaEscala(); renderEscalasPQ2();
-    renderResultado(); rolarResultado();
+    renderResultado(); descerResultado();
     if(fila.length){ const datas=fila.map(r=>r.u.data).sort(); const ant=fmtCurto(escalaAtual.data); abrirRascunho(datas[0]); avisar('Escala de '+ant+' confirmada. Agora a de '+fmtCurto(ultimo.data)+'.'); }
   }
   // abre o rascunho de outra data (o atual: se confirmado vai para as pendentes; se não, volta para a fila)
@@ -3326,6 +3333,7 @@ function cardMil(p,i){
     $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b>${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small">${esc(r.obs||'SALTADOR')}</div></div>${ehSaltFun(r)?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
     if(escalaAtual&&!escalaAtual.resultado&&!finMode) $('pq2Esc').insertAdjacentHTML('beforeend','<button class="ghost danger" id="pq2CancEsc" style="margin:10px 0 0;width:100%;height:40px;padding:0 14px;font-size:15px">Cancelar escala</button>');
     $('pq2NEsc').textContent=vis.length;
+    { const lg=$('pq2EscLeg'); if(lg) lg.textContent=pq2&&pq2.aer?(fmtCurto(pq2.data||'')+' · '+pq2.aer+' · '+(pq2.nrOrdem||'1')+'º AV – '+rotPer(pq2.periodo).replace(/^./,c=>c.toUpperCase())):''; try{ cxEnvRender(); }catch(e){} }
   }
   function renderListaPQ2(){
     pq2.lista.forEach(r=>{ if(r.obs==='CHEFE DA EQUIPE PREC') r.obs='CH EQ PREC'; });
@@ -3485,17 +3493,25 @@ function cardMil(p,i){
     return rows;
   }
   const cxRotAv=(av,per)=>av+'º AV – '+rotPer(per).replace(/^./,c=>c.toUpperCase());
+  const cxEnvId=m=>[cxCfg().om,escalaAtual.data,m.aer,normPer(m.periodo),cxAvDe(m)].join('|');
+  const cxLegenda=o=>fmtCurto(o.dt)+' · '+o.aer+' · '+cxRotAv(o.av||1,o.per);
   function cxBotaoEnviar(){
     const mis=cxEnviaveis(); if(!mis.length) return '';
-    const log=envLog().filter(x=>x.dt===escalaAtual.data);
-    const st=log.length?'<div style="margin-top:10px;border:1px solid #9fd1ae;background:#f2fbf4;color:#1f6b3a;font-size:14px;border-radius:13px;padding:8px 12px">'+log.slice(-4).map(x=>'✓ '+esc(x.aer)+' '+esc(cxRotAv(x.av||1,x.per))+' enviada para <b>'+esc(x.para)+'</b> · '+horaCx(x.ts)).join('<br>')+'</div>':'';
-    return '<div style="display:flex;justify-content:center;margin-top:10px"><button class="primary" id="cxEnviar" style="width:150px;height:34px;min-height:0;margin:0;padding:0;border-radius:17px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #111">Enviar escala ➤</button></div>'+st;
+    const lg=envLog(), ja=mis.some(m=>lg.some(x=>x.envId===cxEnvId(m)));
+    return '<div style="display:flex;justify-content:center;margin-top:10px"><button class="primary" id="cxEnviar" style="width:'+(ja?'170':'150')+'px;height:34px;min-height:0;margin:0;padding:0;border-radius:17px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #111">'+(ja?'Reenviar escala':'Enviar escala')+' ➤</button></div>';
+  }
+  // status de envio fixo no topo da PQ-2
+  function cxEnvRender(){
+    const d=$('pq2Env'); if(!d) return;
+    const e=escalaAtual; if(!e||!e.confirmada){ d.innerHTML=''; return; }
+    const log=envLog().filter(x=>x.dt===e.data);
+    d.innerHTML=log.length?'<div style="margin:0 0 10px;border:1px solid #9fd1ae;background:#f2fbf4;color:#1f6b3a;font-size:14px;border-radius:13px;padding:8px 12px">'+log.slice(-4).map(x=>'✓ '+esc(cxLegenda(x))+'<br><span style="color:#445">enviada para <b>'+esc(x.para)+'</b> · '+horaCx(x.ts)+'</span>').join('<hr style="border:0;border-top:1px solid #cfe8d6;margin:6px 0">')+'</div>':'';
   }
   async function cxAbrirEnvio(){
     if(!cxCfg().ok){ avisar('Para enviar, preencha em Dados > Quadro do QG > Configuração: endereço do script, nome da OM e chave.'); return; }
     const mis=cxEnviaveis(); if(!mis.length) return;
     const el=document.createElement('div'); el.id='cxSheet';
-    el.innerHTML='<div style="position:fixed;inset:0;background:rgba(20,35,80,.35);z-index:9998" data-cx="x"></div><div style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#fff;border-radius:22px 22px 0 0;padding:18px 16px 26px;box-shadow:0 -6px 24px rgba(0,0,0,.18);max-height:85vh;overflow:auto"><div style="font-size:19px;font-weight:700;color:#1a3f8f">Enviar escala</div><div id="cxLista" style="margin:10px 0 12px"></div><label style="font-size:13px;color:#667">Para qual OM?</label><select id="cxOm" style="width:100%;margin:4px 0 6px;font-size:16px;height:44px"><option value="">Carregando…</option></select><div id="cxMsgEnv" class="small" style="min-height:18px;margin:2px 0 10px"></div><div style="display:flex;gap:10px;justify-content:center"><button type="button" data-cx="x" style="width:120px;height:36px;min-height:0;margin:0;padding:0;border-radius:18px;font-size:14px;color:#b3342a;background:#fff6f6;border:1px solid #d9a1a1;box-shadow:none">Cancelar</button><button type="button" class="primary" id="cxOk" data-cx="ok" style="width:120px;height:36px;min-height:0;margin:0;padding:0;border-radius:18px;font-size:15px">Enviar</button></div></div>';
+    el.innerHTML='<div style="position:fixed;inset:0;background:rgba(20,35,80,.35);z-index:9998" data-cx="x"></div><div style="position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#fff;border-radius:22px 22px 0 0;padding:18px 16px 26px;box-shadow:0 -6px 24px rgba(0,0,0,.18);max-height:85vh;overflow:auto"><div style="font-size:19px;font-weight:700;color:#1a3f8f">'+(mis.some(m=>envLog().some(x=>x.envId===cxEnvId(m)))?'Reenviar escala':'Enviar escala')+'</div><div id="cxLista" style="margin:10px 0 12px"></div><label style="font-size:13px;color:#667">Para qual OM?</label><select id="cxOm" style="width:100%;margin:4px 0 6px;font-size:16px;height:44px"><option value="">Carregando…</option></select><div id="cxMsgEnv" class="small" style="min-height:18px;margin:2px 0 10px"></div><div style="display:flex;gap:10px;justify-content:center"><button type="button" data-cx="x" style="width:120px;height:36px;min-height:0;margin:0;padding:0;border-radius:18px;font-size:14px;color:#b3342a;background:#fff6f6;border:1px solid #d9a1a1;box-shadow:none">Cancelar</button><button type="button" class="primary" id="cxOk" data-cx="ok" style="width:120px;height:36px;min-height:0;margin:0;padding:0;border-radius:18px;font-size:15px">Enviar</button></div></div>';
     document.body.appendChild(el);
     $('cxLista').innerHTML=mis.map(m=>{ const n=cxRows(m).length; return '<label style="display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:14px"><input type="checkbox" checked data-mi="'+m.mi+'" style="width:20px;height:20px;margin:0;flex:none;padding:0"><span style="flex:1;min-width:0"><b style="color:#1a3f8f">'+esc(cxRotAv(cxAvDe(m),m.periodo))+'</b> · '+esc(m.aer)+' · '+esc(fmtCurto(escalaAtual.data))+' · '+n+' pessoa(s)</span></label>'; }).join('');
     const sel=$('cxOm'), pre=$('cxMsgEnv');
@@ -3511,14 +3527,14 @@ function cardMil(p,i){
       b.disabled=true; pre.textContent='Enviando…'; const c=cxCfg(); let ok=0, erro='';
       for(const mi of sels){
         const m=escalaAtual.missoes.find(x=>x.mi===mi); if(!m) continue;
-        const rows=cxRows(m), av=cxAvDe(m), envId=[c.om,escalaAtual.data,m.aer,normPer(m.periodo),av].join('|');
-        const meta={aer:m.aer,data:escalaAtual.data,periodo:normPer(m.periodo),salto:m.salto||'SA',av,n:rows.length,nomes:rows.map(r=>((r.posto||'')+' '+(r.guerra||r.nome||'')).trim())};
+        const rows=cxRows(m), av=cxAvDe(m), envId=cxEnvId(m), pess=rows.map(r=>({nr:String(r.nr||'').replace(/\D/g,''),nome:((r.posto||'')+' '+(r.guerra||r.nome||'')).trim()}));
+        const meta={aer:m.aer,data:escalaAtual.data,periodo:normPer(m.periodo),salto:m.salto||'SA',av,n:rows.length,nomes:pess.map(x=>x.nome),pess};
         try{
           const j=await cxChamar({acao:'enviar',para,tipo:'escala',envId,meta,dados:{rows}});
-          const l=envLog().filter(x=>x.envId!==envId); l.push({envId,para,ts:j.ts||Date.now(),dt:escalaAtual.data,aer:m.aer,per:normPer(m.periodo),av}); envSalvar(l); ok++;
+          const l=envLog().filter(x=>x.envId!==envId); l.push({envId,para,ts:j.ts||Date.now(),dt:escalaAtual.data,aer:m.aer,per:normPer(m.periodo),av}); envSalvar(l); ok++; cxEnvRender();
         }catch(er){ erro=er.message; }
       }
-      if(ok&&!erro){ el.remove(); renderResultado(); avisar('Escala enviada para '+para+'.'); }
+      if(ok&&!erro){ el.remove(); renderResultado(); cxEnvRender(); avisar('Escala enviada para '+para+'. O status fica no topo da PQ-2.'); }
       else { b.disabled=false; pre.textContent=(ok?ok+' enviada(s). ':'')+'Falhou: '+(erro||'sem conexão')+'. Tente de novo.'; if(ok) renderResultado(); }
     };
   }
@@ -3536,16 +3552,26 @@ function cardMil(p,i){
     if(!d) return;
     if(!cxMsgs.length){ d.innerHTML=''; return; }
     const card=m=>{
-      const t=m.meta||{}, fin=m.tipo==='final', nomes=t.nomes||[];
-      return '<div style="background:#fff;border:1px solid #c5d3f0;border-radius:14px;padding:10px 12px;margin:0 0 6px">'
+      const t=m.meta||{}, fin=m.tipo==='final', canc=m.tipo==='cancela', nomes=t.nomes||[];
+      const prev=m.tipo==='escala'?cxRecLog().find(x=>x.envId===m.id):null;
+      let extra='';
+      if(prev){
+        const nv=new Set((t.pess||[]).map(x=>x.nr)), nvAnt=new Set((prev.pess||[]).map(x=>x.nr));
+        const sai=(prev.pess||[]).filter(x=>!nv.has(x.nr)).map(x=>x.nome), entra=(t.pess||[]).filter(x=>!nvAnt.has(x.nr)).map(x=>x.nome);
+        extra='<div style="font-size:13px;margin-top:4px;color:#334">'+(sai.length?'<b>Sai:</b> '+sai.map(esc).join(', ')+'<br>':'')+(entra.length?'<b>Entra:</b> '+entra.map(esc).join(', '):'')+((!sai.length&&!entra.length)?'Mesmos nomes, dados atualizados.':'')+'</div>';
+      }
+      return '<div style="background:#fff;border:1px solid '+((prev||canc)?'#e08a8a':'#c5d3f0')+';border-radius:14px;padding:10px 12px;margin:0 0 6px">'
        +'<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:17px;color:#1a3f8f">'+esc(m.de)+'</b><span style="font-size:12px;color:#667">'+horaCx(m.ts)+'</span></div>'
-       +'<div style="font-size:14px;margin-top:3px">'+esc(t.aer||'')+' · '+esc(fmtCurto(t.data||''))+'</div>'
+       +((prev||canc)?'<div style="font-size:13px;font-weight:700;color:#b3342a;margin-top:2px;display:flex;align-items:center;gap:6px"><span class="cxDot" style="margin:0"></span>'+(canc?'Escala cancelada':'Atualização')+'</div>':'')+'<div style="font-size:14px;margin-top:3px">'+esc(t.aer||'')+' · '+esc(fmtCurto(t.data||''))+'</div>'
        +'<div style="font-size:14px;font-weight:600;color:#1a3f8f;margin-top:1px">'+(fin?'PQ-2 finalizada · ':'')+(t.av?esc(cxRotAv(t.av,t.periodo)):esc(rotPer(t.periodo)))+'</div>'
-       +(fin?'':'<div data-cxv="'+esc(m.arq)+'" style="display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#445;margin-top:2px;cursor:pointer"><span>'+(t.n||nomes.length)+' saltadores</span><span style="font-size:12px;color:#1a3f8f">'+(cxVer[m.arq]?'▲':'▼')+'</span></div>'+(cxVer[m.arq]?'<div style="font-size:13px;color:#334;margin-top:4px;line-height:1.5">'+nomes.map(esc).join('<br>')+'</div>':''))
-       +'<div style="display:flex;gap:10px;margin-top:16px;justify-content:center"><button type="button" data-cxr="'+esc(m.arq)+'" style="height:30px;min-height:0;margin:0;padding:0;border-radius:15px;font-size:13px;font-weight:600;width:96px;color:#b3342a;background:#fff6f6;border:1px solid #d9a1a1;box-shadow:none">Recusar</button><button type="button" class="primary" data-cxo="'+esc(m.arq)+'" style="height:30px;min-height:0;margin:0;padding:0;border-radius:15px;font-size:13px;font-weight:600;width:96px">Receber</button></div></div>';
+       +extra+((fin||canc)?'':'<div data-cxv="'+esc(m.arq)+'" style="display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#445;margin-top:2px;cursor:pointer"><span>'+(t.n||nomes.length)+' saltadores</span><span style="font-size:12px;color:#1a3f8f">'+(cxVer[m.arq]?'▲':'▼')+'</span></div>'+(cxVer[m.arq]?'<div style="font-size:13px;color:#334;margin-top:4px;line-height:1.5">'+nomes.map(esc).join('<br>')+'</div>':''))
+       +'<div style="display:flex;gap:10px;margin-top:16px;justify-content:center"><button type="button" data-cxr="'+esc(m.arq)+'" style="height:30px;min-height:0;margin:0;padding:0;border-radius:15px;font-size:13px;font-weight:600;width:96px;color:#b3342a;background:#fff6f6;border:1px solid #d9a1a1;box-shadow:none">'+(canc?'Manter':'Recusar')+'</button><button type="button" class="primary" data-cxo="'+esc(m.arq)+'" style="height:30px;min-height:0;margin:0;padding:0;border-radius:15px;font-size:13px;font-weight:600;width:96px">'+(canc?'Remover':'Receber')+'</button></div></div>';
     };
     d.innerHTML='<button type="button" class="primary" id="cxFaixa" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:40px;margin:0 0 6px;padding:0 14px;font-size:15px;font-weight:600;border-radius:13px"><span class="cxDot" style="margin:0;border:1.5px solid #fff"></span>Receber PQ-2 ('+cxMsgs.length+')<span style="margin-left:auto;font-size:11px">'+(cxAberto?'▲':'▼')+'</span></button>'+(cxAberto?cxMsgs.map(card).join(''):'');
   }
+  const KEY_CXREC='pq4_cxrec';
+  const cxRecLog=()=>{ try{ const l=JSON.parse(localStorage.getItem(KEY_CXREC)||'[]'); return Array.isArray(l)?l:[]; }catch(e){ return []; } };
+  const cxRecSalvar=l=>{ try{ localStorage.setItem(KEY_CXREC,JSON.stringify(l.slice(-80))); }catch(e){} };
   async function cxApagar(arq){ try{ await cxChamar({acao:'apagar',arq}); }catch(e){} cxMsgs=cxMsgs.filter(x=>x.arq!==arq); cxRender(); }
   async function cxReceber(arq){
     const m=cxMsgs.find(x=>x.arq===arq); if(!m) return;
@@ -3557,18 +3583,44 @@ function cardMil(p,i){
       const dt=e?e.dt:t.data, aer=e?e.aer:t.aer, per=e?e.per:t.periodo;
       const x=pq2Arq.find(y=>y.dt===dt&&y.aer===aer&&(!y.per||!per||y.per===per));
       if(!x){ avisar('Esta PQ-2 ainda não tem correspondente arquivada aqui. Marque "Missão saiu?" na sua PQ-2 primeiro e depois toque em Receber.'); return; }
+      // NS: militares desta OM que a outra OM marcou como NS e que aqui constam como "saltou"
+      const cand=[]; (t.ns||[]).forEach(nr=>{
+        const m=militares.find(p=>String(p.nrPqdt||'').replace(/\D/g,'')===String(nr));
+        if(!m) return;
+        const ja=(x.fin&&x.fin.st&&x.fin.st.nsProc||[]).map(String).includes(String(nr));
+        const salt=(m.hist||[]).some(h=>h.data===x.dt&&h.res==='saltou'&&(!h.aer||h.aer===x.aer));
+        if(!ja&&salt) cand.push(m);
+      });
+      let corr=0;
+      if(cand.length&&await perguntar(cand.length+' militar(es) da sua OM ficaram NS na PQ-2 de '+full.de+': '+cand.map(m=>m.posto+' '+nomeG(m)).join(', ')+'. Corrigir? O salto deles é desfeito.')){
+        cand.forEach(m=>{ if(corrigirNS(m,{dt:x.dt,aer:x.aer})){ corr++; if(x.fin&&x.fin.st){ x.fin.st.ns=x.fin.st.ns||{}; x.fin.st.ns[String(m.nrPqdt).replace(/\D/g,'')]=true; x.fin.st.nsProc=(x.fin.st.nsProc||[]).concat([String(m.nrPqdt).replace(/\D/g,'')]); } } });
+        if(corr){ salvar(); try{ renderLista(); }catch(e){} }
+      }
       x.html=dd.html; x.recebidaDe=full.de; salvarArq(); renderArqPQ2();
-      await cxApagar(arq); avisar('PQ-2 arquivada atualizada com a versão de '+full.de+'. Os saltos não foram contados de novo.'); return;
+      await cxApagar(arq); avisar('PQ-2 arquivada atualizada com a versão de '+full.de+'.'+(corr?' '+corr+' NS corrigido(s).':' Os saltos não foram contados de novo.')); return;
+    }
+    if(full.tipo==='cancela'){
+      const lg=cxRecLog(), pv=lg.find(x=>x.envId===(t.envId||''));
+      if(!pv){ await cxApagar(arq); avisar('Nada para remover: essa escala não foi recebida aqui.'); return; }
+      const nrs=new Set((pv.pess||[]).map(x=>x.nr)); let n=0;
+      if(pq2&&Array.isArray(pq2.lista)){ const antes=pq2.lista.length; pq2.lista=pq2.lista.filter(r=>r.auto||!(r.env===pv.envId||nrs.has(String(r.nr||'').replace(/\D/g,'')))); n=antes-pq2.lista.length; pq2.origens=(pq2.origens||[]).filter(o=>o.envId!==pv.envId); salvarPQ2(); renderListaPQ2(); }
+      cxRecSalvar(lg.filter(x=>x.envId!==pv.envId));
+      await cxApagar(arq); avisar(full.de+' cancelou a escala. '+n+' nome(s) removido(s) da PQ-2.'); return;
     }
     if(!pq2||!pq2.aer){ avisar('Abra a PQ-2 do avião (gere a escala do avião e toque em Abrir PQ-2) e depois toque em Receber.'); return; }
     if(pq2.data!==t.data||pq2.aer!==t.aer){ if(!(await perguntar('A PQ-2 aberta é '+pq2.aer+' de '+fmtCurto(pq2.data||'')+' e este envio é '+(t.aer||'')+' de '+fmtCurto(t.data||'')+'. Colocar essas pessoas nela mesmo assim?'))) return; }
     pq2.lista=Array.isArray(pq2.lista)?pq2.lista:[];
+    const lg0=cxRecLog(), pv0=lg0.find(x=>x.envId===full.id);
+    if(pv0){ const ant=new Set((pv0.pess||[]).map(x=>x.nr)); pq2.lista=pq2.lista.filter(r=>r.auto||!(r.env===full.id||ant.has(String(r.nr||'').replace(/\D/g,'')))); }
     const ja=new Set(pq2.lista.map(r=>String(r.nr||'').replace(/\D/g,'')).filter(Boolean)); let n=0;
-    (dd.rows||[]).forEach(r=>{ const nr=String(r.nr||'').replace(/\D/g,''); if(nr&&ja.has(nr)) return; pq2.lista.push({om:r.om||full.de,posto:r.posto||'',nr:r.nr||'',nome:r.nome||'',guerra:r.guerra||'',obs:r.obs||'SALTADOR'}); n++; });
+    (dd.rows||[]).forEach(r=>{ const nr=String(r.nr||'').replace(/\D/g,''); if(nr&&ja.has(nr)) return; pq2.lista.push({om:r.om||full.de,posto:r.posto||'',nr:r.nr||'',nome:r.nome||'',guerra:r.guerra||'',obs:r.obs||'SALTADOR',env:full.id}); n++; });
+    cxRecSalvar(lg0.filter(x=>x.envId!==full.id).concat([{envId:full.id,de:full.de,pess:t.pess||[],ts:Date.now()}]));
     pq2.origens=(pq2.origens||[]).filter(o=>!(o.om===full.de&&o.envId===full.id)); pq2.origens.push({om:full.de,envId:full.id});
     salvarPQ2(); renderListaPQ2();
-    await cxApagar(arq); avisar(n+' pessoa(s) de '+full.de+' entraram na PQ-2.');
+    await cxApagar(arq); avisar(pv0?'Lista de '+full.de+' atualizada na PQ-2.':n+' pessoa(s) de '+full.de+' entraram na PQ-2.');
   }
+  // nº Pqdt dos militares marcados NS na PQ-2 finalizada
+  const nsDaArq=x=>{ const n=(x&&x.fin&&x.fin.st&&x.fin.st.ns)||{}; return Object.keys(n).filter(k=>n[k]&&/^\d+$/.test(k)); };
   // reenvia a PQ-2 finalizada às OMs que cederam saltadores
   async function cxReenviar(x){
     const por={}; (x.origens||[]).forEach(o=>{ (por[o.om]=por[o.om]||[]).push(o.envId); });
@@ -3577,11 +3629,30 @@ function cardMil(p,i){
     if(!(await perguntar('Enviar esta PQ-2 finalizada para: '+oms.join(', ')+'?'))) return;
     const ok=[], falha=[];
     for(const om of oms){
-      try{ await cxChamar({acao:'enviar',para:om,tipo:'final',envId:'F|'+x.id+'|'+cxCfg().om,meta:{aer:x.aer,data:x.dt,periodo:x.per||'',envIds:por[om]},dados:{html:x.html}}); ok.push(om); }
+      try{ await cxChamar({acao:'enviar',para:om,tipo:'final',envId:'F|'+x.id+'|'+cxCfg().om,meta:{aer:x.aer,data:x.dt,periodo:x.per||'',envIds:por[om],ns:nsDaArq(x)},dados:{html:x.html}}); ok.push(om); }
       catch(er){ falha.push(om+' ('+er.message+')'); }
     }
     avisar((ok.length?'Enviada para '+ok.join(', ')+'. ':'')+(falha.length?'Falhou: '+falha.join('; ')+'.':''));
   }
+  const cxEnviosDaEscala=()=>{ const e=escalaAtual; return (e&&!e.resultado)?envLog().filter(x=>x.dt===e.data):[]; };
+  async function cxAvisarCancelamento(envs){
+    if(!envs.length) return;
+    const ids=new Set(envs.map(x=>x.envId));
+    envSalvar(envLog().filter(x=>!ids.has(x.envId))); cxEnvRender();
+    const oms=[...new Set(envs.map(x=>x.para))];
+    const av=await caixa('Esta escala foi enviada para '+oms.join(', ')+'. Avisar a OM do cancelamento?',[['Não avisar',false,'ghost'],['Avisar',true,'primary']]);
+    if(!av) return;
+    let ok=0; const falha=[];
+    for(const e of envs){
+      try{
+        const j=await cxChamar({acao:'retirar',para:e.para,envId:e.envId});
+        if(!j.existia) await cxChamar({acao:'enviar',para:e.para,tipo:'cancela',envId:'X|'+e.envId,meta:{aer:e.aer,data:e.dt,periodo:e.per,av:e.av,envId:e.envId},dados:{}});
+        ok++;
+      }catch(er){ falha.push(e.para+' ('+er.message+')'); }
+    }
+    avisar((ok?'Aviso enviado. ':'')+(falha.length?'Falhou: '+falha.join('; ')+'.':''));
+  }
+  { const _canc=cancelarEscala; cancelarEscala=function(){ const envs=cxEnviosDaEscala(); _canc.apply(this,arguments); cxAvisarCancelamento(envs); }; }
   function bindCorreio(){
     const d=$('pq2Cx'); if(d) d.addEventListener('click',ev=>{
       if(ev.target.closest('#cxFaixa')){ cxAberto=!cxAberto; cxRender(); return; }
