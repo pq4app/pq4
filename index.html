@@ -1187,6 +1187,7 @@ function nomeMk(m){
   return i<0?n:n.slice(0,i)+'\u0001'+g+'\u0002'+n.slice(i+g.length);
 }
 // versão sem acento e em maiúsculas, mantendo o mesmo tamanho (para achar o nome de guerra dentro do nome mesmo com acento/caixa diferentes)
+const fmtPosto=t=>String(t||'').trim().split(/\s+/).map(w=>/^(EV|EP)$/i.test(w)?w.toUpperCase():w.toLowerCase().replace(/[a-zà-ú]/,c=>c.toUpperCase())).join(' ');
 const semAcentoLen=t=>Array.from(String(t||'')).map(c=>{ const x=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(); return x.length===1?x:c.toUpperCase(); }).join('');
 function acharGuerra(nome,guerra){
   const n=semAcentoLen(nome), g=semAcentoLen(guerra).replace(/\s+/g,' ').trim();
@@ -3435,7 +3436,11 @@ function cardMil(p,i){
 
   const guerraDeNome=nm=>{ const k=semAcentoLen(nm).replace(/\s+/g,' ').trim(); const m=k&&militares.find(x=>semAcentoLen(x.nome).replace(/\s+/g,' ').trim()===k); return m?m.guerra||'':''; };
   const guerraDeNr=nr=>{ const d=String(nr||'').replace(/\D/g,''); const m=d&&militares.find(x=>String(x.nrPqdt)===d); return m?m.guerra||'':''; };
-  function msAvHTML(){ return esc(String(pq2.msAv||'').toUpperCase()); }
+  function msAvHTML(){
+    const t=String(pq2.msAv||'').toUpperCase().replace(/\s+/g,' ').trim(); let hit=null;
+    militares.forEach(m=>{ const k=(String(m.posto||'')+' '+String(m.guerra||m.nome||'')).toUpperCase().replace(/\s+/g,' ').trim(); if(k===t) hit=m; });
+    return hit?esc(fmtPosto(hit.posto))+' '+esc(String(hit.guerra||hit.nome||'').toUpperCase()):esc(t);
+  }
   let verPrevGlobal=null;
   let pq2Fechar=false;   // true só ao finalizar: desenha o cancelamento das linhas em branco
   function pq2HTML(){
@@ -3458,7 +3463,7 @@ function cardMil(p,i){
     const dados=[];
     for(let i=0;i<total;i++){
       const r=todos[i]||{};
-      dados.push(`<tr>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center')}${T(e(r.posto||''),1,1,'text-align:center')}${T(e(r.nr||''),1,1,'text-align:center')}${T(nomeComGuerra({nome:r.nome,guerra:r.guerra||guerraDeNr(r.nr)||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
+      dados.push(`<tr>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center')}${T(e(r.nr||''),1,1,'text-align:center')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
     }
     const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center')}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
     const ctr='text-align:center';
