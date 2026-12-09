@@ -195,6 +195,16 @@ main>section:not(.hide){flex:1}
 #tab-vagas .fdrop .fsel{display:flex;align-items:center}
 #tab-vagas .missao{padding:8px;margin:4px 0}
 #tab-vagas .card>.small{display:none}
+#tab-vagas .mg{display:grid;gap:4px 6px;min-width:0}
+#tab-vagas .mg1{grid-template-columns:1.05fr .95fr 1fr;margin-bottom:4px}
+#tab-vagas .mg2{grid-template-columns:1.05fr 1.03fr .92fr}
+#tab-vagas .mg>div{min-width:0}
+#tab-vagas .mg label:not(.fopt){font-size:12.5px}
+#tab-vagas .mg .fdrop .fsel,#tab-vagas .mg input:not([type=checkbox]):not([type=radio]),#tab-vagas .mg select{font-size:15px;padding:0 20px 0 10px}
+#tab-vagas .mg .fdrop .fsel{padding:0 10px}
+#tab-vagas .mg .dw input[readonly]{font-size:14px}
+#tab-vagas .mg input[data-c="nSalt"]{padding:0 10px}
+#tab-vagas .mg .fsel::after{margin-left:4px}
 #tab-vagas .missao .row{margin-bottom:4px}
 #tab-vagas button.ghost,#tab-vagas .missao button{padding:9px 12px;font-size:15px;margin:4px 0}
 #tab-vagas button.primary{margin-top:12px;padding:15px;font-size:18px}
@@ -1836,11 +1846,20 @@ if(typeof document!=='undefined'){
     const rots=rotulosMissoes(missoes);
     $('missoes').innerHTML=missoes.map((m,i)=>`
       <div class="missao">
-        <div class="row" style="padding-right:30px;margin-bottom:8px">
-          <div><label>Data da missão</label><div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(dataMis(m)))}"><input type="date" class="dp" data-dp="mis" data-c="data" data-i="${i}" value="${esc(dataMis(m))}" aria-label="Data da missão"></div></div>
-          <div><label>Tipo de salto</label><select data-i="${i}" data-c="salto" style="height:42px"><option${(m.salto||'SA')==='SA'?' selected':''}>SA</option><option${m.salto==='SL'?' selected':''}>SL</option></select></div>
+        <div class="mg mg1">
+          <div><label>Data</label><div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(dataMis(m)))}"><input type="date" class="dp" data-dp="mis" data-c="data" data-i="${i}" value="${esc(dataMis(m))}" aria-label="Data da missão"></div></div>
+          <div><label>Tipo</label><select data-i="${i}" data-c="salto" style="height:42px"><option${(m.salto||'SA')==='SA'?' selected':''}>SA</option><option${m.salto==='SL'?' selected':''}>SL</option></select></div>
+          <div><label>Período</label>
+            <details class="fdrop">
+              <summary class="fsel">${PER_CAP[normPer(m.periodo)]}</summary>
+              <div class="fpanel esq">${['manha','tarde','noite'].map(v=>`
+                <label class="fopt"><input type="radio" name="per${i}" data-i="${i}" data-c="per" value="${v}" ${normPer(m.periodo)===v?'checked':''}><span>${PER_CAP[v]}</span></label>`).join('')}
+              </div>
+            </details>
+          </div>
+          <button class="mini" data-rm="${i}" aria-label="Remover aeronave" style="position:absolute;top:0;right:0;margin:0;width:26px;height:26px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;border-radius:0"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></button>
         </div>
-        <div class="row">
+        <div class="mg mg2">
           <div><label>Aeronave</label>
             <details class="fdrop">
               <summary class="fsel">${esc(m.aer)}</summary>
@@ -1855,17 +1874,6 @@ if(typeof document!=='undefined'){
               <div class="fpanel">${AERONAVES[m.aer].map(f=>`
                 <label class="fopt"><input type="checkbox" data-i="${i}" data-f="${esc(f)}" ${m.funs.includes(f)?'checked':''}><span>${esc(f)}</span>
                   ${f==='MS EQ'?`<span class="step"><button type="button" data-i="${i}" data-f="${esc(f)}" data-d="-1">−</button><b>${qtdDe(m,f)}</b><button type="button" data-i="${i}" data-f="${esc(f)}" data-d="1">+</button></span>`:''}</label>`).join('')}
-              </div>
-            </details>
-          </div>
-          <button class="mini" data-rm="${i}" aria-label="Remover aeronave" style="position:absolute;top:3px;right:3px;margin:0;width:22px;height:22px;min-height:0;padding:0;font-size:11px;line-height:1;border-radius:7px">✕</button>
-        </div>
-        <div class="row" style="margin-top:8px">
-          <div><label>Período</label>
-            <details class="fdrop">
-              <summary class="fsel">${PER_CAP[normPer(m.periodo)]}</summary>
-              <div class="fpanel esq">${['manha','tarde','noite'].map(v=>`
-                <label class="fopt"><input type="radio" name="per${i}" data-i="${i}" data-c="per" value="${v}" ${normPer(m.periodo)===v?'checked':''}><span>${PER_CAP[v]}</span></label>`).join('')}
               </div>
             </details>
           </div>
