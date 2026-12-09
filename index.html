@@ -3081,6 +3081,7 @@ function cardMil(p,i){
     if(tipo==='saiu') nsHit.forEach(nr=>{ const m=alvo(nr); if(!m) return; m.imped=m.imped||[]; m.imped.push({tipo:'Rodoviária',de:esc.data,ate:esc.data,obs:'N/S'}); });
     if(tipo==='nao' && o.rodov) escalados.forEach(nr=>{ const m=alvo(nr); m.imped=m.imped||[]; m.imped.push({tipo:'Rodoviária',de:esc.data,ate:esc.data,obs:'Missão não saiu'}); });
     esc.resultado={tipo,salto:[...new Set(esc.missoes.map(x=>x.salto||o.salto))].join('/'),briefing:!!o.briefing,rodov:!!o.rodov,em:hojeISO()};
+    envFim(esc.data,'',1);
     salvar(); salvarEsc(); renderLista(); saiuNao=false; renderSaiu(); if(ultimo) renderResultado();
     if(tipo==='saiu'){ try{ enviarParaFinalizar(esc,[...nsNr]); }catch(e){} }
   }
@@ -3089,6 +3090,7 @@ function cardMil(p,i){
     if(!u||!escalaAtual||!escalaAtual.resultado) return;
     militares=u.militares.map(migrar); salvar();
     { const dd=escalaAtual.data; pq2Fin=pq2Fin.filter(x=>x.dt!==dd); salvarFin(); try{ renderFinPQ2(); }catch(e){} }
+    envFim(escalaAtual.data,'',0);
     escalaAtual.resultado=null; salvarEsc(); renderLista(); renderSaiu(); if(ultimo) renderResultado();
   }
   // identificação de cada missão da escala: Missão nº - data - nº do avião - aeronave - período
@@ -3194,7 +3196,7 @@ function cardMil(p,i){
     pq2.data=escalaAtual.data;
     pq2.periodo=normPer(cur.periodo);
     pq2.tipoAv=pq2.aer;
-    { const ix=Math.max(0,ms.findIndex(m=>m.mi===cur.mi)); if(!pq2.nrOrdem) pq2.nrOrdem=String(ix+1); if(!pq2.nrMissao) pq2.nrMissao=proxMissao(ix); }
+    { const ix=Math.max(0,ms.findIndex(m=>m.mi===cur.mi)); if(!pq2.nrMissao) pq2.nrMissao=proxMissao(ix); }
     pq2.codigoManual=false;
     pq2.salto=cur.salto||'SA';
     pq2.codigo=codigoAuto(pq2.aer,pq2.periodo,pq2.salto);
@@ -3328,12 +3330,14 @@ function cardMil(p,i){
   function opcoesFuncao(){
     return FUNCS_LISTA.filter(f=>f[0]!=='SACA-PINO'||TEM_SACAPINO(pq2.aer)).map(([val])=>`<option value="${esc(val)}">${esc(val)}</option>`).join('');
   }
+  let escOculta=false;
+  document.addEventListener('click',ev=>{ if(ev.target.closest('#pq2EscTg')){ escOculta=!escOculta; try{ renderEscPQ2(); }catch(e){} } });
   function renderEscPQ2(){
     const vis=pq2.lista.map((r,i)=>[r,i]).filter(([r])=>r.auto||String(r.nome||'').trim());
-    $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b>${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small">${esc(r.obs||'SALTADOR')}</div></div>${ehSaltFun(r)?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
+    $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small" style="font-size:11.5px">${esc(r.obs||'SALTADOR')}</div></div>${ehSaltFun(r)?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
     if(escalaAtual&&!escalaAtual.resultado&&!finMode) $('pq2Esc').insertAdjacentHTML('beforeend','<button class="ghost danger" id="pq2CancEsc" style="margin:10px 0 0;width:100%;height:40px;padding:0 14px;font-size:15px">Cancelar escala</button>');
     $('pq2NEsc').textContent=vis.length;
-    { const lg=$('pq2EscLeg'); if(lg) lg.textContent=pq2&&pq2.aer?(fmtCurto(pq2.data||'')+' · '+pq2.aer+' · '+(pq2.nrOrdem||'1')+'º AV – '+rotPer(pq2.periodo).replace(/^./,c=>c.toUpperCase())):''; try{ cxEnvRender(); }catch(e){} }
+    { const lg=$('pq2EscLeg'); if(lg){ const tx=pq2&&pq2.aer?(fmtCurto(pq2.data||'')+' · '+pq2.aer+' · '+(pq2.nrOrdem?pq2.nrOrdem+'º AV – ':'')+rotPer(pq2.periodo).replace(/^./,c=>c.toUpperCase())):''; lg.innerHTML=tx?'<div id="pq2EscTg" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;padding:4px 0"><span>'+esc(tx)+'</span><span style="font-size:12px;color:#1a3f8f;padding:0 4px">'+(escOculta?'▼':'▲')+'</span></div>':''; $('pq2Esc').style.display=escOculta?'none':''; } try{ cxEnvRender(); }catch(e){} }
   }
   function renderListaPQ2(){
     pq2.lista.forEach(r=>{ if(r.obs==='CHEFE DA EQUIPE PREC') r.obs='CH EQ PREC'; });
@@ -3474,6 +3478,7 @@ function cardMil(p,i){
   let cxMsgs=[], cxBusy=false, cxAberto=true, cxVer={};
   const envLog=()=>{ try{ const l=JSON.parse(localStorage.getItem(KEY_ENV)||'[]'); return Array.isArray(l)?l:[]; }catch(e){ return []; } };
   const envSalvar=l=>{ try{ localStorage.setItem(KEY_ENV,JSON.stringify(l.slice(-80))); }catch(e){} };
+  function envFim(dt,aer,v){ try{ const l=envLog(); l.forEach(x=>{ if(x.dt===dt&&(!aer||x.aer===aer)){ if(v) x.fim=1; else delete x.fim; } }); envSalvar(l); }catch(e){} }
   function cxCfg(){ const c=qgCfg(), om=(c.nome||getSigla()||'').trim(); return {url:c.url||'',om,chave:c.chave||'',ok:!!(c.url&&c.chave&&om)}; }
   async function cxChamar(o){
     const c=cxCfg(); if(!c.ok) throw new Error('Preencha em Dados > Quadro do QG > Configuração: endereço, nome da OM e chave.');
@@ -3504,7 +3509,7 @@ function cardMil(p,i){
   function cxEnvRender(){
     const d=$('pq2Env'); if(!d) return;
     const e=escalaAtual; if(!e||!e.confirmada){ d.innerHTML=''; return; }
-    const log=envLog().filter(x=>x.dt===e.data);
+    const log=envLog().filter(x=>x.dt===e.data&&!x.fim);
     d.innerHTML=log.length?'<div style="margin:0 0 10px;border:1px solid #9fd1ae;background:#f2fbf4;color:#1f6b3a;font-size:14px;border-radius:13px;padding:8px 12px">'+log.slice(-4).map(x=>'✓ '+esc(cxLegenda(x))+'<br><span style="color:#445">enviada para <b>'+esc(x.para)+'</b> · '+horaCx(x.ts)+'</span>').join('<hr style="border:0;border-top:1px solid #cfe8d6;margin:6px 0">')+'</div>':'';
   }
   async function cxAbrirEnvio(){
@@ -3678,7 +3683,7 @@ function cardMil(p,i){
     const bk=pq2;
     try{
       pq2={equipePadrao:pad,mi:m.mi,aer:m.aer,data:esc.data,periodo:normPer(m.periodo),tipoAv:m.aer,codigo:codigoAuto(m.aer,normPer(m.periodo),m.salto),salto:m.salto||'SA',lista:[]};
-      { const ix=Math.max(0,(esc.missoes||[]).findIndex(x=>x.mi===m.mi)); pq2.nrOrdem=String(ix+1); pq2.nrMissao=proxMissao(ix); }
+      { const ix=Math.max(0,(esc.missoes||[]).findIndex(x=>x.mi===m.mi)); pq2.nrOrdem=''; pq2.nrMissao=proxMissao(ix); }
       const m1=msDaMissao(m.mi); pq2.msAv=m1?msTxt(m1):'';
       pq2.lista=construirLista();
       return semAux(pq2);
@@ -3756,6 +3761,7 @@ function cardMil(p,i){
     });
     pq2.nsProc=[...ja];
     const num=String(pq2.nrMissao||'').trim(), ord=parseInt(String(pq2.nrOrdem||'').replace(/\D/g,''),10)||0;
+    envFim(it.dt,it.aer,1);
     const reg={id:it.dt+'|'+num+'|'+ord+'|'+it.aer,dt:it.dt,num,ord,aer:it.aer,per:it.per||pq2.periodo||'',origens:(pq2.origens||[]).slice(),pqNum:it.pqNum||pq2.pqNum,fin:{id:it.id,dt:it.dt,aer:it.aer,mi:it.mi,per:it.per,st:semAux(pq2),esc:clonar(it.esc)},html:pq2Dados()};
     pq2Arq=pq2Arq.filter(x=>x.id!==reg.id&&x.id!==it.arqId); pq2Arq.push(reg); salvarArq();
     pq2Fin=pq2Fin.filter(x=>x.id!==it.id); salvarFin();
