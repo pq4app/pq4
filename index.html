@@ -271,7 +271,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   <div class="card hRes" id="homeResumo"></div>
   <div class="row hTopo">
     <button class="ghost" data-go="lista">Militares</button>
-    <button class="ghost" data-go="dados">Dados</button>
+    <button class="ghost" data-go="salto">Registrar salto</button>
   </div>
   <div class="hMeio">
     <button class="primary big" data-go="vagas">ESCALA</button>
@@ -280,7 +280,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <button class="primary big" data-go="pq8">PQ-8</button>
     <button class="primary big" data-go="pq9">PQ-9</button>
   </div>
-  <div class="row hFim"><button class="ghost" data-go="salto">Registrar salto</button><button class="ghost" data-go="drive" id="homeDrive">Drive Aet</button></div>
+  <div class="row hFim"><button class="ghost" data-go="alm">Almanaque</button><button class="ghost" data-go="dados">Dados</button><button class="ghost" data-go="drive" id="homeDrive">Drive Aet</button></div>
 </section>
 
 <section id="tab-pq2" class="hide">
@@ -366,6 +366,13 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   </div>
   <div class="card small" id="pq8Resumo" style="display:none"></div>
   <div class="row" style="gap:10px"><button class="primary" id="pq8Pdf" style="margin:0">Baixar PDF</button><button class="ghost" id="pq8Doc" style="margin:0;padding:14px;font-size:16px;font-weight:600;letter-spacing:.4px">Baixar Word</button></div>
+</section>
+<section id="tab-alm" class="hide">
+  <div class="card">
+    <div style="position:relative"><input type="text" id="almBusca" placeholder="nº Pqdt ou nome" autocomplete="off" autocapitalize="characters" style="width:100%;box-sizing:border-box;padding-right:40px;margin:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A3FA6" stroke-width="2.4" stroke-linecap="round" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>
+    <div class="small" id="almInfo" style="margin-top:6px"></div>
+  </div>
+  <div id="almRes"></div>
 </section>
 <section id="tab-drive" class="hide">
   <div class="card">
@@ -480,6 +487,14 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
 
 <section id="tab-dados" class="hide">
   <div id="impStatus" class="card" style="padding:10px 14px"></div>
+  <div class="card" style="padding:10px 14px">
+    <details class="res" id="almDet"><summary>Almanaque</summary>
+    <div class="small" id="almStatus" style="margin:6px 0"></div>
+    <button class="ghost" id="almImp" style="margin:0;width:100%;height:40px;padding:0 14px;font-size:15px">Importar / atualizar almanaque</button>
+    <input type="file" id="almFile" accept=".tsv,.csv,.txt,.gz" style="display:none">
+    <div class="small" style="margin-top:6px">Aceita .tsv, .csv ou .tsv.gz com as colunas: nº Pqdt, posto, nome, turma, força, ano e, se houver, MS, PREC, DOMPSA e Salto Livre. Em caso de mesmo nº Pqdt, vale o arquivo importado.</div>
+    </details>
+  </div>
   <div class="card" style="padding:10px 14px">
     <details class="res" id="omDet"><summary>Minha OM</summary>
     <label style="margin:6px 0 2px;font-size:13px">OM<input type="text" id="dOm"></label>
@@ -2170,7 +2185,7 @@ function cardMil(p,i){
           <label><input type="checkbox" data-i="${i}" data-f="${esc(f)}" ${funcoesDe(p).includes(f)?'checked':''}>${esc(f)}</label>`).join('')}
         </div>
         </details>`:''}
-        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${(p.imped||[]).some(x=>impDura(x)||x.ate>=hojeISO())?'':`<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impc="${i}">Impedir</button>`}<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-histb="${i}">Histórico</button><button class="mini" style="margin:0" data-excl="${i}">Excluir militar</button></div><div data-hpanel="${i}"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-histb="${i}">Histórico</button>${(p.imped||[]).some(x=>impDura(x)||x.ate>=hojeISO())?'':`<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impc="${i}">Impedir</button>`}<button class="mini" style="margin:0" data-excl="${i}">Excluir militar</button></div><div data-hpanel="${i}"></div>
       </div>`;
   }
   let listaAberta=false;
@@ -2366,8 +2381,7 @@ function cardMil(p,i){
   const histTxt=l=>l.res==='saltou'?'Saltou ('+l.tipo+')':(l.res==='mao'?'Salto ('+l.tipo+')':HI_RES[l.res][1]);
   function histCorpo(m){
     const L=histLinhas(m);
-    return `<div style="position:relative;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(m.posto)} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>
-      <div class="small" style="margin-bottom:6px">Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}</div>`
+    return `<div style="position:relative;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(m.posto)} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>`
       +(L.length?histGrupos(L).map(G=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:14px;margin:14px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)"><span style="white-space:nowrap">${G.n}º Trimestre de ${G.ano}</span><span class="small" style="font-weight:400;text-align:right">${esc(histResumo(G))}</span></div>`+G.linhas.map(l=>`<div class="item" style="align-items:center"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><div style="display:flex;gap:4px;align-items:center;flex:none"><span style="font-size:11px;font-weight:600;line-height:1;background:rgba(170,197,244,.45);color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap">${esc(histTag(l))}</span><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer">×</button></div></div>`).join('')).join(''):'<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>')+`<button class="primary" data-hpdf style="margin-top:12px">Baixar PDF</button></div>`;
   }
   function histPdfHTML(m){
@@ -2492,6 +2506,7 @@ function cardMil(p,i){
     // prioridade automática: cota >= 20 = 5; senão Sd EV = 4, Cb e Sd EP = 3, demais = 1; mudar na mão trava
     let prioManual=false;
     const prioAuto=()=>{ if(prioManual||!$('cdPosto').value) return; const c=Math.max(0,parseInt($('cdCotas').value,10)||0); const ps=$('cdPosto').value; $('cdPrio').value=c>=20?'5':(ps==='Sd EV'?'4':(ps==='Cb'||ps==='Sd EP'?'3':'1')); };
+    $('cdNr').addEventListener('input',()=>almAutoCad(prioAuto));
     $('cdPosto').addEventListener('change',prioAuto); $('cdCotas').addEventListener('input',prioAuto);
     $('cdPrio').addEventListener('change',()=>{ prioManual=true; });
     $('cdData').addEventListener('change',()=>{ $('cdDataT').value=fmtCurto($('cdData').value); });
@@ -2711,14 +2726,15 @@ function cardMil(p,i){
   }
 
   function bind(){
-    const TELAS={vagas:'ESCALA',pq2:'PQ-2',pq7:'PQ-7',pq8:'PQ-8',pq9:'PQ-9',lista:'Militares',dados:'Dados',salto:'Registrar salto',drive:'Drive Aet'};
+    const TELAS={alm:'Almanaque',vagas:'ESCALA',pq2:'PQ-2',pq7:'PQ-7',pq8:'PQ-8',pq9:'PQ-9',lista:'Militares',dados:'Dados',salto:'Registrar salto',drive:'Drive Aet'};
     function ir(t){
       if(t==='home') renderHomeResumo();
-      ['home','vagas','pq2','pq7','pq8','pq9','lista','dados','salto','drive'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
+      ['home','vagas','pq2','pq7','pq8','pq9','lista','dados','salto','drive','alm'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
       $('barra').classList.toggle('hide',t==='home');
       $('tituloTela').textContent=TELAS[t]||'';
       if(t==='lista'){ mlSel=null; mlFiltro=''; $('mlBusca').value=''; renderLista(); }
-      if(t==='dados'){ renderTriInfo(); renderTriLista(); renderImpStatus(); renderArqAnos(); }
+      if(t==='alm') almAbrir();
+      if(t==='dados'){ almStatus(); renderTriInfo(); renderTriLista(); renderImpStatus(); renderArqAnos(); }
       if(t==='pq9') pq9Abrir();
       if(t==='drive') renderQG();
       if(t==='pq7'&&abrirPQ7) abrirPQ7();
@@ -3577,6 +3593,7 @@ function cardMil(p,i){
     const out=[]; let map=null;
     const norm=t=>String(t||'').trim().replace(/^"|"$/g,'').trim();
     lin.forEach(l0=>{
+      if(/^\d{1,6}$/.test(l0)){ out.push({om:'',posto:'',nr:l0,nome:'',obs:obsParaFun('')}); return; }
       l0=l0.replace(/^\s*\d{1,3}\s*[\.\)\-–]\s+/,'');
       if(!map){ const lv=lerLinhaLivre(l0); if(lv&&lv.nome){ out.push(lv); return; } }
       const sepCols=/\t|;/.test(l0)||(l0.match(/,/g)||[]).length>=2;
@@ -3597,6 +3614,8 @@ function cardMil(p,i){
       const p=lerPessoa(l0); if(!p) return;
       out.push({om:p.om,posto:p.posto,nr:p.nr,nome:p.nome,obs:obsParaFun(ob)});
     });
+    out.forEach(x=>{ if(x.nr&&x.posto) almGuardarPosto(x.nr,x.posto); });
+    out.forEach(x=>{ if(x.nr&&(!x.nome||!x.posto)){ const a=almAchar(x.nr); if(a){ if(!x.nome) x.nome=a.nome.toUpperCase(); if(!x.posto) x.posto=a.posto; } } });
     return out.filter(x=>x.nome||x.nr);
   }
   function bindCola(){
@@ -3714,7 +3733,9 @@ function cardMil(p,i){
       const t=ev.target; if(t.dataset.r===undefined||t.type==='checkbox') return;
       if(t.dataset.k==='obs'){ const p=t.selectionStart; t.value=t.value.toUpperCase(); try{t.setSelectionRange(p,p);}catch(e){} }
       pq2.lista[+t.dataset.r][t.dataset.k]=t.value; guardarEquipePrec(); salvarPQ2(); renderEscPQ2();
+      if(t.dataset.k==='nr') almAutoPQ2(t);
     });
+    $('pq2Lista').addEventListener('change',ev=>{ const t=ev.target; if(t.dataset&&t.dataset.k==='posto'){ const r=pq2.lista[+t.dataset.r]; if(r) almGuardarPosto(r.nr,t.value); } });
     $('pq2Lista').addEventListener('focusin',ev=>{ const t=ev.target; if(t.dataset&&t.dataset.k==='obs'){ t.dataset.prev=t.value; t.value=''; t.placeholder=t.dataset.prev; } });
     $('pq2Lista').addEventListener('focusout',ev=>{ const t=ev.target; if(t.dataset&&t.dataset.k==='obs'){ if(!t.value.trim()){ t.value=t.dataset.prev||'SALTADOR'; pq2.lista[+t.dataset.r].obs=t.value; salvarPQ2(); renderEscPQ2(); } t.placeholder='Função'; } });
     $('pq2Lista').addEventListener('change',ev=>{
@@ -3770,6 +3791,150 @@ function cardMil(p,i){
     };
   }
 
+
+  /* ===== Almanaque Paraquedista ===== */
+  let ALM=null, ALMLOC=null, almNorm=null;   // ALM = arquivo do site; ALMLOC = importado no aparelho (vale mais)
+  function idbK(modo,chave,val){
+    return new Promise((res,rej)=>{
+      const rq=indexedDB.open('pq4_modelo',1);
+      rq.onupgradeneeded=()=>rq.result.createObjectStore('k');
+      rq.onerror=()=>rej(rq.error);
+      rq.onsuccess=()=>{ const db=rq.result, tx=db.transaction('k',modo==='set'?'readwrite':'readonly'), st=tx.objectStore('k');
+        const q=modo==='set'?st.put(val,chave):st.get(chave);
+        tx.oncomplete=()=>{ db.close(); res(modo==='set'?true:(q.result||null)); }; tx.onerror=()=>rej(tx.error); };
+    });
+  }
+  function almParse(txt){
+    const lin=String(txt||'').replace(/^﻿/,'').split(/\r?\n/), m=new Map(); if(!lin.length) return m;
+    const sep=lin[0].includes('\t')?'\t':(lin[0].split(';').length>lin[0].split(',').length?';':',');
+    const h=lin[0].split(sep).map(x=>x.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''));
+    const ix=re=>h.findIndex(x=>re.test(x));
+    const c={nr:ix(/pqdt|^n[ro]|^nr|numero/),pg:ix(/^p\/g|posto|grad/),nome:ix(/nome/),turma:ix(/turma/),forca:ix(/forca/),ano:ix(/^ano/),ms:ix(/^ms|mestre/),prec:ix(/prec/),dompsa:ix(/dompsa/),sl:ix(/livre|^sl/)};
+    if(c.nr<0||c.nome<0) return m;
+    for(let i=1;i<lin.length;i++){ if(!lin[i]) continue; const a=lin[i].split(sep), g=k=>c[k]>=0?String(a[c[k]]||'').trim().replace(/^"|"$/g,''):'';
+      const nr=g('nr').replace(/\D/g,'').replace(/^0+(?=\d)/,''); if(!nr) continue;
+      m.set(nr,{nr,posto:g('pg'),nome:g('nome'),turma:g('turma'),forca:g('forca'),ano:g('ano'),ms:g('ms'),prec:g('prec'),dompsa:g('dompsa'),sl:g('sl')}); }
+    return m;
+  }
+  async function almGunzip(buf){
+    const u=new Uint8Array(buf);
+    if(u[0]===0x1f&&u[1]===0x8b){ if(typeof DecompressionStream==='undefined') throw new Error('sem-gzip'); return await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); }
+    return new TextDecoder('utf-8').decode(u);
+  }
+  function almPosto(p){ p=String(p||'').trim(); if(/^sd[\s-]*ev$/i.test(p)) return 'Sd EV'; if(/^sd[\s-]*ep$/i.test(p)) return 'Sd EP'; if(/^sd([\s-]*fn)?$/i.test(p)) return 'Sd'; return p; }
+  function almAchar(nr){
+    const d=String(nr||'').replace(/\D/g,'').replace(/^0+(?=\d)/,''); if(!d) return null;
+    const mm=militares.find(x=>String(x.nrPqdt)===d);
+    const a=(ALMLOC&&ALMLOC.get(d))||(ALM&&ALM.get(d))||null;
+    if(mm) return {nr:d,posto:mm.posto||(a?almPosto(a.posto):''),nome:mm.nome||(a?a.nome:''),app:true,a};
+    return a?Object.assign({},a,{posto:almPostoSalvo(d)||almPosto(a.posto)}):null;
+  }
+  function almPostoSalvo(nr){ try{ return (JSON.parse(localStorage.getItem('pq4_postoalm')||'{}')||{})[nr]||''; }catch(e){ return ''; } }
+  function almGuardarPosto(nr,posto){
+    nr=String(nr||'').replace(/\D/g,'').replace(/^0+(?=\d)/,''); posto=String(posto||'').trim();
+    if(!nr||!posto||militares.some(x=>String(x.nrPqdt)===nr)) return;
+    const a=(ALMLOC&&ALMLOC.get(nr))||(ALM&&ALM.get(nr)); if(!a) return;
+    try{ const o=JSON.parse(localStorage.getItem('pq4_postoalm')||'{}')||{};
+      if(normPosto(posto)===normPosto(almPosto(a.posto))&&!o[nr]) return;
+      if(o[nr]===posto) return; o[nr]=posto; localStorage.setItem('pq4_postoalm',JSON.stringify(o)); }catch(e){}
+  }
+  function almTotal(){ const s=new Set(); if(ALM) ALM.forEach((v,k)=>s.add(k)); if(ALMLOC) ALMLOC.forEach((v,k)=>s.add(k)); return s.size; }
+  function almUnir(){ const todos=new Map(); if(ALM) ALM.forEach((v,k)=>todos.set(k,v)); if(ALMLOC) ALMLOC.forEach((v,k)=>todos.set(k,v)); return todos; }
+  async function almCarregar(){
+    try{ const l=await idbK('get','almLocal'); if(l&&l.txt) ALMLOC=almParse(l.txt); }catch(e){}
+    let cache=null; try{ cache=await idbK('get','almSite'); }catch(e){}
+    if(cache&&cache.txt){ try{ ALM=almParse(cache.txt); }catch(e){} }
+    almStatus();
+    // com internet, confere se o arquivo do site mudou (leve) e baixa de novo só se mudou
+    try{
+      if(location.protocol==='file:') return;
+      let sig='';
+      try{ const h=await fetch('almanaque.tsv.gz',{method:'HEAD',cache:'no-store'}); if(!h.ok) throw 0; sig=(h.headers.get('etag')||'')+'|'+(h.headers.get('last-modified')||'')+'|'+(h.headers.get('content-length')||''); }catch(e){ if(cache) return; }
+      if(cache&&sig&&cache.sig===sig&&ALM) return;
+      const r=await fetch('almanaque.tsv.gz',{cache:'no-store'}); if(!r.ok) return;
+      const txt=await almGunzip(await r.arrayBuffer()); const novo=almParse(txt); if(!novo.size) return;
+      ALM=novo; almNorm=null; try{ await idbK('set','almSite',{txt,sig,dt:Date.now()}); }catch(e){}
+      almStatus();
+    }catch(e){ try{ console.error(e); }catch(_){} }
+  }
+  function almStatus(){
+    const el=$('almStatus'); if(!el) return; const n=almTotal();
+    el.textContent=n?('✔ Almanaque carregado: '+n.toLocaleString('pt-BR')+' paraquedistas'+(ALMLOC?' (inclui arquivo importado neste aparelho)':'')+'.'):'Almanaque ainda não carregado. Abra o app com internet uma vez ou importe o arquivo.';
+    el.style.color=n?'#1e7a3c':'#9b1c1c';
+  }
+  const almSemAcento=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase();
+  function almBuscar(q){
+    q=String(q||'').trim(); if(!q) return {lista:[]};
+    if(/^\d+$/.test(q)){ const a=almAchar(q); return {lista:a?[a]:[],porNr:true}; }
+    const todos=almUnir(); if(!almNorm||almNorm.n!==todos.size){ almNorm={n:todos.size,v:[...todos.values()].map(x=>[almSemAcento(x.nome),x])}; }
+    const t=almSemAcento(q).split(/\s+/).filter(Boolean), out=[]; let mais=false;
+    for(const [n,x] of almNorm.v){ if(t.every(k=>n.includes(k))){ if(out.length>=40){ mais=true; break; } out.push(Object.assign({},x,{posto:almPosto(x.posto)})); } }
+    return {lista:out,mais};
+  }
+  function almCartao(a){
+    const ch=(rot,v)=>v?`<span style="display:inline-block;margin:4px 6px 0 0;padding:4px 10px;border-radius:14px;background:#e8f1ff;color:#0A3FA6;font-size:13px"><b>${esc(rot)}</b> ${esc(v)}</span>`:'';
+    const cur=ch('MS',a.ms)+ch('PREC',a.prec)+ch('DOMPSA',a.dompsa)+ch('Salto Livre',a.sl);
+    const x=a.a||a;
+    return `<div class="card"><div style="font-size:17px;font-weight:700">${esc(a.posto)} ${esc(String(a.nome||'').toUpperCase())}</div>
+      <div style="margin-top:4px">Nº Pqdt <b>${esc(a.nr)}</b></div>
+      <div class="small" style="margin-top:2px">${[x.turma&&('Turma '+x.turma),x.ano&&('Formado em '+x.ano),x.forca].filter(Boolean).map(esc).join(' · ')}</div>
+      <div style="margin-top:6px">${cur||'<span class="small">Sem cursos registrados no almanaque.</span>'}</div>
+      ${a.app?'<div class="small" style="margin-top:6px;color:#1e7a3c">Cadastrado nesta lista do app.</div>':''}</div>`;
+  }
+  function almRender(){
+    const q=$('almBusca').value.trim(), el=$('almRes'), inf=$('almInfo');
+    if(!almTotal()){ inf.textContent='Almanaque ainda não carregado. Abra o app com internet uma vez ou importe o arquivo em Dados.'; el.innerHTML=''; return; }
+    if(!q){ inf.textContent=almTotal().toLocaleString('pt-BR')+' paraquedistas no almanaque.'; el.innerHTML=''; return; }
+    const r=almBuscar(q);
+    if(!r.lista.length){ inf.textContent=''; el.innerHTML='<div class="card small">Nada encontrado.</div>'; return; }
+    if(r.porNr||r.lista.length===1){ inf.textContent=''; el.innerHTML=almCartao(r.lista[0]); return; }
+    inf.textContent=r.lista.length+(r.mais?'+':'')+' encontrados'+(r.mais?' (mostrando os 40 primeiros; digite mais letras)':'')+'. Toque no militar.';
+    el.innerHTML='<div class="card" style="padding:4px 14px">'+r.lista.map(a=>`<div class="lrow" data-almnr="${esc(a.nr)}" style="cursor:pointer"><b>${esc(a.posto)}</b> ${esc(String(a.nome).toUpperCase())}<div class="small">Pqdt ${esc(a.nr)}${a.ano?' · '+esc(a.ano):''}</div></div>`).join('')+'</div>';
+  }
+  function almAbrir(){ $('almBusca').value=''; almRender(); setTimeout(()=>{ try{ $('almBusca').focus(); }catch(e){} },50); }
+  let almTm=null, almTmP=null, almTmC=null;
+  function almAutoPQ2(inp){
+    clearTimeout(almTmP); const i=+inp.dataset.r, nr=inp.value.replace(/\D/g,'');
+    almTmP=setTimeout(()=>{
+      if(!nr||!almTotal()) return; const a=almAchar(nr), r=pq2.lista[i]; if(!r||String(r.nr||'').replace(/\D/g,'')!==nr) return;
+      if(!a){ if(nr.length>=4) almAviso('Nº '+nr+' não está no almanaque. Digite posto e nome na mão.'); return; }
+      r.posto=a.posto; r.nome=String(a.nome||'').toUpperCase(); guardarEquipePrec(); salvarPQ2();
+      ['posto','nome'].forEach(k=>{ const e=document.querySelector(`#pq2Lista [data-r="${i}"][data-k="${k}"]`); if(e) e.value=r[k]; });
+      renderEscPQ2();
+    },550);
+  }
+  function almAutoCad(prioAuto){
+    clearTimeout(almTmC);
+    almTmC=setTimeout(()=>{
+      const nr=$('cdNr').value.replace(/\D/g,''); if(!nr||!almTotal()) return; const a=almAchar(nr);
+      if(!a){ if(nr.length>=4) almAviso('Nº '+nr+' não está no almanaque. Preencha na mão.'); return; }
+      if(!$('cdNome').value.trim()) $('cdNome').value=String(a.nome||'').toUpperCase();
+      if(!$('cdPosto').value){ const op=[...$('cdPosto').options].find(o=>o.value&&normPosto(o.value)===normPosto(a.posto)&&(o.value===a.posto||!/^sd/i.test(a.posto))); if(op){ $('cdPosto').value=op.value; phSync($('cdPosto')); $('cdPosto').dispatchEvent(new Event('change')); } }
+    },550);
+  }
+  function almAviso(t){
+    let b=document.getElementById('almToast'); if(!b){ b=document.createElement('div'); b.id='almToast'; b.style.cssText='position:fixed;left:12px;right:12px;bottom:18px;z-index:99999;background:#333;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none'; document.body.appendChild(b); }
+    b.textContent=t; b.style.opacity='1'; clearTimeout(b._t); b._t=setTimeout(()=>{ b.style.opacity='0'; },3200);
+  }
+  function bindAlm(){
+    $('almBusca').addEventListener('input',()=>{ clearTimeout(almTm); almTm=setTimeout(almRender,200); });
+    $('almRes').addEventListener('click',e=>{ const r=e.target.closest('[data-almnr]'); if(!r) return; const a=almAchar(r.dataset.almnr); if(a){ $('almRes').innerHTML=almCartao(a); window.scrollTo(0,0); } });
+    $('almImp').onclick=()=>$('almFile').click();
+    $('almFile').onchange=async e=>{
+      const f=e.target.files[0]; if(!f) return;
+      try{
+        const txt=await almGunzip(await f.arrayBuffer()), novo=almParse(txt);
+        if(!novo.size){ avisar('Não reconheci o arquivo. A primeira linha precisa ter as colunas (nº Pqdt e nome, no mínimo).'); e.target.value=''; return; }
+        const antes=ALMLOC?new Map(ALMLOC):new Map(); novo.forEach((v,k)=>antes.set(k,v)); ALMLOC=antes; almNorm=null;
+        const arr=['PQDT\tP/G\tNOME\tTURMA\tFORÇA\tANO\tMS\tPREC\tDOMPSA\tSALTO LIVRE']; ALMLOC.forEach(v=>arr.push([v.nr,v.posto,v.nome,v.turma,v.forca,v.ano,v.ms,v.prec,v.dompsa,v.sl].join('\t')));
+        await idbK('set','almLocal',{txt:arr.join('\n'),dt:Date.now()});
+        almStatus(); avisar('Almanaque atualizado com '+novo.size.toLocaleString('pt-BR')+' registros do arquivo.');
+      }catch(x){ avisar(x&&x.message==='sem-gzip'?'Este navegador não abre .gz. Importe o arquivo .tsv.':'Não consegui ler o arquivo.'); }
+      e.target.value='';
+    };
+    almCarregar();
+  }
+
   militares=carregar();
   carregarTrCfg(); carregarTri(); carregarSit(); renderHomeResumo();
   // seletores com "escolha…": a opção vazia some da lista quando o seletor abre
@@ -3806,7 +3971,7 @@ function cardMil(p,i){
     document.querySelectorAll('details.fdrop[open]').forEach(d=>{ if(!d.contains(e.target)) d.removeAttribute('open'); });
   },true);
   bind();
-  bindPQ2(); bindFin(); bindCola();
+  bindPQ2(); bindFin(); bindCola(); bindAlm();
   renderMissoes();
   renderLista();
 }
