@@ -633,6 +633,7 @@ function migrar(p){
   delete p.folga;
   if(!Array.isArray(p.imped)) p.imped=[];
   if(String(p.situacao||'').toLowerCase()==='ms' && !p.msTodas){ const f=new Set(p.funcoes); ['MS AV','MS EQ','A1','A2','A3','AUX MS','OP INTER'].forEach(x=>f.add(x)); p.funcoes=[...f]; p.msTodas=true; }
+  if(ehRTMS(p)) funcoesRTMS(p);
   { const hj=hojeISO();
     p.imped.forEach(x=>{ if(x.tipo==='Dispensa') x.tipo='Baixado'; if(impLongo(x.tipo)&&!impPer(x.tipo)) x.ate=null; });
     p.imped=p.imped.filter(x=>impDura(x)||!x.ate||x.ate>=hj); }
@@ -671,6 +672,9 @@ function cmpAntiguidade(a,b){
   return rankPosto(a)-rankPosto(b) || Number(a.nrPqdt)-Number(b.nrPqdt);
 }
 // Situação MS: entra nas listas de MS (AV e EQ) e de auxiliares, com folga 1000
+// RTMS / RTBS-RTMS: é mestre de salto em readaptação. Tem as funções de MS, mas fica fora da escala e sem folga.
+const ehRTMS=p=>['rtms','rtbs/rtms'].includes(String(p&&p.situacao||'').trim().toLowerCase());
+function funcoesRTMS(p){ const f=new Set(Array.isArray(p.funcoes)?p.funcoes:[]); ['MS AV','MS EQ','A1','A2','A3','AUX MS','OP INTER'].forEach(x=>f.add(x)); p.funcoes=[...f]; }
 function promoverMS(p){
   const f=new Set(Array.isArray(p.funcoes)?p.funcoes:[]);
   ['MS AV','MS EQ','A1','A2','A3','AUX MS','OP INTER'].forEach(x=>f.add(x));
@@ -2213,11 +2217,11 @@ function cardMil(p,i){
         <div><label>Saltos no trimestre<input type="number" min="0" data-i="${i}" data-c="saltosTri" value="${esc(p.saltosTri)}"></label></div></div>
         <label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label>
         ${getSubs().length?`<label>Subunidade<select data-i="${i}" data-c="subunidade"><option value="">Sem subunidade</option>${[...new Set([...getSubs(),...(p.subunidade&&!getSubs().includes(p.subunidade)?[p.subunidade]:[])])].map(x=>`<option ${x===p.subunidade?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`:''}
-        ${String(p.situacao||'').toLowerCase()==='ms'?`<details class="res" style="margin-top:12px"><summary>Mais dados</summary>
-        <div class="grid">
+        ${(String(p.situacao||'').toLowerCase()==='ms'||ehRTMS(p))?`<details class="res" style="margin-top:12px"><summary>Mais dados</summary>
+        ${ehRTMS(p)?'':`<div class="grid">
           <label>Folga MS (dias)<input type="number" min="0" data-i="${i}" data-c="folga" value="${folgaAtual(p)}"></label>
           <label>Folga Aux (dias)<input type="number" min="0" data-i="${i}" data-c="folgaAux" value="${folgaAtual(p,null,true)}"></label>
-        </div>
+        </div>`}
         <div class="small" style="margin-top:8px">Funções (vazio = saltador normal)</div>
         <div class="checks">${TODAS_FUNCOES.map(f=>`
           <label><input type="checkbox" data-i="${i}" data-f="${esc(f)}" ${funcoesDe(p).includes(f)?'checked':''}>${esc(f)}</label>`).join('')}
@@ -2958,7 +2962,7 @@ function cardMil(p,i){
         if(t.checked) set.add(f); else set.delete(f);
         p.funcoes=[...set];
       } else if(t.dataset.c==='situacao'){
-        const antes=p.situacao; p.situacao=t.value; if(antes!=='MS'&&t.value==='MS') promoverMS(p); militares.sort(cmpLista); try{ svIdx=-1; }catch(e){} salvar(); renderLista(); return;
+        const antes=p.situacao; p.situacao=t.value; if(antes!=='MS'&&t.value==='MS') promoverMS(p); if(ehRTMS(p)) funcoesRTMS(p); militares.sort(cmpLista); try{ svIdx=-1; }catch(e){} salvar(); renderLista(); return;
       } else if(t.dataset.c==='subunidade'){
         p.subunidade=t.value;
       } else if(t.dataset.c==='om'){
