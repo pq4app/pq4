@@ -49,6 +49,7 @@ button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .fdrop .fsel{font-size:16px;height:48px;padding:0 12px;display:flex;align-items:center;border-radius:8px}
 .row select{height:42px}
 #tab-salto button#svOk{margin-top:14px!important}
+#mlBusca,#svBusca,#pq9Busca,#pq7ObsBusca,#pq8ObsBusca,#almBusca,input[data-fq],input[data-addq]{font-size:17px!important}
 .fnTit{margin:16px 0 2px!important;font-size:14px;letter-spacing:1.4px;text-transform:uppercase;color:#4a6fb5;display:flex;align-items:center;gap:10px}
 .fnTit b{font-weight:600}.fnTit::after{content:"";flex:1;height:1px;background:rgba(37,70,143,.22)}
 #resultado .item>div>b{font-size:16px;font-weight:400;color:#2f3f63}
@@ -365,7 +366,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   <div class="card">
     <details class="res"><summary>Observação por militar</summary>
       <div class="small" style="margin-top:6px">Digite o número da lista de observações (ex.: 23 para Férias) ou o texto que deve sair na coluna Observação.</div>
-      <label>Militar</label><input type="text" id="pq7ObsBusca" placeholder="nome, nome de guerra ou nº pqdt" autocomplete="off">
+      <label>Militar</label><input type="text" id="pq7ObsBusca" placeholder="nome de guerra ou nº pqdt" autocomplete="off">
       <div id="pq7ObsAch"></div>
       <div id="pq7ObsSel" class="small" style="margin-top:8px"></div>
       <input type="text" id="pq7ObsVal" placeholder="observação" style="display:none;margin-top:6px">
@@ -391,7 +392,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   <div class="card">
     <details class="res"><summary>Observação por militar</summary>
       <div class="small" style="margin-top:6px">Digite o número da lista de observações (ex.: 23 para Férias) ou o texto que deve sair na coluna Observação.</div>
-      <label>Militar</label><input type="text" id="pq8ObsBusca" placeholder="nome, nome de guerra ou nº pqdt" autocomplete="off">
+      <label>Militar</label><input type="text" id="pq8ObsBusca" placeholder="nome de guerra ou nº pqdt" autocomplete="off">
       <div id="pq8ObsAch"></div>
       <div id="pq8ObsSel" class="small" style="margin-top:8px"></div>
       <input type="text" id="pq8ObsVal" placeholder="observação" style="display:none;margin-top:6px">
@@ -403,7 +404,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
 </section>
 <section id="tab-alm" class="hide">
   <div class="card">
-    <div style="position:relative"><input type="text" id="almBusca" placeholder="nº Pqdt ou nome" autocomplete="off" autocapitalize="characters" style="width:100%;box-sizing:border-box;padding-right:40px;margin:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A3FA6" stroke-width="2.4" stroke-linecap="round" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>
+    <div style="position:relative"><input type="text" id="almBusca" placeholder="nome ou nº pqdt" autocomplete="off" autocapitalize="characters" style="width:100%;box-sizing:border-box;padding-right:40px;margin:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0A3FA6" stroke-width="2.4" stroke-linecap="round" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg></div>
     <div class="small" id="almInfo" style="margin-top:6px"></div>
   </div>
   <div id="almRes"></div>
@@ -429,7 +430,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
 <section id="tab-pq9" class="hide">
   <div class="card">
     <label>Militar</label>
-    <input type="text" id="pq9Busca" placeholder="nome, nome de guerra ou nº pqdt" autocomplete="off">
+    <input type="text" id="pq9Busca" placeholder="nome de guerra ou nº pqdt" autocomplete="off">
     <div id="pq9Achados"></div>
     <div id="pq9Sel" class="small" style="margin-top:8px"></div>
   </div>
@@ -448,7 +449,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   <div id="svCx"></div>
   <div class="card">
     <label>Militar</label>
-    <input type="text" id="svBusca" placeholder="nome, nome de guerra ou nº pqdt" autocomplete="off">
+    <input type="text" id="svBusca" placeholder="nome de guerra ou nº pqdt" autocomplete="off">
     <div id="svAchados"></div>
     <div id="svSel" class="small" style="margin-top:8px"></div>
   </div>
@@ -498,7 +499,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
 
 <section id="tab-lista" class="hide">
   <div class="card">
-    <input type="text" id="mlBusca" placeholder="nome, nome de guerra ou nº pqdt" autocomplete="off">
+    <input type="text" id="mlBusca" placeholder="nome de guerra ou nº pqdt" autocomplete="off">
     <div id="mlAchados"></div>
   </div>
   <div id="lista"></div>
@@ -2247,6 +2248,7 @@ function cardMil(p,i){
           <label>Folga MS (dias)<input type="number" min="0" data-i="${i}" data-c="folga" value="${folgaAtual(p)}"></label>
           <label>Folga Aux (dias)<input type="number" min="0" data-i="${i}" data-c="folgaAux" value="${folgaAtual(p,null,true)}"></label>
         </div>`}
+        <div style="margin-top:8px"><button type="button" class="mini" style="margin:0;${p.assin?'color:#0A3FA6;border-color:#0A3FA6':''}" data-assin="${i}">Assinatura${p.assin?' ✓':''}</button></div>
         <div class="small" style="margin-top:8px">Funções (vazio = saltador normal)</div>
         <div class="checks">${TODAS_FUNCOES.map(f=>`
           <label><input type="checkbox" data-i="${i}" data-f="${esc(f)}" ${funcoesDe(p).includes(f)?'checked':''}>${esc(f)}</label>`).join('')}
@@ -2302,6 +2304,75 @@ function cardMil(p,i){
     });
   }
   const perguntar=msg=>caixa(msg,[['Cancelar',false,'ghost'],['Confirmar',true,'primary']]);
+  /* ----- assinatura do MS: foto da rubrica vira PNG com fundo transparente ----- */
+  function assinProcessar(img,lim){
+    const MW=900, k=Math.min(1,MW/Math.max(img.naturalWidth,img.naturalHeight));
+    const W=Math.max(1,Math.round(img.naturalWidth*k)), H=Math.max(1,Math.round(img.naturalHeight*k));
+    const c=document.createElement('canvas'); c.width=W; c.height=H;
+    const g=c.getContext('2d',{willReadFrequently:true}); g.fillStyle='#fff'; g.fillRect(0,0,W,H); g.drawImage(img,0,0,W,H);
+    const d=g.getImageData(0,0,W,H), p=d.data, n=W*H, L=new Uint8Array(n);
+    for(let i=0;i<n;i++) L[i]=Math.round(.299*p[i*4]+.587*p[i*4+1]+.114*p[i*4+2]);
+    // fundo (papel) estimado por blocos: o tom claro predominante de cada bloco, para ignorar sombras suaves
+    const B=40, bw=Math.ceil(W/B), bh=Math.ceil(H/B), bg=new Float32Array(bw*bh);
+    for(let by=0;by<bh;by++) for(let bx=0;bx<bw;bx++){
+      const h=new Uint32Array(256); let m=0;
+      for(let y=by*B;y<Math.min(H,by*B+B);y++) for(let x=bx*B;x<Math.min(W,bx*B+B);x++){ h[L[y*W+x]]++; m++; }
+      let a=0,v=255; for(let t=0;t<256;t++){ a+=h[t]; if(a>=m*.8){ v=t; break; } }
+      bg[by*bw+bx]=Math.max(v,90);
+    }
+    const A=new Uint8Array(n); let x0=W,y0=H,x1=-1,y1=-1;
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++){
+      const i=y*W+x, b=bg[((y/B)|0)*bw+((x/B)|0)], r=(b-L[i])/b;
+      let a=(r-lim)/.22; a=a<0?0:a>1?1:a;
+      A[i]=Math.round(a*255);
+      if(a>.35){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+    }
+    if(x1<0) return null;
+    const pd=6; x0=Math.max(0,x0-pd); y0=Math.max(0,y0-pd); x1=Math.min(W-1,x1+pd); y1=Math.min(H-1,y1+pd);
+    const cw=x1-x0+1, ch=y1-y0+1, o=document.createElement('canvas'); o.width=cw; o.height=ch;
+    const og=o.getContext('2d'), od=og.createImageData(cw,ch);
+    for(let y=0;y<ch;y++) for(let x=0;x<cw;x++){ const j=(y*cw+x)*4; od.data[j]=17; od.data[j+1]=17; od.data[j+2]=34; od.data[j+3]=A[(y+y0)*W+(x+x0)]; }
+    og.putImageData(od,0,0);
+    const fim=Math.min(1,520/cw), f=document.createElement('canvas'); f.width=Math.max(1,Math.round(cw*fim)); f.height=Math.max(1,Math.round(ch*fim));
+    const fg=f.getContext('2d'); fg.drawImage(o,0,0,f.width,f.height);
+    return {url:f.toDataURL('image/png'),w:f.width,h:f.height};
+  }
+  function assinaturaDlg(idx,btn){
+    const m=militares[idx]; if(!m) return;
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(15,25,55,.45);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';
+    const bx=document.createElement('div'); bx.className='card'; bx.style.cssText='max-width:380px;width:100%;margin:0;background:rgba(255,255,255,.96)';
+    bx.innerHTML=`<div style="font-size:15px;line-height:1.4;margin-bottom:8px"><b>Assinatura · ${esc(m.posto||'')} ${esc(m.guerra||m.nome||'')}</b></div>
+      <div class="small" style="margin-bottom:8px">Assine num papel branco, com caneta preta ou azul escura, e tire a foto de perto, com boa luz. O app tira o fundo e deixa só a rubrica.</div>
+      <div id="asPrev" style="background:#fff;border:1px dashed #9fb3da;border-radius:12px;min-height:90px;display:flex;align-items:center;justify-content:center;padding:8px"><span class="small" id="asVazio">Sem assinatura cadastrada</span></div>
+      <div id="asSl" style="display:none;margin-top:10px"><label style="margin:0 0 2px">Intensidade (se a rubrica falhou ou veio com sujeira, ajuste)</label><input type="range" id="asLim" min="4" max="45" value="16" style="width:100%"></div>
+      <div id="asMsg" class="small" style="margin-top:6px;color:#9b1c1c"></div>
+      <input type="file" id="asArq" accept="image/*" style="display:none">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">
+        <button type="button" class="ghost" id="asFoto" style="margin:0;height:32px;min-height:0;padding:0 16px;width:auto;flex:none;font-size:14px;color:#0A3FA6;border-color:#0A3FA6">Tirar foto / escolher</button>
+        <button type="button" class="ghost" id="asSalvar" style="margin:0;height:32px;min-height:0;padding:0 16px;width:auto;flex:none;font-size:14px;color:#0A3FA6;border-color:#0A3FA6;display:none">Salvar</button>
+        ${m.assin?'<button type="button" class="ghost danger" id="asRem" style="margin:0;height:32px;min-height:0;padding:0 16px;width:auto;flex:none;font-size:14px">Remover</button>':''}
+        <button type="button" class="ghost danger" id="asFecha" style="margin:0;height:32px;min-height:0;padding:0 16px;width:auto;flex:none;font-size:14px">Fechar</button>
+      </div>`;
+    ov.appendChild(bx); document.body.appendChild(ov);
+    const q=id=>bx.querySelector('#'+id); let imgEl=null, res=null;
+    const mostra=(url)=>{ q('asPrev').innerHTML=`<img src="${url}" style="max-width:100%;max-height:140px">`; };
+    if(m.assin) mostra(m.assin);
+    const refaz=()=>{ if(!imgEl) return; res=assinProcessar(imgEl,Number(q('asLim').value)/100); if(res){ mostra(res.url); q('asMsg').textContent=''; q('asSalvar').style.display=''; } else { q('asMsg').textContent='Não achei a rubrica na foto. Tente de perto, com mais luz, ou diminua a intensidade.'; q('asSalvar').style.display='none'; } };
+    q('asFoto').onclick=()=>q('asArq').click();
+    q('asArq').onchange=ev=>{ const f=ev.target.files&&ev.target.files[0]; if(!f) return; const u=URL.createObjectURL(f), im=new Image(); im.onload=()=>{ imgEl=im; q('asSl').style.display=''; refaz(); }; im.onerror=()=>{ q('asMsg').textContent='Não consegui abrir essa foto.'; }; im.src=u; };
+    let tm=null; q('asLim').oninput=()=>{ clearTimeout(tm); tm=setTimeout(refaz,120); };
+    q('asSalvar').onclick=()=>{ if(!res) return; m.assin=res.url; m.assinW=res.w; m.assinH=res.h; salvar(); if(btn){ btn.textContent='Assinatura ✓'; btn.style.color='#0A3FA6'; btn.style.borderColor='#0A3FA6'; } ov.remove(); };
+    const rem=q('asRem'); if(rem) rem.onclick=async()=>{ ov.style.display='none'; const ok=await perguntar('Remover a assinatura de '+(m.guerra||m.nome||'este militar')+'?'); if(ok){ delete m.assin; delete m.assinW; delete m.assinH; salvar(); if(btn){ btn.textContent='Assinatura'; btn.style.color=''; btn.style.borderColor=''; } ov.remove(); } else ov.style.display='flex'; };
+    q('asFecha').onclick=()=>ov.remove();
+  }
+  // assinatura do MS AV da missão aberta (só se o militar tiver assinatura cadastrada)
+  function assinMsAv(){
+    const t=String(pq2.msAv||'').toUpperCase().replace(/\s+/g,' ').trim(); if(!t) return null; let hit=null;
+    militares.forEach(m=>{ const k=(String(m.posto||'')+' '+String(m.guerra||m.nome||'')).toUpperCase().replace(/\s+/g,' ').trim(); if(k===t) hit=m; });
+    return hit&&hit.assin?hit:null;
+  }
+
   const avisar=msg=>{ caixa(msg,[['OK',true,'primary']]); };
 
   /* ===== filtro "Quem escalar" ===== */
@@ -2482,6 +2553,7 @@ function cardMil(p,i){
         if(im.apr) im.ate=fAddDias(im.apr,-1); salvar(); const sp=t.closest('.card')&&t.closest('.card').querySelector('[data-impsp]'); if(sp) sp.textContent='Impedido: '+im.tipo+' · '+(im.apr?'apresenta em '+dataBR(im.apr):dataBR(im.de)); }
     });
     $('lista').addEventListener('click',async e=>{
+      const sb=e.target.closest('[data-assin]'); if(sb){ assinaturaDlg(+sb.dataset.assin,sb); return; }
       const hb=e.target.closest('[data-histb]');
       if(hb){ const m=militares[+hb.dataset.histb], pn=hb.closest('.card').querySelector('[data-hpanel]'); if(!m||!pn) return; pn.innerHTML=pn.innerHTML?'':histCorpo(m); return; }
       const hd=e.target.closest('[data-hdel]');
@@ -2928,7 +3000,7 @@ function cardMil(p,i){
       if(b.dataset.fesc!==undefined){
         const it=b.closest('.item'); if(!it) return;
         if(it.nextElementSibling&&it.nextElementSibling.dataset.fwrap!==undefined){ it.nextElementSibling.remove(); return; }
-        it.insertAdjacentHTML('afterend',`<div data-fwrap style="margin:6px 0"><input type="text" data-fq="${esc(b.dataset.fesc)}" placeholder="nome ou nº pqdt" autocomplete="off" style="padding:8px 10px;font-size:14px"><div data-addres></div></div>`);
+        it.insertAdjacentHTML('afterend',`<div data-fwrap style="margin:6px 0"><input type="text" data-fq="${esc(b.dataset.fesc)}" placeholder="nome de guerra ou nº pqdt" autocomplete="off" style="padding:8px 10px;font-size:14px"><div data-addres></div></div>`);
         it.nextElementSibling.querySelector('input').focus(); return;
       }
       if(b.dataset.addok!==undefined){
@@ -2943,7 +3015,7 @@ function cardMil(p,i){
         reGerar(); return;
       }
       if(b.dataset.add!==undefined){
-        const w=b.parentElement; w.innerHTML=`<input type="text" data-addq="${esc(b.dataset.add)}" placeholder="nome ou nº pqdt" autocomplete="off" style="padding:8px 10px;font-size:14px"><div data-addres></div>`;
+        const w=b.parentElement; w.innerHTML=`<input type="text" data-addq="${esc(b.dataset.add)}" placeholder="nome de guerra ou nº pqdt" autocomplete="off" style="padding:8px 10px;font-size:14px"><div data-addres></div>`;
         w.querySelector('input').focus(); return;
       }
       if(b.dataset.radd!==undefined){
@@ -3501,7 +3573,9 @@ function cardMil(p,i){
     <tr>${T('LM – '+e(pq2.lm||''),4,1)}</tr>`;
     const TH=`    <tr>${H('18<br>ORD')}${H('19<br>OM')}${H('20<br>POSTO<br>GRAD')}${T('<b>21<br>Nº PQDT</b>',1,2,ctr)}${T('<b>22<br>NOME</b>',4,2,ctr)}${H('23<br>OBS')}${T('<b>PQD</b>',2,1,ctr)}</tr>
     <tr>${T('<b>24</b>',1,1,ctr)}${T('<b>25</b>',1,1,ctr)}</tr>`;
-    const FOOT=`    <tr data-h="437">${T(e(pq2.recPqd||''),4,1,ctr)}${T('',4,1)}${T('',3,1,ctr)}</tr>
+    const asn=fechar?assinMsAv():null;
+    let asnH=''; if(asn){ const AW=asn.assinW||300, AH=asn.assinH||100; let h=34, w=Math.round(h*AW/AH); if(w>120){ w=120; h=Math.round(120*AH/AW); } asnH=`<img src="${asn.assin}" style="width:${w}px;height:${h}px;display:block;margin:0 auto">`; }
+    const FOOT=`    <tr data-h="${asn?680:437}">${T(e(pq2.recPqd||''),4,1,ctr)}${T('',4,1)}${T(asnH,3,1,ctr+';vertical-align:middle')}</tr>
     <tr>${T('<b>26 - REC PQD</b>',4,1,ctr)}${T('',4,1)}${T('<b>27- MS AV</b>',3,1,ctr)}</tr>`;
     const TAB=`<table data-grid="${G.join(',')}" style="width:90%;margin:0 auto;border-collapse:collapse;table-layout:fixed">${cols}`;
     const quebra='<div data-quebra="1" data-pg="1" style="height:1px"></div>';
