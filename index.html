@@ -88,7 +88,7 @@ button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .pq2g label,.prec label{display:block;margin:0 0 2px;font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pq2g input,.pq2g select,.prec input{height:38px;padding:6px 8px;font-size:16px;border-radius:8px;min-width:0}
 .pq2g input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;font-size:14px;padding:6px 4px;overflow:hidden}
-input[type=text]:not([data-p="altu"]):not(#pq9Arma):not(#cfSigla):not(#cfPqdt):not(#dSigla):not(#dPqdt):not(#dSubs):not(#qgUrl):not(#qgNome):not(#qgChave){text-transform:uppercase}
+input[type=text]:not([data-p="altu"]):not(#pq9Arma):not(#cfSigla):not(#cfPqdt):not(#dSigla):not(#dPqdt):not(#dSubs):not(#qgUrl):not(#qgNome):not(#qgChave):not(#syncUrl){text-transform:uppercase}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chip{padding:8px 12px;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:999px;font-size:14px}
 .chip.on{background:var(--accent);color:#fff}
@@ -225,7 +225,7 @@ main>section:not(.hide){flex:1}
 #tab-vagas .fopt{padding:6px 0;font-size:16px}
 .hLogo{height:48px;width:auto;margin:-6px 0;flex:0 0 auto}
 select{-webkit-appearance:none;appearance:none;padding-right:30px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%2356658a'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:10px 6px}
-select[data-c="situacao"]{display:block;width:100%;background-size:8px 5px;background-position:right 10px center}
+select[data-c="situacao"],select[data-c="prioridade"],select[data-c="posto"]{display:block;width:100%;background-size:8px 5px;background-position:right 10px center}
 select:required:invalid{color:#a9b5cf}
 label{text-indent:12px}
 label input,label select,label textarea,.checks label,.pq2g label,.prec label,.dw{text-indent:0}
@@ -233,6 +233,7 @@ label input,label select,label textarea,.checks label,.pq2g label,.prec label,.d
 input::placeholder,textarea::placeholder{color:#a9b5cf;opacity:1;text-transform:none}
 input,select,textarea,button{font-family:inherit;letter-spacing:inherit}
 input,select,textarea,label{font-weight:400}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;font-weight:400;color:#2f3f63}
 #cfOm{text-overflow:ellipsis}
 input::placeholder,textarea::placeholder{font-weight:300}
 select:required:invalid{font-weight:300}
@@ -555,6 +556,30 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div id="arqAnos" style="display:none;margin-top:6px"></div>
     </div>
     </div>
+    </details>
+  </div>
+  <div class="card" style="padding:10px 14px">
+    <details class="res" id="syncDet"><summary>Sincronizar aparelhos</summary>
+    <div class="small" id="syncSt" style="margin:8px 0"></div>
+    <div id="syncOff">
+      <label style="margin:6px 0 2px;font-size:13px">Link do script<input type="text" id="syncUrl" placeholder="https://script.google.com/macros/s/.../exec" autocapitalize="off" autocorrect="off"></label>
+      <label style="margin:6px 0 2px;font-size:13px">Código<input type="text" id="syncCod" placeholder="vazio = criar um código novo" autocapitalize="characters" autocorrect="off"></label>
+      <button class="ghost" id="syncLigar" style="margin:8px 0 0;width:100%;height:40px;padding:0 14px;font-size:15px">Ligar este aparelho</button>
+    </div>
+    <div id="syncOn" style="display:none">
+      <div class="small" id="syncCodTxt" style="margin:0 0 8px"></div>
+      <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="syncAgora">Sincronizar agora</button><button class="ghost pill" id="syncVer">Mostrar código</button></div>
+      <div class="row" style="margin-top:8px;gap:8px"><button class="ghost danger pill" id="syncDesl">Desligar</button></div>
+    </div>
+    <details class="res" style="margin-top:10px"><summary>Passo a passo (uma vez por operador)</summary>
+    <div class="small" style="margin:6px 0;line-height:1.5">1. Entre em script.google.com com o seu Gmail e crie um projeto novo.<br>2. Apague o código que vier e cole o script abaixo.<br>3. Implantar &gt; Nova implantação &gt; Aplicativo da Web. Executar como: Eu. Quem tem acesso: Qualquer pessoa. Autorize quando pedir.<br>4. Copie o link terminado em /exec e cole acima.<br>5. Toque em Ligar. Nos outros aparelhos, use o mesmo link e o código.<br>Se alterar o script depois, use Implantar &gt; Gerenciar implantações &gt; Nova versão.</div>
+    <button class="ghost" id="syncCopiar" style="margin:0;width:100%;height:40px;padding:0 14px;font-size:15px">Copiar script</button>
+    </details>
+    <details class="res" style="margin-top:10px"><summary>Cópia em arquivo</summary>
+    <div class="small" style="margin:6px 0">Alternativa sem internet nem Google: salva tudo em um arquivo para abrir em outro aparelho.</div>
+    <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="cpSalvar">Salvar cópia</button><button class="ghost pill" id="cpCarregar">Carregar cópia</button></div>
+    <input type="file" id="cpFile" accept=".json,.pq4" style="display:none">
+    </details>
     </details>
   </div>
   <div class="card" style="padding:10px 14px">
@@ -1089,7 +1114,7 @@ function registrarSalto(m,tipo,data,tri,somaCota,qtd){
   m.saltosTri=(Number(m.saltosTri)||0)+1;
   if(!m.ultimo||data>=m.ultimo){ m.ultimo=data; m.ultimoPosto=m.posto; }
   const k=tri.ano+'-'+tri.n; let cota=false;
-  if(somaCota!==false && !m.triCota[k]){ m.triCota[k]=1; m.quotas=(Number(m.quotas)||0)+1; cota=true; }
+  if(somaCota!==false && !m.triCota[k]){ m.triCota[k]=1; m.quotas=(Number(m.quotas)||0)+1; cota=true; if(m.quotas>=20) m.prioridade=5; }
   return {cota};
 }
 function removerSalto(m,idx,tri){
@@ -1198,7 +1223,7 @@ function nomeMk(m){
   return i<0?n:n.slice(0,i)+'\u0001'+g+'\u0002'+n.slice(i+g.length);
 }
 // versão sem acento e em maiúsculas, mantendo o mesmo tamanho (para achar o nome de guerra dentro do nome mesmo com acento/caixa diferentes)
-const fmtPosto=t=>String(t||'').trim().split(/\s+/).map(w=>/^(EV|EP)$/i.test(w)?w.toUpperCase():w.toLowerCase().replace(/[a-zà-ú]/,c=>c.toUpperCase())).join(' ');
+const fmtPosto=t=>String(t||'').trim().split(/\s+/).map(w=>/^(EV|EP|NB|TC|CFST|CFC)$/i.test(w)?w.toUpperCase():w.toLowerCase().replace(/[a-zà-ú]/,c=>c.toUpperCase())).join(' ');
 const semAcentoLen=t=>Array.from(String(t||'')).map(c=>{ const x=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(); return x.length===1?x:c.toUpperCase(); }).join('');
 function acharGuerra(nome,guerra){
   const n=semAcentoLen(nome), g=semAcentoLen(guerra).replace(/\s+/g,' ').trim();
@@ -1470,14 +1495,14 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   if(tipo==='pq7'){
     cab=`<tr>${th('A','rowspan="2"')}${th('B','rowspan="2"')}${th('C','rowspan="2"')}${th('D','colspan="2"')}${th('E','rowspan="2"')}${th('F','colspan="2"')}${th('G','rowspan="2"')}${th('H','colspan="2"')}${th('I','rowspan="2"')}${th('J','rowspan="2"')}${th('K','rowspan="2"')}${th('L','rowspan="2"')}${th('M','rowspan="2"')}</tr>
     <tr>${th('SA')}${th('SL')}${th('SA')}${th('SL')}${th('SA')}${th('SL')}</tr>`;
-    rows=ord.map(m=>{ const d=dadosTri(m,ano,n,triAberto); return `<tr>${td(esc(m.posto))}${td(esc(fmtNrPqdt(m.nrPqdt)))}${td(nomeComGuerra(m,esc),'text-align:left;white-space:normal')}${td(d.D.sa)}${td(d.D.sl)}${td(d.D.quotas)}${td(d.Fsa)}${td(d.Fsl)}${td(d.G)}${td(d.H.sa)}${td(d.H.sl)}${td(d.I)}${td(d.J)}${td(esc(d.K))}${td(fmtDataBR4(d.L))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`; }).join('');
+    rows=ord.map(m=>{ const d=dadosTri(m,ano,n,triAberto); return `<tr>${td(esc(fmtPosto(m.posto)))}${td(esc(fmtNrPqdt(m.nrPqdt)))}${td(nomeComGuerra(m,esc),'text-align:left;white-space:normal')}${td(d.D.sa)}${td(d.D.sl)}${td(d.D.quotas)}${td(d.Fsa)}${td(d.Fsl)}${td(d.G)}${td(d.H.sa)}${td(d.H.sl)}${td(d.I)}${td(d.J)}${td(esc(d.K))}${td(fmtDataBR4(d.L))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`; }).join('');
   } else {
     cab=`<tr>${th('A','rowspan="2"')}${th('B','rowspan="2"')}${th('C','rowspan="2"')}${th('D','colspan="2"')}${th('E','rowspan="2"')}${th('F (1º)','colspan="2"')}${th('G (2º)','colspan="2"')}${th('H (3º)','colspan="2"')}${th('I (4º)','colspan="2"')}${th('J','colspan="2"')}${th('K','rowspan="2"')}${th('L','colspan="2"')}${th('M','rowspan="2"')}${th('N','rowspan="2"')}${th('O','rowspan="2"')}${th('P','rowspan="2"')}${th('Q','rowspan="2"')}</tr>
     <tr>${'<th style="border:1px solid #000">SA</th><th style="border:1px solid #000">SL</th>'.repeat(6)}</tr>`;
     rows=ord.map(m=>{
       const t=[1,2,3,4].map(k=>dadosTri(m,ano,k,triAberto)), d4=t[3], D=dadosTri(m,ano,1,triAberto).D;
       const Jsa=t.reduce((a,x)=>a+x.Fsa,0), Jsl=t.reduce((a,x)=>a+x.Fsl,0), Kq=Math.max(0,d4.J-D.quotas);
-      return `<tr>${td(esc(m.posto))}${td(esc(fmtNrPqdt(m.nrPqdt)))}${td(nomeComGuerra(m,esc),'text-align:left;white-space:normal')}${td(D.sa)}${td(D.sl)}${td(D.quotas)}${t.map(x=>td(x.Fsa)+td(x.Fsl)).join('')}${td(Jsa)}${td(Jsl)}${td(Kq)}${td(d4.H.sa)}${td(d4.H.sl)}${td(d4.I)}${td(d4.J)}${td(esc(d4.K))}${td(fmtDataBR4(d4.L))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`;
+      return `<tr>${td(esc(fmtPosto(m.posto)))}${td(esc(fmtNrPqdt(m.nrPqdt)))}${td(nomeComGuerra(m,esc),'text-align:left;white-space:normal')}${td(D.sa)}${td(D.sl)}${td(D.quotas)}${t.map(x=>td(x.Fsa)+td(x.Fsl)).join('')}${td(Jsa)}${td(Jsl)}${td(Kq)}${td(d4.H.sa)}${td(d4.H.sl)}${td(d4.I)}${td(d4.J)}${td(esc(d4.K))}${td(fmtDataBR4(d4.L))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`;
     }).join('');
   }
   const dt=cfg.data?new Date(cfg.data+'T12:00:00'):new Date();
@@ -2239,22 +2264,23 @@ function cardMil(p,i){
     return `<div class="card" style="margin:6px 0 10px;box-shadow:inset 2px 2px 6px rgba(37,70,143,.12)">
         <div class="small">Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}${triUltimo(p)}</div>
         ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impDura(x)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span data-impsp style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${im.apr?'apresenta em '+fmtLongo(im.apr):dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>`:'';})()}
-        <div class="row"><div><label>Situação<select data-i="${i}" data-c="situacao">${SITUACOES.map(([n,d])=>`<option ${n.toLowerCase()===String(p.situacao||'Pronto').toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
-        <div><label>Saltos no trimestre<input type="number" min="0" data-i="${i}" data-c="saltosTri" value="${esc(p.saltosTri)}"></label></div></div>
-        <label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label>
+        <div class="row" style="margin-bottom:10px"><div style="flex:1"><label>Posto/Grad.<select data-i="${i}" data-c="posto">${(()=>{ const L=['Gen','Cel','TC','Maj','Cap','1º Ten','2º Ten','Asp','S Ten','1º Sgt','2º Sgt','3º Sgt','Cb','Cb NB','Sd EP','Sd EV','Aluno CFST']; const at=fmtPosto(p.posto||''); if(at&&!L.some(x=>fmtPosto(x)===at)) L.push(at); return L.map(x=>`<option ${fmtPosto(x)===at?'selected':''}>${esc(x)}</option>`).join(''); })()}</select></label></div>
+        <div style="flex:1.2"><label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label></div></div>
+        <div class="row"><div style="flex:1.5"><label>Situação<select data-i="${i}" data-c="situacao">${SITUACOES.map(([n,d])=>`<option ${n.toLowerCase()===String(p.situacao||'Pronto').toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
+        <div style="flex:.8"><label>Prioridade<select data-i="${i}" data-c="prioridade">${[1,2,3,4,5].map(n=>`<option ${n===(Number(p.prioridade)||5)?'selected':''}>${n}</option>`).join('')}</select></label></div>
+        <div style="flex:.9"><label>Saltos tri.<input type="number" min="0" data-i="${i}" data-c="saltosTri" value="${esc(p.saltosTri)}"></label></div></div>
         ${getSubs().length?`<label>Subunidade<select data-i="${i}" data-c="subunidade"><option value="">Sem subunidade</option>${[...new Set([...getSubs(),...(p.subunidade&&!getSubs().includes(p.subunidade)?[p.subunidade]:[])])].map(x=>`<option ${x===p.subunidade?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`:''}
         ${(String(p.situacao||'').toLowerCase()==='ms'||ehRTMS(p))?`<details class="res" style="margin-top:12px"><summary>Mais dados</summary>
         ${ehRTMS(p)?'':`<div class="grid">
           <label>Folga MS (dias)<input type="number" min="0" data-i="${i}" data-c="folga" value="${folgaAtual(p)}"></label>
           <label>Folga Aux (dias)<input type="number" min="0" data-i="${i}" data-c="folgaAux" value="${folgaAtual(p,null,true)}"></label>
         </div>`}
-        <div style="margin-top:8px"><button type="button" class="mini" style="margin:0;${p.assin?'color:#0A3FA6;border-color:#0A3FA6':''}" data-assin="${i}">Assinatura${p.assin?' ✓':''}</button></div>
         <div class="small" style="margin-top:8px">Funções (vazio = saltador normal)</div>
         <div class="checks">${TODAS_FUNCOES.map(f=>`
           <label><input type="checkbox" data-i="${i}" data-f="${esc(f)}" ${funcoesDe(p).includes(f)?'checked':''}>${esc(f)}</label>`).join('')}
         </div>
         </details>`:''}
-        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-histb="${i}">Histórico</button>${(p.imped||[]).some(x=>impDura(x)||x.ate>=hojeISO())?'':`<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impc="${i}">Impedir</button>`}<button class="mini" style="margin:0" data-excl="${i}">Excluir militar</button></div><div data-hpanel="${i}"></div>
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-histb="${i}">Histórico</button>${(p.imped||[]).some(x=>impDura(x)||x.ate>=hojeISO())?'':`<button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-impc="${i}">Impedir</button>`}<button type="button" class="mini" style="margin:0;${p.assin?'color:#0b6b2c;border-color:#0b6b2c;background:#eaf7ee':'color:#0A3FA6;border-color:#0A3FA6'}" data-assin="${i}">Assinatura${p.assin?' ✓':''}</button><button class="mini" style="margin:0" data-excl="${i}">Excluir</button></div><div data-hpanel="${i}"></div>
       </div>`;
   }
   let listaAberta=false;
@@ -2275,7 +2301,7 @@ function cardMil(p,i){
     el.innerHTML=`<div class="card"><details class="res" id="listaDet" ${abre?'open':''}><summary class="lsum">Lista de militares (${ls.length})</summary>`+(ls.length?ls.map(({m,i})=>{
       const aberto=m===mlSel, ativo=impedimentoEm(m,hojeISO());
       return `<div class="mil"><button type="button" data-open="${i}" style="all:unset;display:flex;width:100%;align-items:center;gap:8px;cursor:pointer;padding:4px 0">
-        <span style="flex:1"><b>${esc(m.posto)} ${esc(nomeG(m))}</b></span>
+        <span style="flex:1"><b>${esc(fmtPosto(m.posto))} ${esc(nomeG(m))}</b></span>
         ${(!disponivel(m)||/^ms$/i.test(String(m.situacao||'').trim()))?`<span class="pill" style="${corSit(m.situacao)}">${esc(m.situacao)}</span>`:''}
         ${ativo?'<span class="pill" style="background:rgba(240,150,150,.5);color:#9b1c1c">Impedido</span>':''}
         <span style="color:var(--muted)">${aberto?'▴':'▾'}</span></button>${aberto?cardMil(m,i):''}</div>`;
@@ -2362,8 +2388,8 @@ function cardMil(p,i){
     q('asFoto').onclick=()=>q('asArq').click();
     q('asArq').onchange=ev=>{ const f=ev.target.files&&ev.target.files[0]; if(!f) return; const u=URL.createObjectURL(f), im=new Image(); im.onload=()=>{ imgEl=im; q('asSl').style.display=''; refaz(); }; im.onerror=()=>{ q('asMsg').textContent='Não consegui abrir essa foto.'; }; im.src=u; };
     let tm=null; q('asLim').oninput=()=>{ clearTimeout(tm); tm=setTimeout(refaz,120); };
-    q('asSalvar').onclick=()=>{ if(!res) return; m.assin=res.url; m.assinW=res.w; m.assinH=res.h; salvar(); if(btn){ btn.textContent='Assinatura ✓'; btn.style.color='#0A3FA6'; btn.style.borderColor='#0A3FA6'; } ov.remove(); };
-    const rem=q('asRem'); if(rem) rem.onclick=async()=>{ ov.style.display='none'; const ok=await perguntar('Remover a assinatura de '+(m.guerra||m.nome||'este militar')+'?'); if(ok){ delete m.assin; delete m.assinW; delete m.assinH; salvar(); if(btn){ btn.textContent='Assinatura'; btn.style.color=''; btn.style.borderColor=''; } ov.remove(); } else ov.style.display='flex'; };
+    q('asSalvar').onclick=()=>{ if(!res) return; m.assin=res.url; m.assinW=res.w; m.assinH=res.h; salvar(); if(btn){ btn.textContent='Assinatura ✓'; btn.style.color='#0b6b2c'; btn.style.borderColor='#0b6b2c'; btn.style.background='#eaf7ee'; } ov.remove(); };
+    const rem=q('asRem'); if(rem) rem.onclick=async()=>{ ov.style.display='none'; const ok=await perguntar('Remover a assinatura de '+(m.guerra||m.nome||'este militar')+'?'); if(ok){ delete m.assin; delete m.assinW; delete m.assinH; salvar(); if(btn){ btn.textContent='Assinatura'; btn.style.color='#0A3FA6'; btn.style.borderColor='#0A3FA6'; btn.style.background=''; } ov.remove(); } else ov.style.display='flex'; };
     q('asFecha').onclick=()=>ov.remove();
   }
   // assinatura do MS AV da missão aberta (só se o militar tiver assinatura cadastrada)
@@ -2446,7 +2472,7 @@ function cardMil(p,i){
     function resumo(){
       const n=militares.length, rs=$(t+'Resumo'); rs.style.display=n?'none':''; rs.textContent=n?'':'Nenhum militar cadastrado. Importe a planilha em Dados.';
       const k=chave(); const com=militares.filter(m=>(m.obsPQ||{})[k]);
-      $(t+'ObsLista').innerHTML=com.map(m=>`<div class="item"><span>${esc(m.posto)} ${esc(nomeG(m))} · ${esc(m.obsPQ[k])}</span><button class="mini" style="margin:0" data-ro="${militares.indexOf(m)}">✕</button></div>`).join('');
+      $(t+'ObsLista').innerHTML=com.map(m=>`<div class="item"><span>${esc(fmtPosto(m.posto))} ${esc(nomeG(m))} · ${esc(m.obsPQ[k])}</span><button class="mini" style="margin:0" data-ro="${militares.indexOf(m)}">✕</button></div>`).join('');
     }
     function abrir(){
       const c=p78Cfg[t]||{};
@@ -2492,13 +2518,13 @@ function cardMil(p,i){
   }
   function listaAchados(el,q,onPick){
     const r=acharMil(q);
-    el.innerHTML=r.map(({m,i})=>`<button type="button" class="ghost" style="text-align:left;margin-top:6px" data-pick="${i}">${esc(m.posto)} ${esc(nomeG(m))} · ${esc(m.nrPqdt)}</button>`).join('');
+    el.innerHTML=r.map(({m,i})=>`<button type="button" class="ghost" style="text-align:left;margin-top:6px" data-pick="${i}">${esc(fmtPosto(m.posto))} ${esc(nomeG(m))} · ${esc(m.nrPqdt)}</button>`).join('');
     el.onclick=ev=>{ const b=ev.target.closest('[data-pick]'); if(!b) return; el.innerHTML=''; onPick(+b.dataset.pick); };
   }
   const dataBR=iso=>{ if(!iso) return '—'; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y.slice(2); };
   function triUltSalto(m){ const L=(m.saltos||[]).slice().sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0); return L.length?` (${L[0].tri}º tri/${L[0].ano})`:''; }
   function resumoMil(m){
-    return `<b>${esc(m.posto)} ${esc(nomeG(m))}</b> · Pqdt ${esc(m.nrPqdt)}<br>Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}${triUltSalto(m)}`;
+    return `<b>${esc(fmtPosto(m.posto))} ${esc(nomeG(m))}</b> · Pqdt ${esc(m.nrPqdt)}<br>Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}${triUltSalto(m)}`;
   }
 
 /* ===== Histórico ===== */
@@ -2525,7 +2551,7 @@ function cardMil(p,i){
   const histTxt=l=>l.res==='saltou'?'Saltou ('+l.tipo+')':(l.res==='mao'?'Salto ('+l.tipo+')':HI_RES[l.res][1]);
   function histCorpo(m){
     const L=histLinhas(m);
-    return `<div style="position:relative;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(m.posto)} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>`
+    return `<div style="position:relative;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(fmtPosto(m.posto))} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>`
       +(L.length?histGrupos(L).map(G=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:14px;margin:14px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)"><span style="white-space:nowrap">${G.n}º Trimestre de ${G.ano}</span><span class="small" style="font-weight:400;text-align:right">${esc(histResumo(G))}</span></div>`+G.linhas.map(l=>`<div class="item" style="align-items:center"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><div style="display:flex;gap:4px;align-items:center;flex:none"><span style="font-size:11px;font-weight:600;line-height:1;background:rgba(170,197,244,.45);color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap">${esc(histTag(l))}</span><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer">×</button></div></div>`).join('')).join(''):'<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>')+`<button class="primary" data-hpdf style="margin-top:12px">Baixar PDF</button></div>`;
   }
   function histPdfHTML(m){
@@ -2534,7 +2560,7 @@ function cardMil(p,i){
     return `<div style="font-family:'Times New Roman',Times,serif;color:#000">
       <p style="margin:0;text-align:center;font-size:14px;font-weight:700">${esc(String(om).toUpperCase())}</p>
       <p style="margin:2px 0 12px;text-align:center;font-size:14px;font-weight:700">HISTÓRICO DE SALTOS E FUNÇÕES</p>
-      <p style="margin:0 0 10px;font-size:13px">${esc(m.posto)} ${esc(nomeG(m))} · Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl})</p>
+      <p style="margin:0 0 10px;font-size:13px">${esc(fmtPosto(m.posto))} ${esc(nomeG(m))} · Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl})</p>
       ${histGrupos(L).map(G=>`<p style="margin:12px 0 4px;font-size:13px;font-weight:700">${G.n}º Trimestre de ${G.ano} <span style="font-weight:400;font-size:12px">· ${esc(histResumo(G))}</span></p>
       <table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr style="background:#e6e6e6"><th style="${td};text-align:left;width:16%">Data</th><th style="${td};text-align:left;width:18%">Aeronave</th><th style="${td};text-align:left;width:20%">Função</th><th style="${td};text-align:left">Resultado</th></tr>
       ${G.linhas.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(histFun(l))}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td}">${esc(histTxt(l))}</td></tr>`).join('')}</table>`).join('')}
@@ -3060,9 +3086,17 @@ function cardMil(p,i){
         militares[i].imped.splice(k,1); salvar(); impAberto=i; renderLista();
       }
     });
-    $('lista').addEventListener('change',e=>{
+    $('lista').addEventListener('change',async e=>{
       const t=e.target; const i=t.dataset.i; if(i===undefined) return;
       const p=militares[+i];
+      if(t.dataset.c==='posto'){
+        const antes=fmtPosto(p.posto||''), novo=t.value, isEV=x=>/^sd ev$/i.test(fmtPosto(x||'')), isEP=x=>/^sd ep$/i.test(fmtPosto(x||''));
+        let todos=false;
+        if(isEV(antes)&&isEP(novo)){ todos=await perguntar('Você está mudando um Sd EV para Sd EP. Aplicar a todos os Sd EV? (Eles passam de prioridade 4 para 3.) Confirmar = todos; Cancelar = só este militar.'); }
+        const alvos=todos?militares.filter(m=>isEV(m.posto)):[p];
+        alvos.forEach(m=>{ m.posto=novo; if(isEV(antes)&&isEP(novo)&&Number(m.prioridade)===4) m.prioridade=3; if(/^aluno/i.test(novo)&&!/^aluno/i.test(antes)&&(Number(m.quotas)||0)<20) m.prioridade=2; });
+        militares.sort(cmpLista); salvar(); renderLista(); return;
+      }
       if(t.dataset.f!==undefined){
         const f=t.dataset.f;
         const set=new Set(funcoesDe(p));
@@ -3070,6 +3104,8 @@ function cardMil(p,i){
         p.funcoes=[...set];
       } else if(t.dataset.c==='situacao'){
         const antes=p.situacao; p.situacao=t.value; if(antes!=='MS'&&t.value==='MS') promoverMS(p); if(ehRTMS(p)) funcoesRTMS(p); militares.sort(cmpLista); try{ svIdx=-1; }catch(e){} salvar(); renderLista(); return;
+      } else if(t.dataset.c==='prioridade'){
+        p.prioridade=Math.min(5,Math.max(1,parseInt(t.value,10)||5)); salvar(); renderLista(); return;
       } else if(t.dataset.c==='subunidade'){
         p.subunidade=t.value;
       } else if(t.dataset.c==='om'){
@@ -3545,7 +3581,7 @@ function cardMil(p,i){
     const grande=['KC-390','C-105'].includes(aerKey);          // aeronave grande: 2 folhas (17 linhas na 1ª; a 2ª começa no campo 18)
     const CAP=44;                                  // aeronave grande: linhas que cabem na 1ª folha (altura padrão)
     const dois=grande && todos.length>21;           // poucos saltadores → folha única, como as aeronaves pequenas
-    const total=dois?(todos.length>CAP?todos.length+8:todos.length+17):todos.length+6;   // 2ª folha: 8 em branco após o último nome; se tudo coube na 1ª, 17 em branco
+    const total=dois?(todos.length>CAP?todos.length+8:todos.length+17):todos.length+Math.max(4,Math.min(12,25-todos.length));   // 12 em branco após o último saltador (menos só se a folha estiver cheia)   // 2ª folha: 8 em branco após o último nome; se tudo coube na 1ª, 17 em branco
     const G=[130,198,144,154,92,136,346,300,250,125,125], GT=G.reduce((x,y)=>x+y,0);
     const cols='<colgroup>'+G.map(w=>`<col style="width:${(w*100/GT).toFixed(2)}%">`).join('')+'</colgroup>';
     const T=(t,span,rs,st)=>`<td${span>1?` colspan="${span}"`:''}${rs>1?` rowspan="${rs}"`:''} style="border:1px solid #000;padding:2px 4px;${st||''}">${t===''?'&nbsp;':t}</td>`;
@@ -3557,7 +3593,7 @@ function cardMil(p,i){
     const dados=[];
     for(let i=0;i<total;i++){
       const r=todos[i]||{};
-      dados.push(`<tr>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center')}${T(e(r.nr||''),1,1,'text-align:center')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
+      dados.push(`<tr style="font-size:10px">${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center')}${T(e(r.nr||''),1,1,'text-align:center')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
     }
     const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center')}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
     const ctr='text-align:center';
@@ -3581,7 +3617,7 @@ function cardMil(p,i){
     const quebra='<div data-quebra="1" data-pg="1" style="height:1px"></div>';
     const fino=x=>dois?x.replace(/padding:2px 4px;/g,'padding:1px 4px;'):x;
     const PG='box-sizing:border-box;aspect-ratio:210/297;display:flex;flex-direction:column;padding-top:5%;padding-bottom:5%';
-    const RES=`<div style="width:70%;margin:14px auto 0;margin-top:auto"><table style="width:100%;border-collapse:collapse"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:4px;font-weight:bold">RESUMO DE DISTRIBUIÇÃO DE PARAQUEDAS</td></tr>
+    const RES=`<div style="width:70%;margin:14px auto 0;margin-top:${grande?'auto':'0'};font-size:10px"><table style="width:100%;border-collapse:collapse"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:4px;font-weight:bold">RESUMO DE DISTRIBUIÇÃO DE PARAQUEDAS</td></tr>
     <tr>${['PARAQUEDAS','ABERTURAS','PARAQUEDAS','ABERTURAS'].map(t=>c('<b>'+t+'</b>','text-align:center')).join('')}</tr>${par}
     <tr><td colspan="3" style="border:1px solid #000;text-align:center;padding:3px"><b>TOTAL DE ABERTURAS DA MISSÃO</b></td>${c('<b>'+somaAb()+'</b>','text-align:center')}</tr></table>${pq2.pqNum?`<div style="text-align:right;font-weight:bold;margin-top:16px">${nn2(pq2.pqNum)}</div>`:''}</div>`;
     const corpo=dois
@@ -3618,18 +3654,19 @@ function cardMil(p,i){
   }
   // processo inverso: desfaz saltos/folgas da missão e descarta a escala
   function desfazerMissaoMil(m,dt,aer){
-    let mexeu=false;
+    let mexeu=false, saltou=false;
     for(let i=(m.hist||[]).length-1;i>=0;i--){
       const h=m.hist[i]; if(h.data!==dt||(h.aer&&h.aer!==aer)) continue;
-      if(h.res==='saltou'){ let sidx=-1; (m.saltos||[]).forEach((x,k)=>{ if(x.data===dt) sidx=k; }); if(sidx>=0) removerSalto(m,sidx,triAtual); if(h.ua!==undefined&&m.ultimo===dt&&!(m.saltos||[]).some(x=>x.data===dt)){ m.ultimo=h.ua; m.ultimoPosto=h.up||m.ultimoPosto; } }
+      if(h.res==='saltou'){ saltou=true; let sidx=-1; (m.saltos||[]).forEach((x,k)=>{ if(x.data===dt) sidx=k; }); if(sidx>=0) removerSalto(m,sidx,triAtual); if(h.ua!==undefined&&m.ultimo===dt&&!(m.saltos||[]).some(x=>x.data===dt)){ m.ultimo=h.ua; m.ultimoPosto=h.up||m.ultimoPosto; } }
       const restaura=h.ant&&!m.hist.some((x,j)=>j>i&&x.ant&&x.ant.c===h.ant.c);
       if(restaura){ if(h.ant.c==='aux'){ m.folgaBaseAux=h.ant.f; m.baseDataAux=h.ant.d; } else { m.folgaBase=h.ant.f; m.baseData=h.ant.d; } }
       m.hist.splice(i,1); mexeu=true;
     }
-    return mexeu;
+    return mexeu?(saltou?2:1):0;
   }
   function excluirPQ2Arq(x){
-    let n=0; militares.forEach(m=>{ if(desfazerMissaoMil(m,x.dt,x.aer)) n++; });
+    let n=0, na=0; militares.forEach(m=>{ const r=desfazerMissaoMil(m,x.dt,x.aer); if(r===2) n++; else if(r===1) na++; });
+    excluirPQ2Arq.aux=na;
     pq2Arq=pq2Arq.filter(y=>y.id!==x.id); arqAberta=null; arqLapis=null; salvarArq();
     pq2Fin=pq2Fin.filter(y=>!(y.dt===x.dt&&y.aer===x.aer)); salvarFin();
     if(escalaAtual&&escalaAtual.data===x.dt&&(escalaAtual.missoes||[]).some(m=>m.aer===x.aer)){
@@ -3671,7 +3708,7 @@ function cardMil(p,i){
         if(finMode) return;
         const outras=pq2Arq.filter(y=>y.id!==x.id&&y.dt===x.dt&&y.aer===x.aer).length;
         if(!(await perguntar('Excluir esta PQ-2? Os saltos e as escalas desta missão serão desconsiderados.'+(outras?' Há outra PQ-2 deste mesmo avião e dia: os saltos de ambas serão desfeitos.':'')))) return;
-        const n=excluirPQ2Arq(x); avisar('PQ-2 excluída. '+n+' militar(es) tiveram o salto desfeito.');
+        const n=excluirPQ2Arq(x); const na=excluirPQ2Arq.aux||0; avisar('PQ-2 excluída. '+n+(n===1?' salto desfeito':' saltos desfeitos')+(na?' e '+na+(na===1?' escala de auxiliar desfeita':' escalas de auxiliar desfeitas'):'')+'.');
       }
     });
   }
@@ -4504,7 +4541,7 @@ function cardMil(p,i){
   // tudo o que for digitado em campo de texto vira maiúsculo (exceto a altura de lançamento, que é "1000 ft")
   document.addEventListener('input',e=>{
     const t=e.target;
-    if(!t||t.tagName!=='INPUT'||t.type!=='text'||t.readOnly||t.dataset.p==='altu'||t.id==='pq9Arma'||t.id==='trAviso'||/^qg(Url|Nome|Chave)$/.test(t.id)||/^(cf|d)(Sigla|Pqdt|Subs)$/.test(t.id)) return;
+    if(!t||t.tagName!=='INPUT'||t.type!=='text'||t.readOnly||t.dataset.p==='altu'||t.id==='pq9Arma'||t.id==='trAviso'||/^qg(Url|Nome|Chave)$/.test(t.id)||t.id==="syncUrl"||/^(cf|d)(Sigla|Pqdt|Subs)$/.test(t.id)) return;
     const u=t.value.toUpperCase(); if(u===t.value) return;
     const a=t.selectionStart,b=t.selectionEnd; t.value=u;
     try{ t.setSelectionRange(a,b); }catch(x){}
@@ -4562,6 +4599,197 @@ function cardMil(p,i){
     setTimeout(()=>verm.classList.add('on'),250);
     setTimeout(()=>frase(0),550);
   },2000);
+})();
+</script>
+<script>
+/* ===== Sincronizar aparelhos (opcional) ===== */
+(function(){
+  const $=id=>document.getElementById(id);
+  const KS='pq4_sync';
+  const EXCL=/^(pq4_sync|pq4_undo|pq4_env|pq4_cxrec|pq4_omlista|pq4_arq_visto|pq4_.*_(ult|pend))$/;
+  const AP=/iPhone|Android|Mobile/i.test(navigator.userAgent)?'Celular':'Computador';
+  const SCRIPT=`function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var r = JSON.parse(e.postData.contents);
+    var f = arq_();
+    var d = {};
+    try { d = JSON.parse(f.getBlob().getDataAsString() || '{}'); } catch (x) { d = {}; }
+    if (d.tok && d.tok !== r.tok) return out_({ok: false, erro: 'código incorreto'});
+    if (r.acao === 'ver') return out_({ok: true, v: d.v || 0, vazio: !d.tok, ap: d.ap || ''});
+    if (r.acao === 'ler') return out_({ok: true, v: d.v || 0, blob: d.blob || '', vazio: !d.tok, ap: d.ap || ''});
+    if (r.acao === 'gravar') {
+      if (d.v && !r.forcar && Number(r.base) !== Number(d.v)) {
+        return out_({ok: false, conflito: true, v: d.v, ap: d.ap || ''});
+      }
+      var v = Date.now();
+      f.setContent(JSON.stringify({tok: r.tok, v: v, ap: r.ap || '', blob: r.blob}));
+      return out_({ok: true, v: v});
+    }
+    return out_({ok: false, erro: 'ação desconhecida'});
+  } catch (err) {
+    return out_({ok: false, erro: String(err)});
+  } finally {
+    lock.releaseLock();
+  }
+}
+function doGet() { return out_({ok: true, msg: 'PQ4 sync ativo'}); }
+function out_(o) {
+  return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function arq_() {
+  var it = DriveApp.getFilesByName('pq4_sync.json');
+  return it.hasNext() ? it.next() : DriveApp.createFile('pq4_sync.json', '{}');
+}`;
+  let busy=false, pausa=false, ultVisto='', ocultoEm=0;
+  const cfg=()=>{ try{ return JSON.parse(localStorage.getItem(KS)||'null'); }catch(e){ return null; } };
+  const salvarCfg=c=>localStorage.setItem(KS,JSON.stringify(c));
+  const ativo=()=>{ const c=cfg(); return !!(c&&c.url&&c.cod); };
+  const norm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  const fmtCod=s=>norm(s).replace(/(.{4})(?=.)/g,'$1-');
+  function gerar(){ const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789', r=crypto.getRandomValues(new Uint8Array(12)); return Array.from(r,x=>A[x%A.length]).join(''); }
+  function snap(){ const o={}; for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k.indexOf('pq4_')===0&&!EXCL.test(k)) o[k]=localStorage.getItem(k); } return o; }
+  function hash(o){ let h=5381,n=0; Object.keys(o).sort().forEach(k=>{ const v=o[k]; n+=v.length; for(let i=0;i<k.length;i++) h=((h*33)^k.charCodeAt(i))>>>0; for(let i=0;i<v.length;i++) h=((h*33)^v.charCodeAt(i))>>>0; }); return h+':'+n; }
+  function aplicar(o){ Object.keys(snap()).forEach(k=>{ if(!(k in o)) localStorage.removeItem(k); }); Object.keys(o).forEach(k=>{ if(k.indexOf('pq4_')===0&&!EXCL.test(k)) localStorage.setItem(k,o[k]); }); }
+  /* cripto */
+  const b64=u8=>{ let s=''; for(let i=0;i<u8.length;i+=8192) s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(s); };
+  const unb64=t=>{ const s=atob(t), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; };
+  async function chave(cod){ const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(cod),'PBKDF2',false,['deriveKey']); return crypto.subtle.deriveKey({name:'PBKDF2',salt:new TextEncoder().encode('pq4sync1'),iterations:100000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }
+  async function tok(cod){ const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pq4tok|'+cod)); return Array.from(new Uint8Array(h),x=>x.toString(16).padStart(2,'0')).join(''); }
+  async function cifrar(txt,cod){
+    let dados, f='r';
+    if(window.CompressionStream){ dados=new Uint8Array(await new Response(new Blob([txt]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); f='z'; }
+    else dados=new TextEncoder().encode(txt);
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await chave(cod),dados));
+    const out=new Uint8Array(12+ct.length); out.set(iv); out.set(ct,12);
+    return f+b64(out);
+  }
+  async function decifrar(blob,cod){
+    const f=blob[0], u=unb64(blob.slice(1));
+    const dados=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},await chave(cod),u.subarray(12)));
+    if(f==='z') return await new Response(new Blob([dados]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+    return new TextDecoder().decode(dados);
+  }
+  async function chamar(c,o){
+    const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({tok:await tok(c.cod)},o))});
+    return await r.json();
+  }
+  /* interface */
+  const hhmm=t=>{ const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+  let msgFixa='';
+  function ui(msg){
+    if(msg!==undefined) msgFixa=msg;
+    const c=cfg(), on=ativo();
+    $('syncOff').style.display=on?'none':''; $('syncOn').style.display=on?'':'none';
+    $('syncSt').textContent=msgFixa||(on?('Ligado'+(c.ult?' · última sincronização às '+hhmm(c.ult):'')):'Não ligado. Cada aparelho continua funcionando sozinho.');
+    if(on){ const vis=$('syncVer').dataset.v==='1'; $('syncCodTxt').textContent='Código: '+(vis?fmtCod(c.cod):'••••-••••-••••')+' · o almanaque e o modelo do Word não sincronizam: importe em cada aparelho.'; $('syncVer').textContent=vis?'Ocultar código':'Mostrar código'; }
+  }
+  function toast(t){ const d=document.createElement('div'); d.textContent=t; d.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#12306b;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;z-index:99999;max-width:86%;text-align:center'; document.body.appendChild(d); setTimeout(()=>d.remove(),3500); }
+  /* núcleo */
+  async function receber(){
+    const c=cfg(); const j=await chamar(c,{acao:'ler'});
+    if(!j.ok) throw new Error(j.erro||'falha');
+    if(j.vazio||!j.blob) return false;
+    let o; try{ o=JSON.parse(await decifrar(j.blob,c.cod)); }catch(e){ throw new Error('código incorreto'); }
+    aplicar(o); c.base=j.v; c.hash=hash(snap()); c.ult=Date.now(); salvarCfg(c);
+    try{ sessionStorage.setItem('pq4_sync_msg','Atualizado com os dados de '+(j.ap||'outro aparelho')); }catch(e){}
+    location.reload(); return true;
+  }
+  async function enviar(forcar){
+    if(busy) return 'busy'; busy=true;
+    try{
+      const c=cfg(), s=snap(), h=hash(s);
+      const j=await chamar(c,{acao:'gravar',blob:await cifrar(JSON.stringify(s),c.cod),base:c.base||0,forcar:!!forcar,ap:AP});
+      if(j.ok){ c.base=j.v; c.hash=h; c.ult=Date.now(); salvarCfg(c); ui(''); return 'ok'; }
+      if(j.conflito) return 'conflito:'+(j.ap||'');
+      ui('Erro: '+(j.erro||'falha')); return 'erro';
+    }catch(e){ ui('Sem conexão. O envio acontece quando houver sinal.'); return 'offline'; }
+    finally{ busy=false; }
+  }
+  async function resolver(ap,manual){
+    const quem=ap||'Outro aparelho';
+    if(confirm(quem+' enviou dados mais novos. Carregar os dele neste aparelho? (OK = carregar; o que só existe aqui será perdido)')){ try{ await receber(); }catch(e){ ui('Erro: '+e.message); } return; }
+    if(manual&&confirm('Então enviar os dados DESTE aparelho, substituindo os da nuvem?')){ const r=await enviar(true); if(r==='ok') toast('Enviado'); return; }
+    pausa=true; ui('Pausado: há dados diferentes na nuvem. Toque em Sincronizar agora para decidir.');
+  }
+  async function agora(manual){
+    if(!ativo()||busy) return;
+    if(manual){ pausa=false; ui('Sincronizando…'); }
+    try{
+      const c=cfg(); const j=await chamar(c,{acao:'ver'});
+      if(!j.ok){ ui('Erro: '+(j.erro||'falha')); return; }
+      const mudouLocal=hash(snap())!==c.hash;
+      if(j.v>(c.base||0)){
+        if(!mudouLocal){ await receber(); return; }
+        await resolver(j.ap,manual); return;
+      }
+      if(mudouLocal||manual){
+        const r=await enviar(false);
+        if(r&&r.indexOf('conflito:')===0) await resolver(r.slice(9),manual);
+        else if(r==='ok'&&manual) toast('Sincronizado');
+      } else ui('');
+    }catch(e){ ui('Sem conexão. Continue normalmente; sincroniza quando houver sinal.'); }
+  }
+  /* botões */
+  $('syncLigar').onclick=async()=>{
+    const url=$('syncUrl').value.trim(); let cod=norm($('syncCod').value); const novo=!cod;
+    if(!/^https:\/\/script\.google\.com\//.test(url)){ ui('Cole o link do script (começa com https://script.google.com).'); return; }
+    if(!window.crypto||!crypto.subtle){ ui('Este navegador não permite a criptografia necessária.'); return; }
+    if(novo) cod=gerar();
+    const c={url,cod,base:0,hash:''};
+    ui('Conectando…');
+    try{
+      const j=await chamar(c,{acao:'ver'});
+      if(!j.ok){ ui(j.erro==='código incorreto'?(novo?'Já existe uma sincronização nesta conta. Digite o código dela.':'Código incorreto.'):('Erro: '+j.erro)); return; }
+      if(novo||j.vazio){
+        if(!novo&&!confirm('Não há dados com esse código. Criar usando os dados deste aparelho?')){ ui(''); return; }
+        salvarCfg(c); const r=await enviar(true);
+        if(r==='ok'){ $('syncVer').dataset.v='1'; ui(''); toast('Ligado. Anote o código: '+fmtCod(cod)); } else { localStorage.removeItem(KS); }
+      } else {
+        if(!confirm('Os dados deste aparelho serão substituídos pelos da nuvem. Continuar?')){ ui(''); return; }
+        salvarCfg(c); await receber();
+      }
+    }catch(e){ ui('Não consegui conectar. Confira o link e a internet.'); }
+  };
+  $('syncAgora').onclick=()=>agora(true);
+  $('syncVer').onclick=()=>{ $('syncVer').dataset.v=$('syncVer').dataset.v==='1'?'0':'1'; ui(); };
+  $('syncDesl').onclick=()=>{ if(confirm('Desligar a sincronização neste aparelho? Os dados daqui continuam e a nuvem não é apagada.')){ localStorage.removeItem(KS); ui(''); } };
+  $('syncCopiar').onclick=async()=>{
+    try{ await navigator.clipboard.writeText(SCRIPT); toast('Script copiado'); }
+    catch(e){ const t=document.createElement('textarea'); t.value=SCRIPT; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); toast('Script copiado'); }catch(x){ toast('Não foi possível copiar'); } t.remove(); }
+  };
+  /* cópia em arquivo */
+  $('cpSalvar').onclick=()=>{
+    const d=new Date(), nome='PQ4 copia '+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
+    const b=new Blob([JSON.stringify({pq4:1,gdh:d.toISOString(),dados:snap()})],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=nome; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  };
+  $('cpCarregar').onclick=()=>$('cpFile').click();
+  $('cpFile').onchange=async e=>{
+    const f=e.target.files[0]; e.target.value=''; if(!f) return;
+    try{ const j=JSON.parse(await f.text()); if(!j||j.pq4!==1||!j.dados) throw 0;
+      if(!confirm('Os dados deste aparelho serão substituídos pela cópia. Continuar?')) return;
+      aplicar(j.dados); location.reload();
+    }catch(x){ toast('Arquivo inválido'); }
+  };
+  /* automático */
+  setInterval(()=>{
+    if(!ativo()||busy||pausa||document.hidden) return;
+    const c=cfg(), h=hash(snap());
+    if(h===c.hash){ ultVisto=''; return; }
+    if(h===ultVisto){ agora(false); } else ultVisto=h;
+  },4000);
+  document.addEventListener('visibilitychange',()=>{
+    if(!ativo()) return;
+    if(document.hidden){ ocultoEm=Date.now(); if(hash(snap())!==cfg().hash&&!pausa) agora(false); }
+    else if(!pausa||true){ agora(false); }
+  });
+  window.addEventListener('online',()=>agora(false));
+  try{ const m=sessionStorage.getItem('pq4_sync_msg'); if(m){ sessionStorage.removeItem('pq4_sync_msg'); setTimeout(()=>toast(m),600); } }catch(e){}
+  ui('');
+  setTimeout(()=>agora(false),1500);
 })();
 </script>
 </body>
