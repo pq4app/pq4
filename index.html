@@ -3560,7 +3560,11 @@ function cardMil(p,i){
       try{ $('resultado').innerHTML=''; }catch(e){}
     }
     // a PQ-2 aberta desta missão também zera: escalados, equipe PREC e outros e quem veio de outra OM (precisa gerar nova escala)
-    if(pq2&&pq2.data===x.dt&&pq2.aer===x.aer){ pq2.lista=[]; pq2.origens=[]; pq2.ns={}; pq2.nsProc=[]; salvarPQ2(); }
+    { const zera=o=>{ o.lista=[]; o.origens=[]; o.ns={}; o.nsProc=[]; };
+      let tocou=false;
+      if(pq2&&pq2.aer===x.aer&&(!pq2.data||pq2.data===x.dt)){ zera(pq2); tocou=true; }
+      if(pq2&&pq2.por) Object.keys(pq2.por).forEach(k=>{ const o=pq2.por[k]; if(o&&o.aer===x.aer&&(!o.data||o.data===x.dt)){ zera(o); tocou=true; } });
+      if(tocou) salvarPQ2(); }
     salvar(); try{ renderLista(); renderSaiu(); renderEscalasPQ2(); renderFinPQ2(); renderArqPQ2(); renderPQ2(); }catch(e){}
     return n;
   }
