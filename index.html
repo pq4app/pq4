@@ -48,6 +48,7 @@ button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .fdrop{margin-top:0}
 .fdrop .fsel{font-size:16px;height:48px;padding:0 12px;display:flex;align-items:center;border-radius:8px}
 .row select{height:42px}
+#tab-salto button#svOk{margin-top:14px!important}
 .fdrop .fsel{height:52px}
 .fsel{list-style:none;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-size:16px;color:var(--ink)}
 .fsel::-webkit-details-marker{display:none}
@@ -240,7 +241,7 @@ button[data-impcok],button[data-impok]{align-self:center}
 #pq2Esc .nsb,#pq2Lista .nsb{background:transparent!important;box-shadow:none!important;border:0!important;width:auto;height:auto;padding:0;gap:6px}
 #pq2Esc .nsb,#pq2Lista .nsb{font-size:12px!important;gap:4px!important}
 #pq2Esc .nsb input{width:14px!important;height:14px!important;min-height:0!important;margin:0!important}
-#tab-vagas button#gerar,#tab-vagas button#confirmar,#tab-vagas button#refazer,#tab-vagas button#irPQ2,#tab-pq2 button#pq2Gerar,#tab-pq2 button#pq2Pdf,#tab-pq2 button#pq2Doc{box-sizing:border-box;height:44px;min-height:0;padding:0 14px;font-size:16px;margin:0;display:flex;align-items:center;justify-content:center;width:100%}
+#tab-vagas button#gerar,#tab-vagas button#confirmar,#tab-vagas button#refazer,#tab-vagas button#irPQ2,#tab-pq2 button#pq2Gerar,#tab-salto button#svOk,#tab-pq2 button#pq2Pdf,#tab-pq2 button#pq2Doc{box-sizing:border-box;height:44px;min-height:0;padding:0 14px;font-size:16px;margin:0;display:flex;align-items:center;justify-content:center;width:100%}
 #tab-pq2:not(.hide){display:flex;flex-direction:column;gap:12px}
 #tab-pq2.finmode #pq2Saiu,#tab-pq2.finmode #pq2Arq,#tab-pq2.finmode #pq2Escalas,#tab-pq2.finmode #pq2Cx,#tab-pq2.finmode #pq2Env,#tab-pq2.finmode #pq2EquipeCard{display:none!important}
 /* finalizando: ordem de cima para baixo dentro da própria tela */
@@ -448,12 +449,12 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   </div>
   <div class="card" id="svForm" style="display:none">
     <div class="row">
-      <div><label>Tipo de salto</label><select id="svTipo"><option value="SA">SA (semiautomático)</option><option value="SL">SL (livre)</option></select></div>
-      <div><label>Data do salto</label><div class="dw"><input type="text" readonly id="svDataT" placeholder="dd/mm/aa"><input type="date" class="dp" id="svData" data-dp="sv" aria-label="Data do salto"></div></div>
+      <div style="flex:.8"><label>Tipo</label><select id="svTipo"><option value="SA">SA</option><option value="SL">SL</option></select></div>
+      <div style="flex:1.5"><label>Data</label><div class="dw"><input type="text" readonly id="svDataT" placeholder="dd/mm/aa"><input type="date" class="dp" id="svData" data-dp="sv" aria-label="Data do salto"></div></div>
+      <div style="flex:.9"><label>Saltos</label><input type="number" id="svQtd" min="1" step="1" value="1" inputmode="numeric"></div>
     </div>
     <div class="row" style="margin-top:8px">
       <div id="svTriCol"><label>Trimestre do salto</label><select id="svTri"></select></div>
-      <div><label>Quantidade de saltos</label><input type="number" id="svQtd" min="1" step="1" value="1" inputmode="numeric"></div>
     </div>
     <div id="svAutoLin" style="display:none;margin-top:8px;padding:8px 10px;border-radius:10px;background:#e6f6ea;color:#1b6b34;font-size:.9rem"><span id="svAutoTxt"></span> · <a href="#" id="svAutoAlt" style="color:#1b6b34;font-weight:600;text-decoration:underline">alterar</a></div>
     <div class="small" id="svTriDica" style="margin-top:6px"></div>
