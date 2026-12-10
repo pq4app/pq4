@@ -4595,7 +4595,7 @@ function cardMil(p,i){
   function frase(i){
     if(i>=seq.length){ setTimeout(fim,500); return; }
     const [t,v]=seq[i];
-    fr.className=''; fr.textContent=t; fr.style.top=(i===3?54:8+14*i)+'%';
+    fr.className=''; fr.textContent=t; fr.style.top=[11,27.3,43.7,60][i]+'%';
     if(v){ verm.classList.remove('on'); verde.classList.add('on'); }
     if(i===2) fr.classList.add('verde');
     if(i===3) fr.classList.add('grande');
