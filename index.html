@@ -452,9 +452,10 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
       <div><label>Data do salto</label><div class="dw"><input type="text" readonly id="svDataT" placeholder="dd/mm/aa"><input type="date" class="dp" id="svData" data-dp="sv" aria-label="Data do salto"></div></div>
     </div>
     <div class="row" style="margin-top:8px">
-      <div><label>Trimestre do salto</label><select id="svTri"></select></div>
+      <div id="svTriCol"><label>Trimestre do salto</label><select id="svTri"></select></div>
       <div><label>Quantidade de saltos</label><input type="number" id="svQtd" min="1" step="1" value="1" inputmode="numeric"></div>
     </div>
+    <div id="svAutoLin" style="display:none;margin-top:8px;padding:8px 10px;border-radius:10px;background:#e6f6ea;color:#1b6b34;font-size:.9rem"><span id="svAutoTxt"></span> · <a href="#" id="svAutoAlt" style="color:#1b6b34;font-weight:600;text-decoration:underline">alterar</a></div>
     <div class="small" id="svTriDica" style="margin-top:6px"></div>
     <div id="svCotaWrap">
     <label style="margin-top:8px">Somar cota deste trimestre?</label>
@@ -2507,7 +2508,10 @@ function cardMil(p,i){
   function svCotaPadrao(){ document.querySelectorAll('#svCotaBox input').forEach(c=>{ c.checked=false; }); svCotaVis(); }
   function svTriAberto(){ return knTri($('svTri').value)>=triAtual.ano*4+triAtual.n; }
   function svCotaContada(){ const m=militares[svIdx]; return !!(m&&m.triCota&&m.triCota[$('svTri').value]); }
-  function svCotaVis(){ $('svCotaWrap').style.display=(svTriAberto()||svCotaContada())?'none':''; }
+  // quando a data cai em dois trimestres, o app decide sozinho (já saltou no antigo → conta no novo; ainda não → conta no antigo, com cota). Não mostra a escolha.
+  function svAuto(){ const d=$('svData').value, t=svSugestao(); return !!(d&&t&&trisDaData(d).length>1&&$('svTri').value===t.ano+'-'+t.n&&$('svTri').dataset.man!=='1'&&$('svTri').dataset.alt!=='1'); }
+  let svUlt=-2;
+  function svCotaVis(){ const au=svAuto(); $('svCotaWrap').style.display=(svTriAberto()||svCotaContada()||au)?'none':''; const c=$('svTriCol'); if(c) c.style.display=au?'none':''; const L=$('svAutoLin'); if(L){ L.style.display=au?'':'none'; if(au){ const t=svSugestao(); $('svAutoTxt').innerHTML='✓ Vai para o <b>'+t.n+'º tri/'+t.ano+'</b> (cota somada)'; } } }
   function svTriOpcoes(){
     const o=[]; let t={ano:triAtual.ano,n:triAtual.n};
     for(let k=0;k<5;k++){ o.push(t); t=t.n<=1?{ano:t.ano-1,n:4}:{ano:t.ano,n:t.n-1}; }
@@ -2536,7 +2540,7 @@ function cardMil(p,i){
   }
   function svRender(){
     const m=militares[svIdx]; if(!m){ return; }
-    { const sel=$('svTri').value, man=$('svTri').dataset.man==='1'; svTriOpcoes(); if(man&&[...$('svTri').options].some(o=>o.value===sel)) $('svTri').value=sel; else svAplicaSug(); svCotaVis(); svDica(); }
+    { if(svIdx!==svUlt){ svUlt=svIdx; $('svTri').dataset.alt=''; } const sel=$('svTri').value, man=$('svTri').dataset.man==='1'; svTriOpcoes(); if(man&&[...$('svTri').options].some(o=>o.value===sel)) $('svTri').value=sel; else svAplicaSug(); svCotaVis(); svDica(); }
     $('svSel').innerHTML=resumoMil(m); $('svForm').style.display='block';
     const h=(m.saltos||[]).map((x,i)=>({x,i})).sort((a,b)=>a.x.data<b.x.data?1:a.x.data>b.x.data?-1:0).slice(0,8);
     $('svHist').style.display='block';
@@ -2597,14 +2601,15 @@ function cardMil(p,i){
   }
   function bindSalto(){
     $('svBusca').oninput=()=>listaAchados($('svAchados'),$('svBusca').value,i=>{ svIdx=i; $('svBusca').value=''; svRender(); $('svMsg').textContent=''; });
-    $('svData').addEventListener('change',()=>{ $('svDataT').value=fmtCurto($('svData').value); if(svIdx>=0){ const man=$('svTri').dataset.man==='1', sel=$('svTri').value; svTriOpcoes(); if(man&&[...$('svTri').options].some(o=>o.value===sel)) $('svTri').value=sel; else svAplicaSug(); svCotaPadrao(); svDica(); } });
+    $('svData').addEventListener('change',()=>{ $('svTri').dataset.alt=''; $('svDataT').value=fmtCurto($('svData').value); if(svIdx>=0){ const man=$('svTri').dataset.man==='1', sel=$('svTri').value; svTriOpcoes(); if(man&&[...$('svTri').options].some(o=>o.value===sel)) $('svTri').value=sel; else svAplicaSug(); svCotaPadrao(); svDica(); } });
+    $('svAutoAlt').onclick=e=>{ e.preventDefault(); $('svTri').dataset.alt='1'; svCotaVis(); svCotaPadrao(); svDica(); };
     $('svTri').addEventListener('change',()=>{ $('svTri').dataset.man='1'; svCotaPadrao(); svDica(); });
     $('svQtd').addEventListener('input',svDica);
     $('svCotaBox').addEventListener('change',e=>{ const t=e.target; if(t.checked) document.querySelectorAll('#svCotaBox input').forEach(c=>{ if(c!==t) c.checked=false; }); });
     $('svOk').onclick=()=>{
       const m=militares[svIdx]; if(!m) return;
       const d=$('svData').value; if(!d){ $('svMsg').textContent='Escolha a data do salto.'; return; }
-      const auto=svTriAberto(); const jaCota=svCotaContada(); const marc=document.querySelector('#svCotaBox input:checked'); if(!marc&&!jaCota&&!auto){ $('svMsg').textContent='Marque se soma a cota deste trimestre: Sim ou Não.'; return; }
+      const auto=svTriAberto()||svAuto(); const jaCota=svCotaContada(); const marc=document.querySelector('#svCotaBox input:checked'); if(!marc&&!jaCota&&!auto){ $('svMsg').textContent='Marque se soma a cota deste trimestre: Sim ou Não.'; return; }
       const qtd=Math.trunc(Number($('svQtd').value)); if(!(qtd>=1)){ $('svMsg').textContent='Informe a quantidade de saltos (mínimo 1).'; return; }
       const [ta,tn]=($('svTri').value||(triAtual.ano+'-'+triAtual.n)).split('-').map(Number); const tr={ano:ta,n:tn};
       const sg=svSugestao(), manual=!!sg&&(sg.ano!==ta||sg.n!==tn);
@@ -2620,7 +2625,7 @@ function cardMil(p,i){
         fora(tr);
         aviso=(qtd>1?qtd+' saltos registrados':'Salto registrado')+' no '+tn+'º trimestre de '+ta+'.'+(r.cota?' Cota do '+tn+'º trimestre computada.':'');
       }
-      $('svTri').dataset.man=''; salvar(); svRender(); svCotaPadrao();
+      $('svTri').dataset.man=''; $('svTri').dataset.alt=''; salvar(); svRender(); svCotaPadrao();
       $('svQtd').value=1; $('svMsg').textContent=aviso;
       { const b=$('svOk'); b.disabled=true; b.style.opacity='.45'; b.textContent='Registrado ✓';
         setTimeout(()=>{ b.disabled=false; b.style.opacity=''; b.textContent='Registrar salto'; },3000); }
