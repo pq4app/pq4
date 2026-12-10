@@ -49,6 +49,10 @@ button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .fdrop .fsel{font-size:16px;height:48px;padding:0 12px;display:flex;align-items:center;border-radius:8px}
 .row select{height:42px}
 #tab-salto button#svOk{margin-top:14px!important}
+.fnTit{margin:16px 0 2px!important;font-size:12.5px;letter-spacing:1.6px;text-transform:uppercase;color:#4a6fb5;display:flex;align-items:center;gap:10px}
+.fnTit b{font-weight:600}.fnTit::after{content:"";flex:1;height:1px;background:rgba(37,70,143,.22)}
+#resultado .item>div>b{font-size:16px;font-weight:400;color:#2f3f63}
+
 .fdrop .fsel{height:52px}
 .fsel{list-style:none;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;font-size:16px;color:var(--ink)}
 .fsel::-webkit-details-marker{display:none}
@@ -206,9 +210,9 @@ main>section:not(.hide){flex:1}
 #tab-vagas .mg2{grid-template-columns:1.05fr 1.03fr .92fr}
 #tab-vagas .mg>div{min-width:0}
 #tab-vagas .mg label:not(.fopt){font-size:12.5px}
-#tab-vagas .mg .fdrop .fsel,#tab-vagas .mg input:not([type=checkbox]):not([type=radio]),#tab-vagas .mg select{font-size:15px;padding:0 20px 0 10px}
+#tab-vagas .mg .fdrop .fsel,#tab-vagas .mg input:not([type=checkbox]):not([type=radio]),#tab-vagas .mg select{font-size:16px;padding:0 20px 0 10px}
 #tab-vagas .mg .fdrop .fsel{padding:0 10px}
-#tab-vagas .mg .dw input[readonly]{font-size:14px}
+#tab-vagas .mg .dw input[readonly]{font-size:16px}
 #tab-vagas .mg input[data-c="nSalt"]{padding:0 10px}
 #tab-vagas .mg .fsel::after{margin-left:4px}
 #tab-vagas .missao .row{margin-bottom:4px}
@@ -1996,10 +2000,10 @@ if(typeof document!=='undefined'){
       h+=`<div class="sec" style="margin-top:${idx?14:6}px;${idx?'border-top:1px solid var(--line);padding-top:12px':''}">${esc(m.label)} · ${rotPer(m.periodo)} (${ehDiurno(m.periodo)?'diurno':'noturno'})</div>`;
       const funs=[];
       ultimo.grupos.filter(g=>g.mi===m.mi).forEach(g=>{ let f=funs.find(x=>x.fun===g.fun); if(!f){f={fun:g.fun,its:[],falta:0};funs.push(f);} if(g.itens[0]) f.its.push(g.itens[0]); else { f.falta++; (f.fks=f.fks||[]).push(g.fk); } });
-      funs.forEach(f=>{ h+=`<div style="margin-top:8px"><b>${esc(f.fun)}</b></div>`+f.its.map(x=>linha(x,f.fun)).join('')+(f.fks||[]).map(k=>vazio).join(''); });
+      funs.forEach(f=>{ h+=`<div class="fnTit" style="margin-top:8px"><b>${esc(f.fun)}</b></div>`+f.its.map(x=>linha(x,f.fun)).join('')+(f.fks||[]).map(k=>vazio).join(''); });
       if(m.nTotal){
         const nl=ultimo.normal.filter(x=>x.mi===m.mi);
-        h+=`<div style="margin-top:10px"><b>Saltadores</b> · ${m.nN} de ${m.nTotal}</div>`+linhasSub(nl,x=>linha(x,''));
+        h+=`<div class="fnTit" style="margin-top:10px"><b>Saltadores</b> · ${m.nN} de ${m.nTotal}</div>`+linhasSub(nl,x=>linha(x,''));
         if(nl.length<m.nN) h+=`<p class="warn">Faltam ${m.nN-nl.length} militar(es) elegível(is).</p>`;
       }
       if(!(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado)) h+=`<div data-addwrap="${m.mi}" style="margin-top:8px"><button class="mini" style="margin:0" data-add="${m.mi}">+ Escalar</button></div>`;
@@ -3416,7 +3420,7 @@ function cardMil(p,i){
   document.addEventListener('click',ev=>{ if(ev.target.closest('#pq2EscTg')){ escOculta=!escOculta; try{ renderEscPQ2(); }catch(e){} } });
   function renderEscPQ2(){
     const vis=(escalaAtual&&escalaAtual.resultado&&!finMode)?[]:pq2.lista.map((r,i)=>[r,i]).filter(([r])=>r.auto||String(r.nome||'').trim());
-    $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b style="font-size:14px">${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small" style="font-size:11.5px">${esc(r.obs||'SALTADOR')}</div></div>${ehSaltFun(r)?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
+    $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b style="font-size:16px;font-weight:400;color:#2f3f63">${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small" style="font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;color:#4a6fb5">${esc(r.obs||'SALTADOR')}</div></div>${ehSaltFun(r)?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
     if(escalaAtual&&!escalaAtual.resultado&&!finMode) $('pq2Esc').insertAdjacentHTML('beforeend','<button class="ghost danger" id="pq2CancEsc" style="margin:10px 0 0;width:100%;height:40px;padding:0 14px;font-size:15px">Cancelar escala</button>');
     $('pq2NEsc').textContent=vis.length;
     { const lg=$('pq2EscLeg'); if(lg){ const tx=pq2&&pq2.aer?(fmtCurto(pq2.data||'')+' · '+pq2.aer+' · '+(pq2.nrOrdem?pq2.nrOrdem+'º AV · ':'')+rotPer(pq2.periodo).replace(/^./,c=>c.toUpperCase())):''; lg.innerHTML=(tx&&vis.length)?'<div id="pq2EscTg" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:4px 0"><span>'+esc(tx)+'</span><span style="font-size:16px;font-weight:400;color:#1a3f8f">'+(escOculta?'▾':'▴')+'</span></div>':''; $('pq2Esc').style.display=escOculta?'none':''; } try{ cxEnvRender(); }catch(e){} }
