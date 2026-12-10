@@ -233,8 +233,14 @@ label input,label select,label textarea,.checks label,.pq2g label,.prec label,.d
 input::placeholder,textarea::placeholder{color:#a9b5cf;opacity:1;text-transform:none}
 input,select,textarea,button{font-family:inherit;letter-spacing:inherit}
 input,select,textarea,label{font-weight:400}
-input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;font-weight:400;color:#2f3f63}
-#cfOm{text-overflow:ellipsis}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;font-weight:400;color:#0b1f4d}
+select,.fsel,#tab-vagas select,#tab-vagas .fsel{font-family:"Avenir Next","Segoe UI",system-ui,sans-serif!important;font-weight:400!important;color:#0b1f4d!important}
+input::placeholder,textarea::placeholder{color:#b9c3da;opacity:1;font-size:15px;font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;font-weight:800;-webkit-text-stroke:1px #b9c3da}
+#mlBusca,#svBusca,#pq9Busca,#pq7ObsBusca,#pq8ObsBusca,#almBusca,input[data-fq],input[data-addq]{font-family:"DIN Alternate","Bahnschrift",sans-serif!important;font-weight:400;color:#14264f}
+#mlBusca::placeholder,#svBusca::placeholder,#pq9Busca::placeholder,#pq7ObsBusca::placeholder,#pq8ObsBusca::placeholder,#almBusca::placeholder,input[data-fq]::placeholder,input[data-addq]::placeholder{color:#b9c3da;opacity:1;font-size:17px;-webkit-text-stroke:0;font-family:"DIN Alternate","Bahnschrift",sans-serif;font-weight:400}
+#cfOm,#cfOm::placeholder{text-overflow:clip!important}
+input.funPad{color:#b9c3da!important;font-weight:400!important;-webkit-text-stroke:0!important;font-size:15px!important;font-family:"Avenir Next","Segoe UI",system-ui,sans-serif!important}
+
 input::placeholder,textarea::placeholder{font-weight:300}
 select:required:invalid{font-weight:300}
 [data-imper] .dw input[readonly],[data-imper] input[type=number]{padding:0 8px;font-size:14px;letter-spacing:0}
@@ -3542,12 +3548,12 @@ function cardMil(p,i){
     const oculta=r=>r.auto||posRes||(finMode&&r.env);   // ao finalizar, quem veio de outra OM só tem N/S (em Escalados)
     $('pq2Lista').innerHTML=pq2.lista.some(r=>!oculta(r))?pq2.lista.map((r,i)=>oculta(r)?'':`
       <div class="lrow"><div style="display:flex;gap:5px;align-items:center"><b style="flex:0 0 16px;font-size:14px;text-align:center">${++nM}</b>
-        <input type="text" data-r="${i}" data-k="om" placeholder="OM" value="${esc(r.om)}" style="flex:1 1 0;min-width:0;height:38px;padding:0 6px;font-size:14px;margin:0">
-        <input type="text" data-r="${i}" data-k="posto" placeholder="Posto" value="${esc(r.posto)}" style="flex:.9 1 0;min-width:0;height:38px;padding:0 6px;font-size:14px;margin:0">
-        <input type="text" data-r="${i}" data-k="nr" placeholder="Nº Pqdt" value="${esc(r.nr)}" style="flex:1.3 1 0;min-width:0;height:38px;padding:0 6px;font-size:14px;margin:0">
+        <input type="text" data-r="${i}" data-k="om" placeholder="om" value="${esc(r.om)}" style="flex:1 1 0;min-width:0;height:38px;padding:0 6px;font-size:14px;margin:0">
+        <input type="text" data-r="${i}" data-k="posto" placeholder="p/grad" value="${esc(r.posto)}" style="flex:.9 1 0;min-width:0;height:38px;padding:0 6px;font-size:14px;margin:0">
+        <input type="text" data-r="${i}" data-k="nr" placeholder="nº pqdt" value="${esc(r.nr)}" style="flex:1.3 1 0;min-width:0;height:38px;padding:0 6px;font-size:14px;margin:0">
         <button type="button" data-rr="${i}" aria-label="Remover" style="margin:0;width:28px;height:38px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer;flex:none"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></button></div>
         <div style="display:flex;gap:5px;align-items:center;margin-top:6px"><span style="flex:0 0 16px"></span><input type="text" data-r="${i}" data-k="nome" placeholder="nome completo" style="flex:1 1 0;min-width:0;height:38px;padding:0 8px;font-size:14px;margin:0" value="${esc(r.nome)}">
-        <div style="position:relative;flex:0 0 112px;min-width:0"><input type="text" data-r="${i}" data-k="obs" autocapitalize="characters" autocomplete="off" placeholder="Função" value="${esc((r.obs||'SALTADOR').toUpperCase())}" style="width:100%;box-sizing:border-box;height:38px;padding:0 22px 0 6px;font-size:13px;margin:0;text-transform:uppercase"><span aria-hidden="true" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--accent);pointer-events:none">▼</span><select data-sel="${i}" aria-label="Escolher função" style="position:absolute;right:0;top:0;width:34px;height:100%;opacity:.02;margin:0;padding:0;border:0;min-height:0"><option value="" selected disabled hidden></option>${opcoesFuncao()}</select></div></div>
+        <div style="position:relative;flex:0 0 112px;min-width:0"><input type="text" data-r="${i}" data-k="obs" class="${String(r.obs||'SALTADOR').toUpperCase()==='SALTADOR'?'funPad':''}" autocapitalize="characters" autocomplete="off" placeholder="Função" value="${esc((r.obs||'SALTADOR').toUpperCase())}" style="width:100%;box-sizing:border-box;height:38px;padding:0 22px 0 6px;font-size:13px;margin:0;text-transform:uppercase"><span aria-hidden="true" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--accent);pointer-events:none">▼</span><select data-sel="${i}" aria-label="Escolher função" style="position:absolute;right:0;top:0;width:34px;height:100%;opacity:.02;margin:0;padding:0;border:0;min-height:0"><option value="" selected disabled hidden></option>${opcoesFuncao()}</select></div></div>
       </div>`).join('')
       :'';
     $('pq2NLista').textContent=pq2.lista.filter(r=>!oculta(r)).length;
@@ -4317,6 +4323,7 @@ function cardMil(p,i){
     });
     $('pq2Lista').addEventListener('change',ev=>{ const t=ev.target; if(t.dataset&&t.dataset.k==='posto'){ const r=pq2.lista[+t.dataset.r]; if(r) almGuardarPosto(r.nr,t.value); } });
     $('pq2Lista').addEventListener('focusin',ev=>{ const t=ev.target; if(t.dataset&&t.dataset.k==='obs'){ t.dataset.prev=t.value; t.value=''; t.placeholder=t.dataset.prev; } });
+    $('pq2Lista').addEventListener('input',ev=>{ const t=ev.target; if(t.dataset&&t.dataset.k==='obs') t.classList.toggle('funPad',(t.value||'').trim().toUpperCase()==='SALTADOR'||!t.value.trim()); });
     $('pq2Lista').addEventListener('focusout',ev=>{ const t=ev.target; if(t.dataset&&t.dataset.k==='obs'){ if(!t.value.trim()){ t.value=t.dataset.prev||'SALTADOR'; pq2.lista[+t.dataset.r].obs=t.value; salvarPQ2(); renderEscPQ2(); } t.placeholder='Função'; } });
     $('pq2Lista').addEventListener('change',ev=>{
       const t=ev.target;
