@@ -3880,7 +3880,7 @@ function cardMil(p,i){
     const d=$('pq2Env'); if(!d) return;
     const e=escalaAtual; if(!e||!e.confirmada){ d.innerHTML=''; return; }
     const log=envLog().filter(x=>x.dt===e.data&&!x.fim);
-    d.innerHTML=log.length?'<div style="margin:0 0 10px;border:1px solid #9fd1ae;background:#f2fbf4;color:#1f6b3a;font-size:14px;border-radius:13px;padding:8px 12px">'+log.slice(-4).map(x=>'✓ '+esc(cxLegenda(x))+'<br><span style="color:#445">enviada para <b>'+esc(x.para)+'</b> · '+horaCx(x.ts)+'</span>').join('<hr style="border:0;border-top:1px solid #cfe8d6;margin:6px 0">')+'</div>':'';
+    d.innerHTML=log.length?'<div style="margin:0 0 10px;border:1px solid #9fd1ae;background:#f2fbf4;color:#1f6b3a;font-size:14px;border-radius:13px;padding:8px 12px">'+log.slice(-4).map(x=>(x.rec?'✓✓ ':'✓ ')+esc(cxLegenda(x))+'<br><span style="color:#445">enviada para <b>'+esc(x.para)+'</b> · '+horaCx(x.ts)+' · '+(x.rec?'<b style="color:#0b6b2c">recebida '+(/^hoje, /.test(horaCx(x.rec))?'às '+horaCx(x.rec).slice(6):horaCx(x.rec))+'</b>':'<span style="color:#8a6d00;font-weight:600">aguardando</span>')+'</span>').join('<hr style="border:0;border-top:1px solid #cfe8d6;margin:6px 0">')+'</div>':'';
   }
   async function cxAbrirEnvio(){
     if(!cxCfg().ok){ avisar('Para enviar, preencha em Dados > Quadro do QG > Configuração: endereço do script, nome da OM e chave.'); return; }
@@ -3922,10 +3922,22 @@ function cardMil(p,i){
     cxBusy=true;
     try{ const j=await cxChamar({acao:'caixa'}); cxMsgs=j.msgs||[]; }catch(e){ /* script sem correio ou sem sinal: segue sem faixa */ }
     finally{ cxBusy=false; }
+    // avisos de "recebida": a outra OM aceitou a escala que enviamos
+    try{
+      const av=cxMsgs.filter(m=>m.tipo==='recebida');
+      if(av.length){
+        const l=envLog(); let mud=false;
+        av.forEach(m=>{ const id=(m.meta||{}).envId, e=l.find(x=>x.envId===id); if(e){ e.rec=(m.meta||{}).ts||m.ts||Date.now(); mud=true; } });
+        if(mud) envSalvar(l);
+        cxMsgs=cxMsgs.filter(m=>m.tipo!=='recebida');
+        for(const m of av){ try{ await cxChamar({acao:'apagar',arq:m.arq}); }catch(e){} }
+        try{ cxEnvRender(); }catch(e){}
+      }
+    }catch(e){}
     cxRender();
   }
   function cxRender(){
-    const d=$('pq2Cx'), dot=$('cxHomeDot'), msgsPq=cxMsgs.filter(m=>m.tipo!=='registro'), nReg=cxMsgs.length-msgsPq.length; if(dot) dot.style.display=msgsPq.length?'inline-block':'none';
+    const d=$('pq2Cx'), dot=$('cxHomeDot'), msgsPq=cxMsgs.filter(m=>m.tipo!=='registro'&&m.tipo!=='recebida'), nReg=cxMsgs.length-msgsPq.length; if(dot) dot.style.display=msgsPq.length?'inline-block':'none';
     { const sd=$('cxSvDot'); if(sd) sd.style.display=nReg?'inline-block':'none'; }
     try{ svCxRender(); }catch(e){}
     if(!d) return;
@@ -3997,7 +4009,9 @@ function cardMil(p,i){
     cxRecSalvar(lg0.filter(x=>x.envId!==full.id).concat([{envId:full.id,de:full.de,pess:t.pess||[],ts:Date.now()}]));
     pq2.origens=(pq2.origens||[]).filter(o=>!(o.om===full.de&&o.envId===full.id)); pq2.origens.push({om:full.de,envId:full.id});
     salvarPQ2(); renderListaPQ2();
-    await cxApagar(arq); avisar(pv0?'Lista de '+full.de+' atualizada na PQ-2.':n+' pessoa(s) de '+full.de+' entraram na PQ-2.');
+    await cxApagar(arq);
+    try{ await cxChamar({acao:'enviar',para:full.de,tipo:'recebida',envId:'C|'+full.id+'|'+cxCfg().om,meta:{envId:full.id,ts:Date.now()},dados:{}}); }catch(e){}
+    avisar(pv0?'Lista de '+full.de+' atualizada na PQ-2.':n+' pessoa(s) de '+full.de+' entraram na PQ-2.');
   }
   // nº Pqdt dos militares marcados NS na PQ-2 finalizada
   const nsDaArq=x=>{ const n=(x&&x.fin&&x.fin.st&&x.fin.st.ns)||{}; return Object.keys(n).filter(k=>n[k]&&/^\d+$/.test(k)); };
