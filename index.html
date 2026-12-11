@@ -3710,7 +3710,7 @@ function cardMil(p,i){
     const grande=['KC-390','C-105'].includes(aerKey);          // aeronave grande: 2 folhas (17 linhas na 1ª; a 2ª começa no campo 18)
     const CAP=44;                                  // aeronave grande: linhas que cabem na 1ª folha (altura padrão)
     const dois=grande && todos.length>21;           // poucos saltadores → folha única, como as aeronaves pequenas
-    const total=dois?(todos.length>CAP?todos.length+8:todos.length+17):todos.length+Math.max(4,Math.min(12,25-todos.length));   // 12 em branco após o último saltador (menos só se a folha estiver cheia)   // 2ª folha: 8 em branco após o último nome; se tudo coube na 1ª, 17 em branco
+    const total=dois?(todos.length>CAP?CAP+Math.max(25,todos.length-CAP+16):todos.length+25):todos.length+Math.max(4,Math.min(12,25-todos.length));   // 12 em branco após o último saltador (menos só se a folha estiver cheia)   // 2ª folha: 8 em branco após o último nome; se tudo coube na 1ª, 17 em branco
     const G=[130,198,144,154,92,136,346,300,250,125,125], GT=G.reduce((x,y)=>x+y,0);
     const cols='<colgroup>'+G.map(w=>`<col style="width:${(w*100/GT).toFixed(2)}%">`).join('')+'</colgroup>';
     const T=(t,span,rs,st)=>`<td${span>1?` colspan="${span}"`:''}${rs>1?` rowspan="${rs}"`:''} style="border:1px solid #000;padding:2px 4px;${st||''}">${t===''?'&nbsp;':t}</td>`;
