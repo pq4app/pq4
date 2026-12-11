@@ -467,6 +467,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
       <div style="flex:1.5"><label>Data</label><div class="dw"><input type="text" readonly id="svDataT" placeholder="dd/mm/aa"><input type="date" class="dp" id="svData" data-dp="sv" aria-label="Data do salto"></div></div>
       <div style="flex:.9"><label>Saltos</label><input type="number" id="svQtd" min="1" step="1" value="1" inputmode="numeric"></div>
     </div>
+    <div id="svFunW" style="display:none"><label style="margin-top:8px">Função nesse salto</label><select id="svFun"></select></div>
     <div class="row" style="margin-top:8px">
       <div id="svTriCol"><label>Trimestre do salto</label><select id="svTri"></select></div>
     </div>
@@ -2022,21 +2023,21 @@ if(typeof document!=='undefined'){
   function renderResultado(){
     if(!ultimo){$('resultado').innerHTML=''; { const g=$('gerar'); if(g) g.style.display=''; } return;}
     let h='';
-    const linha=(x,fun)=>`<div class="item"><div><b>${esc(x.p.posto)} ${esc(nomeG(x.p))}</b>${x.motivo==='mantido'?' <span class="small">· mantido</span>':''}${x.motivo==='manual'?' <span class="small">· manual</span>':''}</div>
-        <span style="display:flex;gap:6px;flex:0 0 auto">${x.motivo==='manual'?`<button class="mini" style="margin:0;width:26px;height:26px;min-height:0;padding:0;font-size:12px;line-height:1;border-radius:8px" aria-label="Remover" data-radd="${esc(x.p.nrPqdt)}">✕</button>`:`<button class="mini" style="margin:0" data-troc="${esc(x.p.nrPqdt)}|${esc(typeof fun==='string'?fun:'')}">Trocar</button>
+    const linha=(x,fun,per)=>`<div class="item"><div><b>${esc(x.p.posto)} ${esc(nomeG(x.p))}</b>${x.motivo==='mantido'?' <span class="small">· mantido</span>':''}${x.motivo==='manual'?' <span class="small">· manual</span>':''}</div>
+        <span style="display:flex;gap:6px;flex:0 0 auto">${x.motivo==='manual'?`<button type="button" class="mini" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer" aria-label="Remover" data-radd="${esc(x.p.nrPqdt)}">×</button>`:`<button class="mini" style="margin:0" data-troc="${esc(x.p.nrPqdt)}|${esc(per||'')}">Trocar</button>
         <button class="mini" style="margin:0" data-imp="${esc(x.p.nrPqdt)}">Impedir</button>`}</span></div>`;
     const vazio='<div class="item"><span class="warn">nenhum militar elegível</span></div>';
     // relatório único: um cartão, seções por linha (aeronave > função > nomes)
     const travada=!!(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado);
-    h+='<div class="card" style="position:relative">'+(travada?'':'<button class="mini" id="fecharEsc" aria-label="Fechar escala" style="position:absolute;top:10px;right:10px;margin:0;width:26px;height:26px;min-height:0;padding:0;font-size:12px;line-height:1;border-radius:8px">✕</button>');
+    h+='<div class="card" style="position:relative">'+(travada?'':'<button type="button" class="mini" id="fecharEsc" aria-label="Fechar escala" style="position:absolute;top:8px;right:10px;margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer">×</button>');
     ultimo.missoes.forEach((m,idx)=>{
       h+=`<div class="sec" style="margin-top:${idx?14:6}px;${idx?'border-top:1px solid var(--line);padding-top:12px':''}">${esc(m.label)} · ${rotPer(m.periodo)} (${ehDiurno(m.periodo)?'diurno':'noturno'})</div>`;
       const funs=[];
       ultimo.grupos.filter(g=>g.mi===m.mi).forEach(g=>{ let f=funs.find(x=>x.fun===g.fun); if(!f){f={fun:g.fun,its:[],falta:0};funs.push(f);} if(g.itens[0]) f.its.push(g.itens[0]); else { f.falta++; (f.fks=f.fks||[]).push(g.fk); } });
-      funs.forEach(f=>{ h+=`<div class="fnTit" style="margin-top:8px"><b>${esc(f.fun)}</b></div>`+f.its.map(x=>linha(x,f.fun)).join('')+(f.fks||[]).map(k=>vazio).join(''); });
+      funs.forEach(f=>{ h+=`<div class="fnTit" style="margin-top:8px"><b>${esc(f.fun)}</b></div>`+f.its.map(x=>linha(x,f.fun,m.periodo)).join('')+(f.fks||[]).map(k=>vazio).join(''); });
       if(m.nTotal){
         const nl=ultimo.normal.filter(x=>x.mi===m.mi);
-        h+=`<div class="fnTit" style="margin-top:10px"><b>Saltadores</b> · ${m.nN} de ${m.nTotal}</div>`+linhasSub(nl,x=>linha(x,''));
+        h+=`<div class="fnTit" style="margin-top:10px"><b>Saltadores</b> · ${m.nN} de ${m.nTotal}</div>`+linhasSub(nl,x=>linha(x,'',m.periodo));
         if(nl.length<m.nN) h+=`<p class="warn">Faltam ${m.nN-nl.length} militar(es) elegível(is).</p>`;
       }
       if(!(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado)) h+=`<div data-addwrap="${m.mi}" style="margin-top:8px"><button class="mini" style="margin:0" data-add="${m.mi}">+ Escalar</button></div>`;
@@ -2157,7 +2158,7 @@ if(typeof document!=='undefined'){
         itens=[{...mantidos[chave],motivo:'mantido'}];   // mesmo auxiliar nos demais aviões
         usados.add(itens[0].p.nrPqdt);
       } else {
-        itens=selectFolga(poolFun.filter(p=>!trocados.has(p.nrPqdt+'|'+v.fun)),1,v.fun,usados);
+        itens=selectFolga(poolFun.filter(p=>!trocados.has(p.nrPqdt+'|')&&!trocados.has(p.nrPqdt+'|'+v.per)),1,v.fun,usados);
         itens.forEach(x=>usados.add(x.p.nrPqdt));
         if(aux && itens[0] && !mantidos[chave]) mantidos[chave]=itens[0];
       }
@@ -2181,7 +2182,7 @@ if(typeof document!=='undefined'){
       const nT=nSaltDe(o.m);
       const ms=grupos.filter(g=>g.mi===o.mi && FUNCOES[g.fun].salta && g.itens[0]).length;
       const nEf=Math.max(0,nT);
-      const sel=selNormalSub(base,nEf,o.per,usados,rq,usaQ);
+      const sel=selNormalSub(base.filter(p=>!trocados.has(p.nrPqdt+'|'+o.per)),nEf,o.per,usados,rq,usaQ);
       sel.forEach(x=>{ usados.add(x.p.nrPqdt); normal.push({...x,mi:o.mi}); });
       const extra=manuais.filter(x=>x.mi===o.mi&&!x.fun).map(x=>militares.find(p=>p.nrPqdt===x.nr)).filter(Boolean);
       extra.forEach(p=>normal.push({p:{...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)},mi:o.mi,motivo:'manual'}));
@@ -2543,13 +2544,43 @@ function cardMil(p,i){
       if(k){ k._u=true; L.push({data:sv.data,tipo:sv.tipo,aer:k.aer||'',fun:k.fun||'',cod:k.cod||'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'saltou',pq2:true,_s:si,_h:k._h}); }
       else L.push({data:sv.data,tipo:sv.tipo,aer:'',fun:'',cod:'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'mao',pq2:false,_s:si});
     });
-    hs.filter(h=>h.res&&h.res!=='saltou').forEach(h=>L.push({data:h.data,tipo:'',aer:h.aer||'',fun:h.fun||'',cod:h.cod||'',res:h.res,qtd:1,pq2:true,_h:h._h}));
+    hs.filter(h=>h.res&&h.res!=='saltou').forEach(h=>{ let tt=null; try{ const cs=trisDaData(h.data); tt=cs.slice().reverse().find(t=>(m.saltos||[]).some(x=>x.ano===t.ano&&x.tri===t.n))||triParaData(h.data,triJaTem(m,h.data)); }catch(e){} L.push({data:h.data,tipo:'',aer:h.aer||'',fun:h.fun||'',cod:h.cod||'',res:h.res,qtd:1,pq2:true,_h:h._h,tri:tt?tt.n:undefined,ano:tt?tt.ano:undefined}); });
     L.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0); L.forEach((l,i)=>{ l._k=i; }); return L;
   }
   function histGrupos(L){
     const g={};
     L.forEach(l=>{ const a=l.ano||+String(l.data).slice(0,4), n=l.tri||Math.ceil(+String(l.data).slice(5,7)/3), k=a*4+n; (g[k]=g[k]||{ano:a,n,linhas:[]}).linhas.push(l); });
     return Object.keys(g).sort((a,b)=>b-a).map(k=>g[k]);
+  }
+  function histGruposM(m,L){
+    const G=histGrupos(L), tem=new Set(G.map(x=>x.ano+'-'+x.n));
+    Object.keys(m.triCota||{}).forEach(k=>{ if(tem.has(k)) return; const [a,n]=k.split('-').map(Number); if(a&&n) G.push({ano:a,n,linhas:[],so:true}); });
+    G.sort((x,y)=>(y.ano*4+y.n)-(x.ano*4+x.n)); return G;
+  }
+  const histArqAb=new Set();
+  function histUltG(m,G){
+    const d=G.linhas.filter(l=>l.res==='saltou'||l.res==='mao').map(l=>l.data).sort().pop();
+    if(d) return d;
+    if(m.ultimo&&/^\d{4}-\d\d-\d\d$/.test(m.ultimo)&&trisDaData(m.ultimo).some(t=>t.ano===G.ano&&t.n===G.n)&&!G.linhas.length) return m.ultimo;
+    return '';
+  }
+  function histResG(m,G){
+    const s=G.linhas.reduce((t,l)=>t+((l.res==='saltou'||l.res==='mao')?(l.qtd||1):0),0), o=G.linhas.filter(l=>l.res!=='saltou'&&l.res!=='mao').length, u=histUltG(m,G), c=!!(m.triCota&&m.triCota[G.ano+'-'+G.n]);
+    return s+(s===1?' salto':' saltos')+(c?' · cota contada':'')+(o?' · '+o+(o===1?' missão sem salto':' missões sem salto'):'')+(u?' · último salto '+dataBR(u):' · último salto —');
+  }
+  function histLinhaHTML(l){
+    return `<div class="item" style="align-items:center;border-bottom:0!important"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><div style="display:flex;gap:4px;align-items:center;flex:none"><span style="font-size:11px;font-weight:600;line-height:1;background:rgba(170,197,244,.45);color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap">${esc(histTag(l))}</span><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer">×</button></div></div>`;
+  }
+  function histGruposHTML(m,L){
+    const GS=histGruposM(m,L); if(!GS.length) return '<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>';
+    const vg=GS[0];
+    let h=`<div style="margin-top:10px;padding-bottom:8px;border-bottom:1px solid var(--line)"><div style="font-weight:700;font-size:14px">${vg.n}º Trimestre de ${vg.ano}</div><div class="small">em vigor · ${esc(histResG(m,vg))}</div></div>`+vg.linhas.map(histLinhaHTML).join('');
+    GS.slice(1).forEach((G,i)=>{
+      const k=m.nrPqdt+'|'+G.ano+'-'+G.n, ab=histArqAb.has(k);
+      h+=`<div data-arqt="${esc(k)}" style="margin-top:${i?0:8}px;${i?'':'border-top:2px solid var(--line);'}padding:12px 0 ${ab?'8px':'4px'};font-weight:700;font-size:14px;cursor:pointer;${ab?'border-bottom:1px solid var(--line);':''}">${G.n}º Trimestre de ${G.ano} <span style="color:var(--accent);font-size:12px;margin-left:2px">${ab?'▴':'▾'}</span></div>`;
+      if(ab) h+=`<div class="small" style="padding:6px 0">${esc(histResG(m,G))}${G.linhas.length?'':'<br>Resumo da planilha, sem detalhamento no app.'}</div>`+G.linhas.map(histLinhaHTML).join('');
+    });
+    return h;
   }
   const histResumo=G=>{ const s=G.linhas.reduce((t,l)=>t+((l.res==='saltou'||l.res==='mao')?(l.qtd||1):0),0), o=G.linhas.filter(l=>l.res!=='saltou'&&l.res!=='mao').length; return s+(s===1?' salto':' saltos')+(o?' · '+o+(o===1?' missão sem salto':' missões sem salto'):''); };
   const histFun=l=>l.res==='mao'?'Lançado à mão':(!l.fun||l.fun==='SALTADOR'?'Saltador':l.fun);
@@ -2558,8 +2589,8 @@ function cardMil(p,i){
   const histTxt=l=>l.res==='saltou'?'Saltou ('+l.tipo+')':(l.res==='mao'?'Salto ('+l.tipo+')':HI_RES[l.res][1]);
   function histCorpo(m){
     const L=histLinhas(m);
-    return `<div style="position:relative;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(fmtPosto(m.posto))} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>`
-      +(L.length?histGrupos(L).map(G=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;font-size:14px;margin:14px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)"><span style="white-space:nowrap">${G.n}º Trimestre de ${G.ano}</span><span class="small" style="font-weight:400;text-align:right">${esc(histResumo(G))}</span></div>`+G.linhas.map(l=>`<div class="item" style="align-items:center"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><div style="display:flex;gap:4px;align-items:center;flex:none"><span style="font-size:11px;font-weight:600;line-height:1;background:rgba(170,197,244,.45);color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap">${esc(histTag(l))}</span><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer">×</button></div></div>`).join('')).join(''):'<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>')+`<button class="primary" data-hpdf style="margin-top:12px">Baixar PDF</button></div>`;
+    return `<div style="position:relative;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(fmtPosto(m.posto))} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}${(()=>{ const u=(m.saltos||[]).find(x=>x.data===m.ultimo); return u?' ('+u.tri+'º tri '+u.ano+')':''; })()}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>`
+      +histGruposHTML(m,L)+`<button class="primary" data-hpdf style="margin-top:12px">Baixar PDF</button></div>`;
   }
   function histPdfHTML(m){
     const L=histLinhas(m), om=getOM()||getSigla()||'';
@@ -2589,6 +2620,8 @@ function cardMil(p,i){
       const sb=e.target.closest('[data-assin]'); if(sb){ assinaturaDlg(+sb.dataset.assin,sb); return; }
       const hb=e.target.closest('[data-histb]');
       if(hb){ const m=militares[+hb.dataset.histb], pn=hb.closest('.card').querySelector('[data-hpanel]'); if(!m||!pn) return; pn.innerHTML=pn.innerHTML?'':histCorpo(m); return; }
+      const ha=e.target.closest('[data-arqt]');
+      if(ha){ const pn=ha.closest('[data-hpanel]'), m=pn&&militares[+pn.dataset.hpanel], k=ha.dataset.arqt; if(!m) return; if(histArqAb.has(k)) histArqAb.delete(k); else histArqAb.add(k); pn.innerHTML=histCorpo(m); return; }
       const hd=e.target.closest('[data-hdel]');
       if(hd){ const pn=hd.closest('[data-hpanel]'), m=militares[+pn.dataset.hpanel]; if(!m) return; const l=histLinhas(m)[+hd.dataset.hdel]; if(!l) return;
         const salto=l.res==='saltou'||l.res==='mao', h=l._h!==undefined?m.hist[l._h]:null, ant=h&&h.ant;
@@ -2653,6 +2686,7 @@ function cardMil(p,i){
     const m=militares[svIdx]; if(!m){ return; }
     { if(svIdx!==svUlt){ svUlt=svIdx; $('svTri').dataset.alt=''; } const sel=$('svTri').value, man=$('svTri').dataset.man==='1'; svTriOpcoes(); if(man&&[...$('svTri').options].some(o=>o.value===sel)) $('svTri').value=sel; else svAplicaSug(); svCotaVis(); svDica(); }
     $('svSel').innerHTML=resumoMil(m); $('svForm').style.display='block';
+    { const fs=funcoesDe(m), w=$('svFunW'); w.style.display=fs.length?'':'none'; $('svFun').innerHTML='<option value="" selected>escolher</option>'+fs.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join(''); phSync($('svFun')); }
     const h=(m.saltos||[]).map((x,i)=>({x,i})).sort((a,b)=>a.x.data<b.x.data?1:a.x.data>b.x.data?-1:0).slice(0,8);
     $('svHist').style.display='block';
     $('svHist').innerHTML='<div class="sec">Últimos saltos registrados</div>'+(h.length?h.map(({x,i})=>`<div class="item"><span>${dataBR(x.data)} · ${x.qtd>1?x.qtd+' saltos ':''}${x.tipo} · ${x.tri}º tri/${x.ano}${x.obs?'<br><span class="small">'+esc(x.obs)+'</span>':''}</span><button class="mini" style="margin:0" data-rs="${i}">✕</button></div>`).join(''):'<div class="small">Nenhum salto registrado.</div>');
@@ -2716,12 +2750,23 @@ function cardMil(p,i){
     $('svAutoAlt').onclick=e=>{ e.preventDefault(); $('svTri').dataset.alt='1'; svCotaVis(); svCotaPadrao(); svDica(); };
     $('svTri').addEventListener('change',()=>{ $('svTri').dataset.man='1'; svCotaPadrao(); svDica(); });
     $('svQtd').addEventListener('input',svDica);
+    $('svFun').addEventListener('change',()=>{ const f=$('svFun').value; phSync($('svFun')); $('svQtd').value=(f&&FUNCOES[f]&&!FUNCOES[f].salta)?0:1; svDica(); });
     $('svCotaBox').addEventListener('change',e=>{ const t=e.target; if(t.checked) document.querySelectorAll('#svCotaBox input').forEach(c=>{ if(c!==t) c.checked=false; }); });
     $('svOk').onclick=()=>{
       const m=militares[svIdx]; if(!m) return;
       const d=$('svData').value; if(!d){ $('svMsg').textContent='Escolha a data do salto.'; return; }
+      const fun=$('svFun').value, qtd=Math.trunc(Number($('svQtd').value));
+      if(fun&&qtd===0){
+        // só a função: não conta salto nem cota; zera a folga naquela função e lança no Histórico
+        const aux=!FUNCOES[fun].salta, ant=aux?{c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}:{c:'ms',f:m.folgaBase,d:m.baseData};
+        if(aux){ m.folgaBaseAux=0; m.baseDataAux=d; } else { m.folgaBase=0; m.baseData=d; }
+        m.hist=m.hist||[]; m.hist.push({data:d,tipo:'',aer:'',fun,res:'aux',cod:'',ant});
+        salvar(); svRender(); svCotaPadrao(); $('svQtd').value=1; $('svMsg').textContent='Função '+fun+' registrada, sem salto. Folga dele zerada.';
+        { const b=$('svOk'); b.disabled=true; b.style.opacity='.45'; b.textContent='Registrado ✓'; setTimeout(()=>{ b.disabled=false; b.style.opacity=''; b.textContent='Registrar salto'; },3000); }
+        return;
+      }
       const auto=svTriAberto()||svAuto(); const jaCota=svCotaContada(); const marc=document.querySelector('#svCotaBox input:checked'); if(!marc&&!jaCota&&!auto){ $('svMsg').textContent='Marque se soma a cota deste trimestre: Sim ou Não.'; return; }
-      const qtd=Math.trunc(Number($('svQtd').value)); if(!(qtd>=1)){ $('svMsg').textContent='Informe a quantidade de saltos (mínimo 1).'; return; }
+      if(!(qtd>=1)){ $('svMsg').textContent=fun?'Informe os saltos (0 para só a função).':'Informe a quantidade de saltos (mínimo 1).'; return; }
       const [ta,tn]=($('svTri').value||(triAtual.ano+'-'+triAtual.n)).split('-').map(Number); const tr={ano:ta,n:tn};
       const sg=svSugestao(), manual=!!sg&&(sg.ano!==ta||sg.n!==tn);
       const dv=manual?null:divisaoSalto(m,d,qtd), fora=t=>{ if(!(t.ano===triAtual.ano&&t.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1); };
@@ -2735,6 +2780,12 @@ function cardMil(p,i){
         if(manual) m.saltos[m.saltos.length-1].man=1;
         fora(tr);
         aviso=(qtd>1?qtd+' saltos registrados':'Salto registrado')+' no '+tn+'º trimestre de '+ta+'.'+(r.cota?' Cota do '+tn+'º trimestre computada.':'');
+      }
+      if(fun){
+        const aux=!FUNCOES[fun].salta, ant=aux?{c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}:{c:'ms',f:m.folgaBase,d:m.baseData};
+        if(aux){ m.folgaBaseAux=0; m.baseDataAux=d; } else { m.folgaBase=0; m.baseData=d; }
+        m.hist=m.hist||[]; m.hist.push({data:d,tipo:$('svTipo').value,aer:'',fun,res:'saltou',cod:'',ant});
+        aviso+=' Função '+fun+' registrada: folga zerada.';
       }
       $('svTri').dataset.man=''; $('svTri').dataset.alt=''; salvar(); svRender(); svCotaPadrao();
       $('svQtd').value=1; $('svMsg').textContent=aviso;
