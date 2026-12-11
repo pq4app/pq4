@@ -2162,7 +2162,8 @@ if(typeof document!=='undefined'){
     const soRod=p=>{ const a=impsAt(p); return a.length>0&&a.every(i=>i.tipo==='Rodoviária'); };
     const impedidos=militares.filter(p=>filtroOk(p)&&impedimentoEm(p,data)&&!soRod(p));
     const triSob=trisDaData(data), kAnt=triSob.length>1?triSob[0].ano+'-'+triSob[0].n:null;
-    const baseTodos=militares.filter(p=>filtroOk(p)&&(!impedimentoEm(p,data)||soRod(p))&&!trocados.has(p.nrPqdt+'|')&&!reserv.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true),pendAnt:!!kAnt&&!(p.saltos||[]).some(x=>(x.ano+'-'+x.tri)===kAnt)}));
+    const triAlvo=triSob.length?triSob[triSob.length-1]:null, foraTri=!!triAlvo&&!(triAlvo.ano===triAtual.ano&&triAlvo.n===triAtual.n);
+    const baseTodos=militares.filter(p=>filtroOk(p)&&(!impedimentoEm(p,data)||soRod(p))&&!trocados.has(p.nrPqdt+'|')&&!reserv.has(p.nrPqdt)).map(p=>({...p,saltosTri:foraTri?(p.saltos||[]).filter(x=>x.ano===triAlvo.ano&&x.tri===triAlvo.n).reduce((t,x)=>t+qtdSalto(x),0):p.saltosTri,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true),pendAnt:!!kAnt&&!(p.saltos||[]).some(x=>(x.ano+'-'+x.tri)===kAnt)}));
     const base=baseTodos.filter(p=>!soRod(p)), baseRes=baseTodos.filter(p=>soRod(p));
     // vagas de função (MS e auxiliares): todos que têm a função e não estão impedidos na data
     const poolTodos=militares.filter(p=>funcoesDe(p).length&&disponivel(p)&&(!impedimentoEm(p,data)||soRod(p))&&!reserv.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
@@ -2609,14 +2610,29 @@ function cardMil(p,i){
   function histLinhaHTML(l){
     return `<div class="item" style="align-items:center;border-bottom:0!important"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><div style="display:flex;gap:4px;align-items:center;flex:none"><span style="font-size:11px;font-weight:600;line-height:1;background:rgba(170,197,244,.45);color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap">${esc(histTag(l))}</span><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer">×</button></div></div>`;
   }
+  function histLinhaAnoHTML(l){
+    const r=l.res==='saltou'?'saltou '+l.tipo:(l.res==='mao'?'lançado à mão '+l.tipo:HI_RES[l.res][1].toLowerCase());
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 0;font-size:14px"><div>${dataBR(l.data)} • ${l.qtd>1?l.qtd+' saltos • ':''}${esc(l.aer?l.aer+' • ':'')}${esc(histFun(l))} (${esc(r)})</div><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer;flex:none">×</button></div>`;
+  }
   function histGruposHTML(m,L){
     const GS=histGruposM(m,L); if(!GS.length) return '<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>';
     const vg=GS[0];
     let h=`<div style="margin-top:10px;padding-bottom:8px;border-bottom:1px solid var(--line)"><div style="font-weight:700;font-size:14px">${vg.n}º Trimestre de ${vg.ano}</div><div class="small">em vigor · ${esc(histResG(m,vg))}</div></div>`+vg.linhas.map(histLinhaHTML).join('');
-    GS.slice(1).forEach((G,i)=>{
+    const arqT=(G,i)=>{
       const k=m.nrPqdt+'|'+G.ano+'-'+G.n, ab=histArqAb.has(k);
-      h+=`<div data-arqt="${esc(k)}" style="margin-top:${i?0:8}px;${i?'':'border-top:2px solid var(--line);'}padding:12px 0 ${ab?'8px':'4px'};font-weight:700;font-size:14px;cursor:pointer;${ab?'border-bottom:1px solid var(--line);':''}">${G.n}º Trimestre de ${G.ano} <span style="color:var(--accent);font-size:12px;margin-left:2px">${ab?'▴':'▾'}</span></div>`;
-      if(ab) h+=`<div class="small" style="padding:6px 0">${esc(histResG(m,G))}${G.linhas.length?'':'<br>Resumo da planilha, sem detalhamento no app.'}</div>`+G.linhas.map(histLinhaHTML).join('');
+      let t=`<div data-arqt="${esc(k)}" style="margin-top:${i?0:8}px;${i?'':'border-top:2px solid var(--line);'}padding:12px 0 ${ab?'8px':'4px'};font-weight:700;font-size:14px;cursor:pointer;${ab?'border-bottom:1px solid var(--line);':''}">${G.n}º Trimestre de ${G.ano} <span style="color:var(--accent);font-size:12px;margin-left:2px">${ab?'▴':'▾'}</span></div>`;
+      if(ab) t+=`<div class="small" style="padding:6px 0">${esc(histResG(m,G))}${G.linhas.length?'':'<br>Resumo da planilha, sem detalhamento no app.'}</div>`+G.linhas.map(histLinhaHTML).join('');
+      return t;
+    };
+    // anos já encerrados (anterior ao do trimestre em vigor) ficam numa linha só; o ano em andamento segue por trimestre
+    const resto=GS.slice(1), anos=[], vistos={};
+    resto.forEach(G=>{ if(G.ano<vg.ano){ if(!vistos[G.ano]){ vistos[G.ano]={ano:G.ano,gs:[]}; anos.push(vistos[G.ano]); } vistos[G.ano].gs.push(G); } });
+    resto.filter(G=>G.ano>=vg.ano).forEach((G,i)=>{ h+=arqT(G,i); });
+    anos.forEach((Y,i)=>{
+      const k=m.nrPqdt+'|A|'+Y.ano, ab=histArqAb.has(k), ls=[].concat(...Y.gs.map(g=>g.linhas)).filter(l=>l.res==='saltou'||l.res==='mao');
+      const sa=ls.filter(l=>l.tipo==='SA').reduce((t,l)=>t+(l.qtd||1),0), sl=ls.filter(l=>l.tipo==='SL').reduce((t,l)=>t+(l.qtd||1),0);
+      h+=`<div data-arqt="${esc(k)}" style="margin-top:${(i||resto.some(G=>G.ano>=vg.ano))?0:8}px;${(i||resto.some(G=>G.ano>=vg.ano))?'':'border-top:2px solid var(--line);'}padding:12px 0 ${ab?'8px':'4px'};font-weight:700;font-size:14px;cursor:pointer;${ab?'border-bottom:1px solid var(--line);':''}">${Y.ano} <span style="font-weight:400;font-size:12px">· ${sa+sl} ${sa+sl===1?'salto':'saltos'} (SA ${sa} · SL ${sl})</span> <span style="color:var(--accent);font-size:12px;margin-left:2px">${ab?'▴':'▾'}</span></div>`;
+      if(ab) h+=Y.gs.map((G,j)=>`<div style="${j?'border-top:2px solid var(--line);margin-top:6px;':''}padding:12px 0 4px;font-weight:700;font-size:14px">${G.n}º Trimestre de ${G.ano}</div>`+(G.linhas.length?G.linhas.map(histLinhaAnoHTML).join(''):'<div class="small" style="padding:3px 0">Resumo da planilha, sem detalhamento no app.</div>')).join('');
     });
     return h;
   }
