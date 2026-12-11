@@ -2023,7 +2023,7 @@ if(typeof document!=='undefined'){
   function renderResultado(){
     if(!ultimo){$('resultado').innerHTML=''; { const g=$('gerar'); if(g) g.style.display=''; } return;}
     let h='';
-    const linha=(x,fun,per)=>`<div class="item"><div><b>${esc(x.p.posto)} ${esc(nomeG(x.p))}</b>${x.motivo==='mantido'?' <span class="small">· mantido</span>':''}${x.motivo==='manual'?' <span class="small">· manual</span>':''}</div>
+    const linha=(x,fun,per)=>`<div class="item"><div><b>${esc(x.p.posto)} ${esc(nomeG(x.p))}</b>${x.motivo==='mantido'?' <span class="small">· mantido</span>':''}${x.motivo==='manual'?' <span class="small">· manual</span>':''}${x.motivo==='reserva (rodoviária)'?' <span class="small">· reserva (rodoviária)</span>':''}</div>
         <span style="display:flex;gap:6px;flex:0 0 auto">${x.motivo==='manual'?`<button type="button" class="mini" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer" aria-label="Remover" data-radd="${esc(x.p.nrPqdt)}">×</button>`:`<button class="mini" style="margin:0" data-troc="${esc(x.p.nrPqdt)}|${esc(per||'')}">Trocar</button>
         <button class="mini" style="margin:0" data-imp="${esc(x.p.nrPqdt)}">Impedir</button>`}</span></div>`;
     const vazio='<div class="item"><span class="warn">nenhum militar elegível</span></div>';
@@ -2131,11 +2131,16 @@ if(typeof document!=='undefined'){
   }
   function gerarDia(data,missoes,extraRes,trocados,manuais,manterTodos,mantidos){
     const reserv=new Set([...reservadosOutras(data),...extraRes]);
-    const impedidos=militares.filter(p=>filtroOk(p)&&impedimentoEm(p,data));
+    // Rodoviária (24h) é só uma concessão: quem tem apenas esse impedimento fica de reserva e só entra se faltar gente
+    const impsAt=p=>(p.imped||[]).filter(i=>i.de<=data&&(impDura(i)||data<=i.ate));
+    const soRod=p=>{ const a=impsAt(p); return a.length>0&&a.every(i=>i.tipo==='Rodoviária'); };
+    const impedidos=militares.filter(p=>filtroOk(p)&&impedimentoEm(p,data)&&!soRod(p));
     const triSob=trisDaData(data), kAnt=triSob.length>1?triSob[0].ano+'-'+triSob[0].n:null;
-    const base=militares.filter(p=>filtroOk(p)&&!impedimentoEm(p,data)&&!trocados.has(p.nrPqdt+'|')&&!reserv.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true),pendAnt:!!kAnt&&!(p.saltos||[]).some(x=>(x.ano+'-'+x.tri)===kAnt)}));
+    const baseTodos=militares.filter(p=>filtroOk(p)&&(!impedimentoEm(p,data)||soRod(p))&&!trocados.has(p.nrPqdt+'|')&&!reserv.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true),pendAnt:!!kAnt&&!(p.saltos||[]).some(x=>(x.ano+'-'+x.tri)===kAnt)}));
+    const base=baseTodos.filter(p=>!soRod(p)), baseRes=baseTodos.filter(p=>soRod(p));
     // vagas de função (MS e auxiliares): todos que têm a função e não estão impedidos na data
-    const poolFun=militares.filter(p=>funcoesDe(p).length&&disponivel(p)&&!impedimentoEm(p,data)&&!reserv.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
+    const poolTodos=militares.filter(p=>funcoesDe(p).length&&disponivel(p)&&(!impedimentoEm(p,data)||soRod(p))&&!reserv.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
+    const poolFun=poolTodos.filter(p=>!soRod(p)), poolRes=poolTodos.filter(p=>soRod(p));
     const rots=rotulosMissoes(missoes);
     // aviões em ordem de período (manhã, tarde, noite) e depois na ordem em que foram adicionados
     const ordem=missoes.map((m,mi)=>({m,mi,per:normPer(m.periodo),label:rots[mi]})).sort((a,b)=>PER_ORD[a.per]-PER_ORD[b.per]||a.mi-b.mi);
@@ -2158,7 +2163,9 @@ if(typeof document!=='undefined'){
         itens=[{...mantidos[chave],motivo:'mantido'}];   // mesmo auxiliar nos demais aviões
         usados.add(itens[0].p.nrPqdt);
       } else {
-        itens=selectFolga(poolFun.filter(p=>!trocados.has(p.nrPqdt+'|')&&!trocados.has(p.nrPqdt+'|'+v.per)),1,v.fun,usados);
+        const livre=p=>!trocados.has(p.nrPqdt+'|')&&!trocados.has(p.nrPqdt+'|'+v.per);
+        itens=selectFolga(poolFun.filter(livre),1,v.fun,usados);
+        if(!itens[0]) itens=selectFolga(poolRes.filter(livre),1,v.fun,usados).map(x=>({...x,motivo:'reserva (rodoviária)'}));
         itens.forEach(x=>usados.add(x.p.nrPqdt));
         if(aux && itens[0] && !mantidos[chave]) mantidos[chave]=itens[0];
       }
@@ -2184,6 +2191,7 @@ if(typeof document!=='undefined'){
       const nEf=Math.max(0,nT);
       const sel=selNormalSub(base.filter(p=>!trocados.has(p.nrPqdt+'|'+o.per)),nEf,o.per,usados,rq,usaQ);
       sel.forEach(x=>{ usados.add(x.p.nrPqdt); normal.push({...x,mi:o.mi}); });
+      if(sel.length<nEf&&baseRes.length){ const sel2=selNormalSub(baseRes.filter(p=>!trocados.has(p.nrPqdt+'|'+o.per)),nEf-sel.length,o.per,usados,rq,usaQ); sel2.forEach(x=>{ usados.add(x.p.nrPqdt); normal.push({...x,mi:o.mi,motivo:'reserva (rodoviária)'}); }); }
       const extra=manuais.filter(x=>x.mi===o.mi&&!x.fun).map(x=>militares.find(p=>p.nrPqdt===x.nr)).filter(Boolean);
       extra.forEach(p=>normal.push({p:{...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)},mi:o.mi,motivo:'manual'}));
       infos.push({mi:o.mi,aer:o.m.aer,label:o.label,periodo:o.per,salto:o.m.salto||'SA',nN:nEf+extra.length,nTotal:nT+extra.length,msSaltam:ms,extras:extra.length});
