@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.4.9</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.5.1</div>
 </section>
 
 </main>
@@ -1506,7 +1506,7 @@ async function pdfBlob(frag,paisagem,mg){
       g.font=(16*S)+'px "Times New Roman",Times,serif'; g.fillText(String(p+1),(x0+c1)/2,y0+45*S);
       const ls=p===0?mg.cab.p1:mg.cab.pn; g.font='bold '+(16*S)+'px "Times New Roman",Times,serif';
       ls.forEach((t,i)=>g.fillText(t,(c1+c2)/2,y0+(36+(i-(ls.length-1)/2)*18)*S));
-      if(rub&&rub.naturalWidth){ const pd=6*S, bw=(x1-c2)-2*pd, bh=(hy-y0)-2*pd, k=Math.min(bw/rub.naturalWidth,bh/rub.naturalHeight), w=rub.naturalWidth*k, h=rub.naturalHeight*k; g.drawImage(rub,c2+pd+(bw-w)/2,y0+pd+(bh-h)/2,w,h); }
+      if(rub&&rub.naturalWidth&&!(paginas>1&&p===paginas-1)){ const pd=6*S, bw=(x1-c2)-2*pd, bh=(hy-y0)-2*pd, k=Math.min(bw/rub.naturalWidth,bh/rub.naturalHeight), w=rub.naturalWidth*k, h=rub.naturalHeight*k; g.drawImage(rub,c2+pd+(bw-w)/2,y0+pd+(bh-h)/2,w,h); }
     }
     const b=atob(c.toDataURL('image/jpeg',0.82).split(',')[1]), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i);
     jpgs.push({u,w:c.width,h:c.height});
@@ -1665,9 +1665,9 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <p style="margin-top:14px">- Em consequência:</p>
   <p style="margin:0 0 0 30px">- Secretaria providencie a confecção da cópia autêntica da matéria referente aos militares transferidos deste Comando; e</p>
   <p style="margin:0 0 0 30px">- Os demais interessados tomem conhecimento e providências decorrentes.</p>
-  <div style="text-align:center;margin-top:18px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:462px">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</span></div><div style="text-align:center;margin-top:8px">- Sem alteração</div>
+  <div style="text-align:center;margin-top:40px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:462px">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</span></div><div style="text-align:center;margin-top:8px">- Sem alteração</div>
   <div style="text-align:center;margin-top:12px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:405px">4ª PARTE – JUSTIÇA E DISCIPLINA</span></div><div style="text-align:center;margin-top:8px">- Sem alteração.</div>
-  <div style="text-align:center;margin-top:${cfg.sig?'8px':'46px'}">${sigHTML(cfg.sig)}<span style="display:inline-block;font-weight:bold">${esc(String(cfg.cmt||'').toUpperCase())}</span><br><span style="font-size:10px">Cmt ${esc(getSigla())}</span></div><div data-fim style="height:4px;background:rgb(254,254,253)"></div></div>`:`<div style="page-break-before:always"></div>
+  <div style="text-align:center;margin-top:${cfg.sig?'30px':'60px'}">${sigHTML(cfg.sig)}<span style="display:inline-block;font-weight:bold">${esc(String(cfg.cmt||'').toUpperCase())}</span><br><span style="font-size:10px">Cmt ${esc(getSigla())}</span></div><div data-fim style="height:4px;background:rgb(254,254,253)"></div></div>`:`<div style="page-break-before:always"></div>
   <div style="font-weight:bold;margin-top:6px">LEGENDA${tipo==='pq7'?'S':''}:</div>
   ${leg.map(([a,b])=>`<div style="display:flex;gap:10px"><b style="flex:0 0 18px">${a}</b><span>${esc(b)}</span></div>`).join('')}
   <div style="font-weight:bold;margin-top:8px">OBSERVAÇÃO:</div>
@@ -2683,7 +2683,7 @@ function cardMil(p,i){
       if(!militares.length){ avisar('Nenhum militar cadastrado.'); return; }
       if(sigFalta(t)){ avisar(sigFalta(t)); return; }
       const nmP=t.toUpperCase().replace('PQ','PQ-')+'_'+val('Ano')+(ehTri?'_T'+val('Tri'):'');
-      await pdfOuImprimir(gerarHTML(true),nmP,true,{l:52,r:40,t:132,b:48,t2:18,cab:cabPQ78(cfgS())},()=>{ const tt=document.title; document.title=nmP; impLandscape(gerarHTML()); document.title=tt; });
+      await pdfOuImprimir(gerarHTML(true),nmP,true,{l:t==='pq8'?46:52,r:t==='pq8'?28:40,t:132,b:48,t2:18,cab:cabPQ78(cfgS())},()=>{ const tt=document.title; document.title=nmP; impLandscape(gerarHTML()); document.title=tt; });
     };
     $(t+'Doc').onclick=async()=>{
       if(!militares.length){ avisar('Nenhum militar cadastrado.'); return; }
@@ -3017,7 +3017,7 @@ function cardMil(p,i){
     <div style="text-align:center;font-weight:bold;font-size:14px;line-height:1.1">${cab}</div><br>
     <div style="text-align:center;font-weight:bold;text-decoration:underline">${esc(t.titulo)}</div><br>
     ${t.itens.map(x=>`<p style="text-align:justify;text-indent:76px;margin:0 0 14px">${negMk(x)}</p>`).join('')}
-    <p style="text-align:center;margin:36px 0 96px">${esc(t.local)}</p>
+    <p style="text-align:center;margin:64px 0 56px">${esc(t.local)}</p>
     ${sigHTML(sigDoc(ASSIN.pq9))}<div style="text-align:center;line-height:1.15">${cmH}<br>${esc(t.cargo)}</div></div>`;
   }
   function pq9Render(){
