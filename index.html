@@ -611,6 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.4.8</div>
 </section>
 
 </main>
@@ -1490,6 +1491,7 @@ async function pdfBlob(frag,paisagem,mg){
   const ajusta=(c,sy,lim)=>{ if(!pix) return c; const y0=Math.round(c); for(let dd=0;dd<=24;dd++) for(const sg of (dd?[-1,1]:[0])){ const y=y0+sg*dd; if(y<=lim&&y>sy+20&&y<Hs){ const f=escuro(y); if(f<0.01||f>0.95) return y; } } return c; };
   if(!uma){ let sy=0; while(sy<H-1){ const rp=thH>0&&sy>thTop+2&&sy<tbBot-5, lim=sy+area-(rp?thH:0)-(sy>0?(mg.t2||0):0); const qb=quebras.find(b=>b>sy+5&&b<=lim+10); if(qb!==undefined){ pgs.push([sy,qb-sy,rp]); sy=qb; continue; } if(lim>=H){ pgs.push([sy,H-sy,rp]); break; } const cand=bordas.filter(b=>b>sy+20&&b<=lim); let cut=cand.length?Math.max(...cand):lim; cut=ajusta(cut,sy,lim); pgs.push([sy,cut-sy,rp]); sy=cut; } if(!pgs.length) pgs.push([0,H,false]); }
   const paginas=uma?1:pgs.length, jpgs=[];
+  let rub=null; if(mg.cab&&mg.cab.rub&&mg.cab.rub.url) rub=await new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=mg.cab.rub.url; });
   for(let p=0;p<paginas;p++){
     const c=document.createElement('canvas'); c.width=Math.round(PW*ESC); c.height=Math.round(PH*ESC);
     const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
@@ -1504,6 +1506,7 @@ async function pdfBlob(frag,paisagem,mg){
       g.font=(16*S)+'px "Times New Roman",Times,serif'; g.fillText(String(p+1),(x0+c1)/2,y0+45*S);
       const ls=p===0?mg.cab.p1:mg.cab.pn; g.font='bold '+(16*S)+'px "Times New Roman",Times,serif';
       ls.forEach((t,i)=>g.fillText(t,(c1+c2)/2,y0+(36+(i-(ls.length-1)/2)*18)*S));
+      if(rub&&rub.naturalWidth){ const pd=6*S, bw=(x1-c2)-2*pd, bh=(hy-y0)-2*pd, k=Math.min(bw/rub.naturalWidth,bh/rub.naturalHeight), w=rub.naturalWidth*k, h=rub.naturalHeight*k; g.drawImage(rub,c2+pd+(bw-w)/2,y0+pd+(bh-h)/2,w,h); }
     }
     const b=atob(c.toDataURL('image/jpeg',0.82).split(',')[1]), u=new Uint8Array(b.length); for(let i=0;i<b.length;i++) u[i]=b.charCodeAt(i);
     jpgs.push({u,w:c.width,h:c.height});
@@ -1552,11 +1555,13 @@ function codSituacao(m){ const x=/\s(\d{1,2})\s*$/.exec(String(m.situacao||'').t
 function addMesesISO(iso,k){ const [y,mo,d]=iso.split('-').map(Number); const t=new Date(y,mo-1+k,1); const u=new Date(t.getFullYear(),t.getMonth()+1,0).getDate(); const q=x=>String(x).padStart(2,'0'); return t.getFullYear()+'-'+q(t.getMonth()+1)+'-'+q(Math.min(d,u)); }
 function perObs(tipo,ano,n){ if(tipo==='pq8') return {ini:ano+'-01-01',fim:ano+'-12-31'}; const p=periodoTri(ano,n); return {ini:p.ini,fim:p.fim}; }
 function saltouNoPeriodo(m,tipo,ano,n){ return (m.saltos||[]).filter(x=>x.ano===ano&&(tipo==='pq8'||x.tri===n)); }
+function obsFechado(tipo,ano,n){ const ab=_triAb(); if(!ab) return true; return (tipo==='pq8'?ano*4+4:ano*4+n)<ab.ano*4+ab.n; }
 function obsAutoLista(m,tipo,ano,n){
   const {ini,fim}=perObs(tipo,ano,n), cs=new Set(), sj=saltouNoPeriodo(m,tipo,ano,n);
   const cod=codSituacao(m);
   if(cod) cs.add(cod);
-  else if(!sj.length){
+  if(!obsFechado(tipo,ano,n)) return [...cs];
+  if(!cod&&!sj.length){
     const ult=(m.saltos||[]).map(x=>x.data).filter(d=>d<=fim).sort().pop()||((m.ultimo&&m.ultimo<=fim&&!(m.saltos||[]).length)?m.ultimo:'');
     cs.add(36);
     if(!ult||ult<=addMesesISO(fim,-6)||/rtbs/i.test(String(m.situacao||''))) cs.add(40);
@@ -1778,6 +1783,19 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
       const rl=get('word/_rels/document.xml.rels'); if(rl){ rl[1]=(typeof rl[1]==='string'?rl[1]:dec.decode(rl[1])).replace('</Relationships>','<Relationship Id="rIdAssin" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/assinatura.png"/></Relationships>'); }
       const b=atob(cfg.sig.url.split(',')[1]), u=new Uint8Array(b.length); for(let q=0;q<b.length;q++) u[q]=b.charCodeAt(q); arqs.push(['word/media/assinatura.png',u]);
     }
+  }
+  // rubrica do Cmt no retângulo do canto superior direito de todas as folhas
+  if(cfg.sig){
+    const k=Math.min(70/cfg.sig.w,34/cfg.sig.h), ex=Math.round(cfg.sig.w*k*12700), ey=Math.round(cfg.sig.h*k*12700);
+    const dr=`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${ex}" cy="${ey}"/><wp:docPr id="9002" name="Rubrica"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="rubrica.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdRub"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${ex}" cy="${ey}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+    [['word/header1.xml','word/_rels/header1.xml.rels'],['word/header2.xml','word/_rels/header2.xml.rels']].forEach(([hn,rn])=>{
+      const h=get(hn); if(!h||typeof h[1]!=='string') return;
+      const tc=h[1].lastIndexOf('<w:tc>'); if(tc<0) return; const pi=h[1].indexOf('<w:p>',tc), pe=h[1].indexOf('</w:p>',pi); if(pi<0||pe<0) return;
+      h[1]=h[1].slice(0,pi)+'<w:p><w:pPr><w:pStyle w:val="Header"/><w:jc w:val="center"/></w:pPr>'+dr+h[1].slice(pe);
+      h[1]=h[1].slice(0,tc)+h[1].slice(tc).replace('</w:tcBorders></w:tcPr>','</w:tcBorders><w:vAlign w:val="center"/></w:tcPr>');
+      if(!get(rn)) arqs.push([rn,'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdRub" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/assinatura.png"/></Relationships>']);
+    });
+    if(!get('word/media/assinatura.png')){ const b=atob(cfg.sig.url.split(',')[1]), u=new Uint8Array(b.length); for(let q=0;q<b.length;q++) u[q]=b.charCodeAt(q); arqs.push(['word/media/assinatura.png',u]); }
   }
   // a assinatura do Cmt é a última coisa do documento: tira tabela/parágrafos vazios depois dela (evita página final só com cabeçalho)
   { const i0=x.indexOf('MARCOS EDUARDO OLIVEIRA DE PAULA'), j0=i0<0?-1:x.indexOf('Cmt',i0), pe=j0<0?-1:x.indexOf('</w:p>',j0)+6, sp=x.lastIndexOf('<w:sectPr');
@@ -2400,6 +2418,8 @@ function cardMil(p,i){
         ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impDura(x)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span data-impsp style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${im.apr?'apresenta em '+fmtLongo(im.apr):dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>`:'';})()}
         <div class="row" style="margin-bottom:10px"><div style="flex:1"><label>Posto/Grad.<select data-i="${i}" data-c="posto">${(()=>{ const L=['Gen','Cel','TC','Maj','Cap','1º Ten','2º Ten','Asp','S Ten','1º Sgt','2º Sgt','3º Sgt','Cb','Cb NB','Sd EP','Sd EV','Aluno CFST']; const at=fmtPosto(p.posto||''); if(at&&!L.some(x=>fmtPosto(x)===at)) L.push(at); return L.map(x=>`<option ${fmtPosto(x)===at?'selected':''}>${esc(x)}</option>`).join(''); })()}</select></label></div>
         <div style="flex:1.2"><label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label></div></div>
+        <div class="row" style="margin-bottom:10px"><div style="flex:2"><label>Nome completo<input type="text" data-i="${i}" data-c="nome" value="${esc(p.nome||'')}" autocapitalize="characters"></label></div>
+        <div style="flex:1"><label>Nº PQDT<input type="text" inputmode="numeric" data-i="${i}" data-c="nrPqdt" value="${esc(p.nrPqdt||'')}"></label></div></div>
         <div class="row"><div style="flex:1.5"><label>Situação<select data-i="${i}" data-c="situacao">${SITUACOES.map(([n,d])=>`<option ${n.toLowerCase()===String(p.situacao||'Pronto').toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
         <div style="flex:.8"><label>Prioridade<select data-i="${i}" data-c="prioridade">${[1,2,3,4,5].map(n=>`<option ${n===(Number(p.prioridade)||5)?'selected':''}>${n}</option>`).join('')}</select></label></div>
         <div style="flex:.9"><label>Saltos tri.<input type="number" min="0" data-i="${i}" data-c="saltosTri" value="${esc(p.saltosTri)}"></label></div></div>
@@ -2587,7 +2607,8 @@ function cardMil(p,i){
     const nr=String(c.nrAdt||'').trim()||'XXX', bi=String(c.nrBi||'').trim()||'XXX';
     const mC=M[dt.getMonth()][0].toUpperCase()+M[dt.getMonth()].slice(1);
     return {p1:[(c.local||'')+', '+dt.getDate()+' de '+M[dt.getMonth()]+' de '+dt.getFullYear()+'.','('+DIAS_SEM[dt.getDay()]+')'],
-            pn:['Continuação do Adt Nr '+nr+' / DIM ao BI Nr '+bi+', de '+dt.getDate()+' de '+mC+' de '+dt.getFullYear()+', do '+getSigla()+'.']};
+            pn:['Continuação do Adt Nr '+nr+' / DIM ao BI Nr '+bi+', de '+dt.getDate()+' de '+mC+' de '+dt.getFullYear()+', do '+getSigla()+'.'],
+            rub:c.sig?{url:c.sig.url}:null};
   }
   const impLandscape=(html)=>{
     let st=document.getElementById('pageLand'); if(!st){ st=document.createElement('style'); st.id='pageLand'; document.head.appendChild(st); }
@@ -2616,6 +2637,7 @@ function cardMil(p,i){
       const bx=$(t+'ObsSelBox');
       if(!sel){ inf.textContent=''; bx.innerHTML=''; $(t+'ObsVal').placeholder='observação'; return; }
       const c=ctx(), au=obsAuto(sel,c.tipo,c.ano,c.n), man=((sel.obsPQ||{})[chave()]||'').trim();
+      inf.style.display=obsFechado(c.tipo,c.ano,c.n)?'':'none';
       inf.innerHTML='Calculado pelo app: <b>'+(au?esc(au):'(vazio)')+'</b>'+(man&&man!==au?' · vale o que você digitou':'');
       $(t+'ObsVal').placeholder=au?('automático: '+au):'observação';
       bx.innerHTML='<button type="button" class="ghost" data-sg="1" style="margin:0">Escolher da lista</button><div data-sgp="1" style="display:none;margin-top:6px"><input type="text" data-sgb="1" placeholder="buscar na lista (nº ou texto)" autocomplete="off" style="margin-bottom:6px"><div data-sgl="1" style="max-height:240px;overflow:auto"></div></div>';
@@ -2636,7 +2658,7 @@ function cardMil(p,i){
     document.addEventListener('click',e=>{ const bx=$(t+'ObsSelBox'); if(!bx||!bx.contains(e.target)) return; const b=e.target.closest('[data-sg]'); if(b){ const pn=bx.querySelector('[data-sgp]'); const ab=pn.style.display==='none'; pn.style.display=ab?'block':'none'; if(ab) sgDesenha(); } });
     document.addEventListener('input',e=>{ const bx=$(t+'ObsSelBox'); if(bx&&e.target.matches&&e.target.matches('[data-sgb]')&&bx.contains(e.target)) sgDesenha(); });
     document.addEventListener('change',e=>{ const bx=$(t+'ObsSelBox'); if(bx&&e.target.matches&&e.target.matches('[data-sgc]')&&bx.contains(e.target)) sgAplica(); });
-    function infoSel2(){ const inf=$(t+'ObsInfo'); if(!inf||!sel) return; const c=ctx(), au=obsAuto(sel,c.tipo,c.n===null&&c.tipo==='pq8'?c.ano:c.ano,c.n), man=((sel.obsPQ||{})[chave()]||'').trim(); inf.innerHTML='Calculado pelo app: <b>'+(au?esc(au):'(vazio)')+'</b>'+(man&&man!==au?' · vale o que você digitou':''); }
+    function infoSel2(){ const inf=$(t+'ObsInfo'); if(!inf||!sel) return; const c=ctx(), au=obsAuto(sel,c.tipo,c.ano,c.n), man=((sel.obsPQ||{})[chave()]||'').trim(); inf.style.display=obsFechado(c.tipo,c.ano,c.n)?'':'none'; inf.innerHTML='Calculado pelo app: <b>'+(au?esc(au):'(vazio)')+'</b>'+(man&&man!==au?' · vale o que você digitou':''); }
     function abrir(){
       const c=p78Cfg[t]||{};
       if(ehTri) $(t+'Tri').value=Math.min(triAtual.n,3); $(t+'Ano').value=triAtual.ano;
@@ -2661,7 +2683,7 @@ function cardMil(p,i){
       if(!militares.length){ avisar('Nenhum militar cadastrado.'); return; }
       if(sigFalta(t)){ avisar(sigFalta(t)); return; }
       const nmP=t.toUpperCase().replace('PQ','PQ-')+'_'+val('Ano')+(ehTri?'_T'+val('Tri'):'');
-      await pdfOuImprimir(gerarHTML(true),nmP,true,{l:52,r:40,t:132,b:48,t2:18,cab:cabPQ78(cfg())},()=>{ const tt=document.title; document.title=nmP; impLandscape(gerarHTML()); document.title=tt; });
+      await pdfOuImprimir(gerarHTML(true),nmP,true,{l:52,r:40,t:132,b:48,t2:18,cab:cabPQ78(cfgS())},()=>{ const tt=document.title; document.title=nmP; impLandscape(gerarHTML()); document.title=tt; });
     };
     $(t+'Doc').onclick=async()=>{
       if(!militares.length){ avisar('Nenhum militar cadastrado.'); return; }
@@ -3334,6 +3356,22 @@ function cardMil(p,i){
         const alvos=todos?militares.filter(m=>isEV(m.posto)):[p];
         alvos.forEach(m=>{ if(m.posto!==novo) m.aj12={ano:triAtual.ano,n:triAtual.n}; m.posto=novo; if(isEV(antes)&&isEP(novo)&&Number(m.prioridade)===4) m.prioridade=3; if(/^aluno/i.test(novo)&&!/^aluno/i.test(antes)&&(Number(m.quotas)||0)<20) m.prioridade=2; });
         militares.sort(cmpLista); salvar(); renderLista(); return;
+      }
+      if(t.dataset.c==='nome'){
+        const v=t.value.trim().replace(/\s+/g,' ').toUpperCase();
+        if(!v){ t.value=p.nome||''; return; }
+        if(v!==p.nome){ p.nome=v; p.aj12={ano:triAtual.ano,n:triAtual.n}; militares.sort(cmpLista); salvar(); renderLista(); }
+        return;
+      }
+      if(t.dataset.c==='nrPqdt'){
+        const v=t.value.replace(/\D/g,''), velho=String(p.nrPqdt||'');
+        if(v===velho) { t.value=velho; return; }
+        if(!v){ t.value=velho; avisar('Informe o Nº PQDT.'); return; }
+        if(militares.some(m=>m!==p&&String(m.nrPqdt)===v)){ t.value=velho; avisar('Já existe um militar com esse Nº Pqdt.'); return; }
+        let mudou=false; try{ Object.keys(localStorage).filter(k=>/^pq4_/.test(k)&&k!=='pq4_militares').forEach(k=>{ const x=localStorage.getItem(k); if(!x||x.indexOf(velho)<0) return; const y=x.split('"'+velho+'"').join('"'+v+'"').split('"'+velho+'|').join('"'+v+'|'); if(y!==x){ localStorage.setItem(k,y); mudou=true; } }); }catch(e){}
+        p.nrPqdt=v; p.aj12={ano:triAtual.ano,n:triAtual.n}; militares.sort(cmpLista); salvar(); renderLista();
+        if(mudou){ avisar('Nº PQDT atualizado também nas escalas. Recarregando…'); setTimeout(()=>location.reload(),900); }
+        return;
       }
       if(t.dataset.f!==undefined){
         const f=t.dataset.f;
