@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.7.2</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.7.3</div>
 </section>
 
 </main>
@@ -1443,7 +1443,7 @@ async function pdfBlob(frag,paisagem,mg){
   const sigsPdf=[]; host.querySelectorAll('img[data-sigpdf]').forEach(im=>{ const w=parseFloat(im.style.width)||150, h=parseFloat(im.style.height)||46; sigsPdf.push({src:im.getAttribute('src'),w,h}); const sp=document.createElement('span'); sp.style.cssText='display:inline-block;vertical-align:middle;width:'+w+'px;height:'+h+'px;background:#fe00fe'; im.replaceWith(sp); });   // assinatura é pintada direto na folha (o Safari do iPhone não carrega imagem dentro do desenho SVG)
   const W=PW-mg.l-mg.r; let H=Math.max(host.scrollHeight,10)+(uma?0:40);   // folga embaixo: nada do fim do texto é cortado
   const fimE=host.querySelector('[data-fim]'); const hT=host.getBoundingClientRect().top, fimTop=fimE?fimE.getBoundingClientRect().top-hT:0; let quebras=[...host.querySelectorAll('[data-quebra]')].map(r=>r.getBoundingClientRect().top-hT), bordas=[...host.querySelectorAll('tr,p,div')].map(r=>r.getBoundingClientRect().bottom-hT);   // fim de cada linha da tabela: a página nunca corta uma linha ao meio
-  const thE=host.querySelector('thead'), tbE=host.querySelector('table'), thR=thE?thE.getBoundingClientRect():null; let thTop=thR?thR.top-hT:0, thH=thR?thR.height:0, tbBot=tbE?tbE.getBoundingClientRect().bottom-hT:0; const hL=host.getBoundingClientRect().left, tbL=tbE?tbE.getBoundingClientRect().left-hL:0, tbR=tbE?tbE.getBoundingClientRect().right-hL:0;   // cabeçalho da tabela: repete nas páginas seguintes
+  const thE=host.querySelector('thead'), tbE=host.querySelector('table'), thR=thE?thE.getBoundingClientRect():null; let thTop=thR?thR.top-hT:0, thH=thR?thR.height:0, tbBot=tbE?tbE.getBoundingClientRect().bottom-hT:0; const hL=host.getBoundingClientRect().left, tbls=[...host.querySelectorAll('table')].map(t=>{ const r=t.getBoundingClientRect(); return {l:r.left-hL,r:r.right-hL,t:r.top-hT,b:r.bottom-hT}; });   // cabeçalho da tabela: repete nas páginas seguintes
   host.style.position='static'; host.style.left='0';
   const xml=new XMLSerializer().serializeToString(host);
   host.remove();
@@ -1474,7 +1474,7 @@ async function pdfBlob(frag,paisagem,mg){
       for(let y=Hs-1;y>=0&&hit<0;y--){ const r0=y*W*4; for(let x=0;x<W;x+=3){ const i=r0+x*4; if(d[i]>=253&&d[i]<=254&&d[i+1]>=253&&d[i+1]<=254&&d[i+2]>=252&&d[i+2]<=253){ hit=y; break; } } }
       if(hit>0){
         const k=Math.min(1.3,Math.max(0.85,(hit-3)/Math.max(1,fimTop)));
-        if(Math.abs(k-1)>0.002){ quebras=quebras.map(b=>b*k); bordas=bordas.map(b=>b*k); tbBot*=k; }
+        if(Math.abs(k-1)>0.002){ quebras=quebras.map(b=>b*k); bordas=bordas.map(b=>b*k); tbBot*=k; tbls.forEach(q=>{ q.t*=k; q.b*=k; }); }
 
         try{ const cols=[Math.round(W/2),10,W-10], gq=[]; let prev=-9; for(let y=0;y<Hs;y++){ let ok=true; for(const x of cols){ const i=(y*W+x)*4; if(!(d[i]>=253&&d[i]<=254&&d[i+1]>=253&&d[i+1]<=254&&d[i+2]>=252&&d[i+2]<=253)){ ok=false; break; } } if(ok){ if(y-prev>2) gq.push(y); prev=y; } }
           if(gq.length===quebras.length+1){ quebras=gq.slice(0,-1); if(quebras.length>=2&&thH>0) tbBot=quebras[1]; } }catch(e){}   // posição real das quebras de página no desenho (a medida do navegador pode divergir um pouco)
@@ -1520,7 +1520,7 @@ async function pdfBlob(frag,paisagem,mg){
       else { const [sy,sh,rp]=pgs[p]; const o2=p>0?(mg.t2||0):0, dy=rp?thH:0; if(sigBox.y>=sy-1&&sigBox.y+sigBox.h<=sy+sh+1){ X=mg.l; Y=mg.t+o2+dy-sy; ok=true; } }
       if(ok){ g.fillStyle='#fff'; g.fillRect((X+bx*K)*ESC,(Y+by*K)*ESC,bw*K*ESC,bh*K*ESC); g.drawImage(sigImg,(X+sigBox.x*K)*ESC,(Y+sigBox.y*K)*ESC,sigBox.w*K*ESC,sigBox.h*K*ESC); }
     }
-    if(!uma&&mg.cab&&tbR>tbL&&p<paginas-1&&pgs[p+1][2]){ const [sy,sh,rp]=pgs[p], o2=p>0?(mg.t2||0):0, dy=rp?thH:0, yy=(mg.t+o2+dy+sh)*ESC; g.fillStyle='#000'; g.fillRect((mg.l+tbL)*ESC,yy-0.5*ESC,(tbR-tbL)*ESC,Math.max(1,ESC)); }   // linha de baixo da última linha de cada folha (o corte cai em cima da linha da próxima)
+    if(!uma&&mg.cab&&p<paginas-1){ const [sy,sh,rp]=pgs[p], o2=p>0?(mg.t2||0):0, dy=rp?thH:0, cut=sy+sh, yy=(mg.t+o2+dy+sh)*ESC; tbls.forEach(q=>{ if(cut>q.t+3&&cut<q.b-3){ g.fillStyle='#000'; g.fillRect((mg.l+q.l)*ESC,yy-0.5*ESC,(q.r-q.l)*ESC,Math.max(1,ESC)); } }); }   // linha de baixo da última linha de cada folha, em qualquer tabela que continua na folha seguinte
     if(mg.cab){
       const S=ESC, x0=36*S, y0=40*S, x1=(PW-19)*S, y1=(PH-39)*S, hy=y0+72*S, c1=x0+105*S, c2=x1-121*S;
       g.strokeStyle='#000'; g.lineWidth=1.4*S; g.strokeRect(x0,y0,x1-x0,y1-y0);
@@ -1685,10 +1685,10 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   ${pdf?'</div><div data-quebra="1" style="height:3px;background:rgb(254,254,253)"></div>':''}<table style="${pdf?`width:${Math.round(COLS.reduce((a,b)=>a+b,0)/15)}px;margin:0 auto;table-layout:fixed;border-collapse:collapse;font-size:${base78}pt;line-height:1.15`:'width:100%;border-collapse:collapse;font-size:9px;line-height:1.15'}">${pdf?'<colgroup>'+COLS.map(w=>`<col style="width:${Math.round(w/15)}px">`).join('')+'</colgroup>':''}<thead style="display:table-header-group">${cab}</thead><tbody>${rows}</tbody></table>
   ${pdf?`<div data-quebra="1" style="height:3px;background:rgb(254,254,253)"></div>
   <div style="margin-top:6px;font-size:12px">LEGENDA${tipo==='pq7'?'S':''}:</div>
-  <table style="width:100%;border-collapse:collapse;font-size:12px;line-height:1.2;margin-top:2px">${leg.map(([a,b])=>`<tr><td style="border:1px solid #000;padding:5px 4px;text-align:center;font-weight:bold;width:34px">${a}</td><td style="border:1px solid #000;padding:5px 4px">${esc(b)}</td></tr>`).join('')}</table>
+  <table style="width:100%;border-collapse:collapse;font-size:13.33px;line-height:1.2;margin-top:2px">${leg.map(([a,b])=>`<tr><td style="border:1px solid #000;padding:5px 4px;text-align:center;font-weight:bold;width:34px">${a}</td><td style="border:1px solid #000;padding:5px 4px">${esc(b)}</td></tr>`).join('')}</table>
   <div data-quebra="1" style="height:3px;background:rgb(254,254,253)"></div>
   <div style="margin-top:6px;font-weight:bold">OBSERVAÇÃO:</div>
-  <table style="width:100%;border-collapse:collapse;font-size:11px;line-height:1.2;margin-top:2px">${obsLista(ano,n).map((t,i)=>`<tr><td style="border:1px solid #000;padding:0 4px;text-align:center;font-weight:bold;width:34px">${i+1}.</td><td style="border:1px solid #000;padding:0 4px">${esc(t)}</td></tr>`).join('')}</table>
+  <table style="width:100%;border-collapse:collapse;font-size:12px;line-height:1.2;margin-top:2px">${obsLista(ano,n).map((t,i)=>`<tr><td style="border:1px solid #000;padding:0 4px;text-align:center;font-weight:bold;width:34px">${i+1}.</td><td style="border:1px solid #000;padding:0 4px">${esc(t)}</td></tr>`).join('')}</table>
   <p style="margin-top:14px">- Em consequência:</p>
   <p style="margin:0 0 0 30px">- Secretaria providencie a confecção da cópia autêntica da matéria referente aos militares transferidos deste Comando; e</p>
   <p style="margin:0 0 0 30px">- Os demais interessados tomem conhecimento e providências decorrentes.</p>
@@ -1785,7 +1785,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   const comTam=(rp,pt)=>pt===baseDe(rp)?rp:(/<w:sz w:val/.test(rp)?rp.replace(/<w:sz w:val="\d+"\/>/,'<w:sz w:val="'+pt*2+'"/>').replace(/<w:szCs w:val="\d+"\/>/,'<w:szCs w:val="'+pt*2+'"/>'):rp+'<w:sz w:val="'+pt*2+'"/><w:szCs w:val="'+pt*2+'"/>');
   const linhaXml=v=>cab+celulas.map((c,i)=>c.replace(runVazio,(mm,rp)=>{
     const val=v?v[i]:'';
-    if(val&&val.nome) return nomeRuns(comTam(rp,tamAjuste(partesNome(val.nome),tcw[i],baseDe(rp),1,7)),val.nome);
+    if(val&&val.nome) return nomeRuns(comTam(rp,tamAjuste(partesNome(val.nome),tcw[i],baseDe(rp),1,3)),val.nome);
     if(val===''||val==null) return mm.replace('<w:b/>','');
     if(i===1||i===0||i===celulas.length-3) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),2,0.5)),val,false);   // posto, Nº Pqdt: reduz até 2 pontos quando não cabe em 1 linha
     if(i===celulas.length-1) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),1,0.5)),val,false);   // observação: reduz 1 ponto
@@ -1816,6 +1816,8 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
       const b=atob(cfg.sig.url.split(',')[1]), u=new Uint8Array(b.length); for(let q=0;q<b.length;q++) u[q]=b.charCodeAt(q); arqs.push(['word/media/assinatura.png',u]);
     }
   }
+  // folha 1: uma linha de espaço antes do título "ADITAMENTO TRIMESTRAL DE SALTOS E QUOTAS - PQ-7"
+  { const i=x.indexOf('ADITAMENTO'), ps=i<0?-1:x.lastIndexOf('<w:p>',i); if(ps>0&&!/<w:tbl>/.test(x.slice(ps,i))) x=x.slice(0,ps)+'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="280" w:lineRule="exact"/></w:pPr></w:p>'+x.slice(ps); }
   // folha 1: encolhe os parágrafos vazios do começo para o cabeçalho do texto caber inteiro na primeira folha
   { const i0=x.indexOf('BRIGADA DE INFANTARIA'), j0=i0<0?-1:x.search(/omologa[çc]/); if(i0>0&&j0>i0){
       let seg=x.slice(i0,j0), out='', pos=0, prof=0, ftbl=false; const re=/<w:tbl>|<\/w:tbl>|<w:p[ >][\s\S]*?<\/w:p>/g; let m;
