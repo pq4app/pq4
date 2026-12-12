@@ -3811,7 +3811,7 @@ function cardMil(p,i){
     <tr>${T(lbl('7 - ALTU LÇMT:','altu'),4,1)}${T(lbl('8 - TIPO LÇMT:','tipoLcmt'),3,1)}${T(lbl('9 - NR PSG:','nrPsg'),4,1)}</tr>
     <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),5,2,'vertical-align:middle;text-align:left;white-space:nowrap;font-size:'+(String(pq2.msAv||'').length>20?'9pt':'10pt'))}${T('<b>HORA</b>',1,2,ctr+';font-size:9pt;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(lbl('11 - POUSO:','hPouso'),2,1)}${T('<span style="white-space:nowrap"><b>13 - TEMPO VÔO:</b> '+e(pq2.tempoVoo||'')+'</span>',3,2,'vertical-align:middle;text-align:left')}</tr>
     <tr data-h="300">${T(lbl('12 - DECOLAGEM:','hDecol'),2,1)}</tr>
-    <tr>${T('<b>14 - <span style="font-size:9pt">TRIPULAÇÃO:</span></b>',2,4,'padding:2px 1px;letter-spacing:-.3px;white-space:nowrap').replace('<td ','<td data-m0="1" ')}${T('1P- '+e(pq2.p1||''),4,1)}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>15- UAE:</b></div>'+e(pq2.uae||''),2,4,'text-align:center;vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>16- ADRM PART:</b></div>'+e(pq2.adrmPart||''),1,4,ctr+';vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>17- ADRM CHEG:</b></div>'+e(pq2.adrmCheg||''),2,4,ctr+';vertical-align:middle;position:relative')}</tr>
+    <tr>${T('<b>14 - <span style="font-size:9pt">TRIPULAÇÃO:</span></b>',2,4,'padding:2px 1px;letter-spacing:-.3px;white-space:nowrap').replace('<td ','<td data-m0="1" ')}${T('1P- '+e(pq2.p1||''),4,1)}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>15- UAE:</b></div>'+e(pq2.uae||''),2,4,'text-align:center;vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>16 - ADRM PART:</b></div>'+e(pq2.adrmPart||''),1,4,ctr+';vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>17- ADRM CHEG:</b></div>'+e(pq2.adrmCheg||''),2,4,ctr+';vertical-align:middle;position:relative')}</tr>
     <tr>${T('2P- '+e(pq2.p2||''),4,1)}</tr>
     <tr>${T('MEC – '+e(pq2.mec||''),4,1)}</tr>
     <tr>${T('LM – '+e(pq2.lm||''),4,1)}</tr>`;
@@ -3845,6 +3845,7 @@ function cardMil(p,i){
     h=h.replace(/(<td[^>]*style="[^"]*?)(;?font-size:9pt;white-space:nowrap;padding-left:1px;padding-right:1px)?(;?"[^>]*>\s*<b>HORA<\/b>)/,(m,x,z,w)=>x+';font-size:9pt;white-space:nowrap;padding-left:1px;padding-right:1px'+w.replace(/^;/,'"').replace(/^""/,'"'));
     h=h.replace('<b>20<br>POSTO<br>GRAD</b>','<b>20<br><span style="font-size:9pt">POSTO<br>GRAD</span></b>');
     h=h.replace(/(<td[^>]*style="[^"]*?)(;padding-left:0;padding-right:0)?("[^>]*>\s*<b>20<br>)/,'$1;padding-left:0;padding-right:0$3');
+    h=h.replace('<b>16- ADRM PART:</b>','<b>16 - ADRM PART:</b>');
     h=h.replace(/<tr data-h="(437|680)">/g,(m,n)=>'<tr data-h="'+n+'" style="height:'+(n==='680'?45:29)+'px">');
     h=h.replace(/(<table data-grid="[\d,]+" style="width:90%;margin:0 auto;border-collapse:collapse;table-layout:fixed)(;line-height:1)?">/,'$1;line-height:1">');
     h=h.replace(/<tr style="font-size:10pt"( data-hx="(?:245|277)">)/g,'<tr style="font-size:10pt;line-height:.85"$1');
