@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.5.8</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.5.9</div>
 </section>
 
 </main>
@@ -1811,6 +1811,18 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
     if(pe>5&&sp>pe&&!x.slice(pe,sp).replace(/<[^>]+>/g,'').trim()&&!/<w:drawing|<w:pict/.test(x.slice(pe,sp))) x=x.slice(0,pe)+x.slice(sp); }
   x=x.split('MARCOS EDUARDO OLIVEIRA DE PAULA').join(X(cmNome));
   x=x.replace(/([-–]) Cel</g,(m,d)=>cmPosto?d+' '+X(cmPosto)+'<':'<');
+  // assinatura do Cmt: nome em negrito (tudo na mesma linha) e, embaixo, "Comandante do <OM>", ambos em 12
+  { const nx=X(cmNome), i=x.lastIndexOf(nx);
+    if(i>0){ const ps=x.lastIndexOf('<w:p>',i), pe=x.indexOf('</w:p>',i)+6, par=x.slice(ps,pe);
+      const pPr=(/<w:pPr>.*?<\/w:pPr>/s.exec(par)||[''])[0], rp=(/<w:r><w:rPr>(.*?)<\/w:rPr>/s.exec(par)||[0,''])[1];
+      const rp12=rp.replace(/<w:sz w:val="\d+"\/>/,'<w:sz w:val="24"/>').replace(/<w:szCs w:val="\d+"\/>/,'<w:szCs w:val="24"/>');
+      const rpNeg=rp12.includes('<w:b/>')?rp12:rp12.replace('<w:rPr>','')+'<w:b/>', rpReg=rp12.replace(/<w:b\/>/g,'').replace(/<w:bCs\/>/g,'');
+      const run=(r,t)=>'<w:r><w:rPr>'+r+'</w:rPr><w:t xml:space="preserve">'+X(t)+'</w:t></w:r>';
+      const p1='<w:p>'+pPr+run(rpNeg,cmNome+(cmPosto?' – '+fmtPosto(cmPosto):''))+'</w:p>';
+      const ne=x.indexOf('</w:p>',pe)+6, nxt=x.slice(pe,ne), pPr2=(/<w:pPr>.*?<\/w:pPr>/s.exec(nxt)||[''])[0];
+      const p2='<w:p>'+pPr2+run(rpReg,'Comandante do '+omDeste())+'</w:p>';
+      if(/^<w:p>/.test(nxt)) x=x.slice(0,ps)+p1+p2+x.slice(ne);
+    } }
   // quebras de página (o modelo .doc as tinha): antes da legenda e, no PQ-7, antes das observações
   const alvos=[...x.matchAll(/<w:tbl>.*?<\/w:tbl>/gs)].filter(m=>/LEGENDA/.test(m[0])||/OBSERVAÇÃO:/.test(m[0])&&tipo==='pq7');
   alvos.reverse().forEach(m=>{
