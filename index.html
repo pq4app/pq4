@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.5.5</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.5.6</div>
 </section>
 
 </main>
@@ -2425,9 +2425,9 @@ function cardMil(p,i){
     return `<div class="card" style="margin:6px 0 10px;box-shadow:inset 2px 2px 6px rgba(37,70,143,.12)">
         <div class="small">Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}${triUltimo(p)}</div>
         ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impDura(x)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span data-impsp style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${im.apr?'apresenta em '+fmtLongo(im.apr):dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>`:'';})()}
-        <div class="row" style="margin-bottom:10px"><div style="flex:1"><label>Posto/Grad.<select data-i="${i}" data-c="posto">${(()=>{ const L=['Gen','Cel','TC','Maj','Cap','1º Ten','2º Ten','Asp','S Ten','1º Sgt','2º Sgt','3º Sgt','Cb','Cb NB','Sd EP','Sd EV','Aluno CFST']; const at=fmtPosto(p.posto||''); if(at&&!L.some(x=>fmtPosto(x)===at)) L.push(at); return L.map(x=>`<option ${fmtPosto(x)===at?'selected':''}>${esc(x)}</option>`).join(''); })()}</select></label></div>
+        <div class="row" style="margin-bottom:0"><div style="flex:1"><label>Posto/Grad.<select data-i="${i}" data-c="posto">${(()=>{ const L=['Gen','Cel','TC','Maj','Cap','1º Ten','2º Ten','Asp','S Ten','1º Sgt','2º Sgt','3º Sgt','Cb','Cb NB','Sd EP','Sd EV','Aluno CFST']; const at=fmtPosto(p.posto||''); if(at&&!L.some(x=>fmtPosto(x)===at)) L.push(at); return L.map(x=>`<option ${fmtPosto(x)===at?'selected':''}>${esc(x)}</option>`).join(''); })()}</select></label></div>
         <div style="flex:1.2"><label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label></div></div>
-        <div class="row" style="margin-bottom:10px"><div style="flex:2"><label>Nome completo<input type="text" data-i="${i}" data-c="nome" value="${esc(p.nome||'')}" autocapitalize="characters"></label></div>
+        <div class="row" style="margin-bottom:0"><div style="flex:2"><label>Nome completo<input type="text" data-i="${i}" data-c="nome" value="${esc(p.nome||'')}" autocapitalize="characters"></label></div>
         <div style="flex:1"><label>Nº PQDT<input type="text" inputmode="numeric" data-i="${i}" data-c="nrPqdt" value="${esc(p.nrPqdt||'')}"></label></div></div>
         <div class="row"><div style="flex:1.5"><label>Situação<select data-i="${i}" data-c="situacao">${SITUACOES.map(([n,d])=>`<option ${n.toLowerCase()===String(p.situacao||'Pronto').toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
         <div style="flex:.8"><label>Prioridade<select data-i="${i}" data-c="prioridade">${[1,2,3,4,5].map(n=>`<option ${n===(Number(p.prioridade)||5)?'selected':''}>${n}</option>`).join('')}</select></label></div>
