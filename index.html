@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.8.2</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.8.4</div>
 </section>
 
 </main>
@@ -1773,7 +1773,13 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   x=x.split('CENTRO DE INSTRUÇÃO PÁRA-QUEDISTA GENERAL PENHA BRASIL').join(X(om.toUpperCase()));
   { const l=getOMLinha(); x=l?x.replace('Escola de Pára-quedistas/1945',X(l)):x.replace(/\s?\(Escola de Pára-quedistas\/1945\)/,''); }
   x=comum(x);
-  x=x.split('Público o número').join('Publico o número');   // é o verbo (eu publico), sem acento
+  x=x.split('Público o número').join('Publico o número');
+  // "- Secretaria providencie…" e "- Os demais interessados…": mesmo recuo nas duas linhas (o modelo tinha recuos diferentes)
+  x=x.replace(/<w:p[ >](?:(?!<\/w:p>)[\s\S])*<\/w:p>/g,pp=>{ const tx=pp.replace(/<[^>]+>/g,''); if(!/^\s*-\s*(Secretaria providencie|Os demais interessados)/.test(tx)) return pp;
+    return pp.replace(/<w:tabs>[\s\S]*?<\/w:tabs>/,'').replace(/<w:ind [^>]*\/>/,'<w:ind w:left="851" w:firstLine="0" w:right="397"/>').replace(/<w:tab\/>/g,'').replace(/<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:t[^>]*>\s+<\/w:t><\/w:r>/g,'').replace(/(<w:t[^>]*>)\s+(?=-)/,'$1'); });
+  x=x.replace(/<w:p[ >](?:(?!<\/w:p>)[\s\S])*<\/w:p>/g,pp=>{ if(pp.replace(/<[^>]+>/g,'').trim()!=='Em consequência:') return pp;   // PQ-8: falta o traço e há espaço extra
+    return pp.replace(/<w:ind [^>]*\/>/,'<w:ind w:firstLine="284" w:right="0"/>').replace(/<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:t[^>]*>\s+<\/w:t><\/w:r>/,'').replace('<w:t>Em consequência:','<w:t>- Em consequência:'); });   // tira também os espaços em branco usados para empurrar o texto
+   // é o verbo (eu publico), sem acento
   { const o=obsPeriodos(ano,n); if(o.ant) x=x.replace(/Antecipado o Plano de Provas de Saltos no trimestre considerado;?/,X(o.ant)); if(o.pro) x=x.replace(/Prorrogado o Plano de Provas de Salto para o trimestre considerado;?/,X(o.pro)); }
   // tabela principal (a maior)
   const tabs=[...x.matchAll(/<w:tbl>.*?<\/w:tbl>/gs)].filter(m=>m[0].includes('<!--DATAEND-->'));
@@ -1887,7 +1893,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
       novo=par(txt(rows[0]),leg||tipo==='pq7')+h2+corpo+fim;
     } else {   // PQ-8: legendas e observações vêm numa tabela só: separa em duas, uma por folha
       const k=rows.findIndex(r=>/^OBSERVAÇÃO:$/.test(txt(r))&&nTc(r)===1); if(k<0) return;
-      const leg=rows.slice(0,k).filter(r=>!(nTc(r)===1&&(!txt(r)||/^LEGENDAS?:?$/i.test(txt(r))))), obs=rows.slice(k+1), h2=solta(head).replace('<w:tblW w:w="15592"','<w:tblW w:w="15451"').replace('<w:gridCol w:w="15096"/>','<w:gridCol w:w="14955"/>'), ajl=q=>q.replace(/<w:tcW w:w="15096"/g,'<w:tcW w:w="14955"');   // mesma largura da PQ-7: a borda não fica colada na borda da folha
+      const leg=rows.slice(0,k).filter(r=>!(nTc(r)===1&&(!txt(r)||/^LEGENDAS?:?$/i.test(txt(r))))), obs=rows.slice(k+1), h2=solta(head).replace('<w:tblW w:w="15592"','<w:tblW w:w="15451"').replace('<w:gridCol w:w="15096"/>','<w:gridCol w:w="14955"/>').replace(/<w:tblInd w:w="\d+"/,'<w:tblInd w:w="212"'), ajl=q=>q.replace(/<w:tcW w:w="15096"/g,'<w:tcW w:w="14955"');   // mesma largura da PQ-7: a borda não fica colada na borda da folha
       novo=par('LEGENDA:',true)+h2+ajl(leg.join(''))+fim+par('OBSERVAÇÃO:',true)+h2+ajl(obs.join(''))+fim;
     }
     x=x.slice(0,m.index)+novo+x.slice(m.index+t.length);
