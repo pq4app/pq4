@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.6.8</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.6.9</div>
 </section>
 
 </main>
@@ -683,7 +683,6 @@ function impedimentoEm(p,data){
 function desimpedir(p,data){ p.imped=(p.imped||[]).filter(i=>!(i.de<=data && (impDura(i)||data<=i.ate))); }
 const nbEP=t=>/^\s*cb\s+nb\s*$/i.test(String(t||''))?'Cb EP':t;   // não existe mais cabo NB: é cabo EP
 function migrar(p){
-  if(p.posto) p.posto=nbEP(p.posto); if(p.ultimoPosto) p.ultimoPosto=nbEP(p.ultimoPosto); if(p.snap&&typeof p.snap==='object') Object.values(p.snap).forEach(x=>{ if(x&&x.posto) x.posto=nbEP(x.posto); });
   if(p.situacao==='Scmt') p.situacao='SCmt';
   if(!Array.isArray(p.funcoes)) p.funcoes=p.funcao?[p.funcao]:[];
   delete p.funcao;
@@ -1249,7 +1248,7 @@ function nomeMk(m){
   return o+n.slice(p);
 }
 // versão sem acento e em maiúsculas, mantendo o mesmo tamanho (para achar o nome de guerra dentro do nome mesmo com acento/caixa diferentes)
-const fmtPosto=t=>nbEP(String(t||'').trim()).trim().split(/\s+/).map(w=>/^(EV|EP|NB|CET|TC|CFST|CFC)$/i.test(w)?w.toUpperCase():w.toLowerCase().replace(/[a-zà-ú]/,c=>c.toUpperCase())).join(' ');
+const fmtPosto=t=>String(t||'').trim().split(/\s+/).map(w=>/^(EV|EP|NB|CET|TC|CFST|CFC)$/i.test(w)?w.toUpperCase():w.toLowerCase().replace(/[a-zà-ú]/,c=>c.toUpperCase())).join(' ');
 const semAcentoLen=t=>Array.from(String(t||'')).map(c=>{ const x=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(); return x.length===1?x:c.toUpperCase(); }).join('');
 function acharGuerra(nome,guerra){
   const n=semAcentoLen(nome), g=semAcentoLen(guerra).replace(/\s+/g,' ').trim();
@@ -2092,6 +2091,10 @@ if(typeof document!=='undefined'){
     const carregar=()=>{
     try{
       const d=JSON.parse(localStorage.getItem(KEY)||'[]');
+      if(d.length&&!localStorage.getItem('pq4_nbep')){   // troca única: não existe mais cabo NB, é cabo EP (depois disso o app não troca mais nada sozinho)
+        d.forEach(p=>{ if(p.posto) p.posto=nbEP(p.posto); if(p.ultimoPosto) p.ultimoPosto=nbEP(p.ultimoPosto); if(p.snap&&typeof p.snap==='object') Object.values(p.snap).forEach(x=>{ if(x&&x.posto) x.posto=nbEP(x.posto); }); });
+        try{ localStorage.setItem(KEY,JSON.stringify(d)); localStorage.setItem('pq4_nbep','1'); }catch(e){}
+      }
       return d.map(migrar).sort(cmpLista);
     }catch(e){return [];}
   };
