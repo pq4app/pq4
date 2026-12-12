@@ -1407,7 +1407,7 @@ async function pdfBlob(frag,paisagem,mg){
   const PW=paisagem?1123:794, PH=paisagem?794:1123, M0=paisagem?30:40, ESC=1.6;
   const uma=!!(mg&&mg.uma); mg=Object.assign({l:M0,r:M0,t:M0,b:M0},mg||{});
   const host=document.createElement('div');
-  host.style.cssText='position:absolute;left:-99999px;top:0;width:'+(PW-mg.l-mg.r)+'px;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:12px;-webkit-text-size-adjust:100%;text-size-adjust:100%';
+  host.style.cssText='position:absolute;left:-99999px;top:0;width:'+(PW-mg.l-mg.r)+'px;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:12px;-webkit-text-size-adjust:100%;text-size-adjust:100%;text-rendering:geometricPrecision';
   host.innerHTML=frag; document.body.appendChild(host);
   const W=PW-mg.l-mg.r; let H=Math.max(host.scrollHeight,10)+(uma?0:40);   // folga embaixo: nada do fim do texto é cortado
   const fimE=host.querySelector('[data-fim]'); const hT=host.getBoundingClientRect().top, fimTop=fimE?fimE.getBoundingClientRect().top-hT:0; let quebras=[...host.querySelectorAll('[data-quebra]')].map(r=>r.getBoundingClientRect().top-hT), bordas=[...host.querySelectorAll('tr,p,div')].map(r=>r.getBoundingClientRect().bottom-hT);   // fim de cada linha da tabela: a página nunca corta uma linha ao meio
@@ -1416,8 +1416,21 @@ async function pdfBlob(frag,paisagem,mg){
   const xml=new XMLSerializer().serializeToString(host);
   host.remove();
   const Hs=uma?H:Math.ceil(H*1.2)+120, svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${Hs}"><foreignObject width="100%" height="100%">${xml}</foreignObject></svg>`;
-  const img=new Image(); img.decoding='sync';
-  await new Promise((ok,er)=>{ img.onload=ok; img.onerror=()=>er(new Error('render')); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); });
+  let img;
+  if(Hs<=3600){
+    img=new Image(); img.decoding='sync';
+    await new Promise((ok,er)=>{ img.onload=ok; img.onerror=()=>er(new Error('render')); img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg); });
+  } else {
+    // documento muito alto (PQ-7/PQ-8 com muitos militares): o navegador corta imagens SVG muito altas, então desenha em faixas e junta num canvas
+    const big=document.createElement('canvas'); big.width=W; big.height=Hs; const bgc=big.getContext('2d'); bgc.fillStyle='#fff'; bgc.fillRect(0,0,W,Hs);
+    for(let off=0;off<Hs;off+=3000){
+      const hh=Math.min(3000,Hs-off), sv=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${hh}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;top:${-off}px">${xml}</div></foreignObject></svg>`;
+      const im=new Image(); im.decoding='sync';
+      await new Promise((ok,er)=>{ im.onload=ok; im.onerror=()=>er(new Error('render')); im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sv); });
+      bgc.drawImage(im,0,off);
+    }
+    img=big;
+  }
   const area=PH-mg.t-mg.b;
   // o navegador (ex.: iPhone) pode desenhar o texto com altura diferente da medida: acha a faixa quase branca do fim e ajusta onde cada página corta
   let pix=null;
@@ -1429,7 +1442,8 @@ async function pdfBlob(frag,paisagem,mg){
       for(let y=Hs-1;y>=0&&hit<0;y--){ const r0=y*W*4; for(let x=0;x<W;x+=3){ const i=r0+x*4; if(d[i]>=253&&d[i]<=254&&d[i+1]>=253&&d[i+1]<=254&&d[i+2]>=252&&d[i+2]<=253){ hit=y; break; } } }
       if(hit>0){
         const k=Math.min(1.3,Math.max(0.85,(hit-3)/Math.max(1,fimTop)));
-        if(Math.abs(k-1)>0.002){ quebras=quebras.map(b=>b*k); bordas=bordas.map(b=>b*k); thTop*=k; thH*=k; tbBot*=k; }
+        if(Math.abs(k-1)>0.002){ quebras=quebras.map(b=>b*k); bordas=bordas.map(b=>b*k); tbBot*=k; }   // thTop/thH ficam fora: o cabeçalho da tabela está no começo, onde a medida ainda bate com o desenho
+
         H=Math.min(Hs,Math.ceil(hit+30));
       } else H=Hs;
     }catch(e){ H=Math.min(Hs,Math.ceil(H*1.1)+60); }
@@ -1510,8 +1524,19 @@ const BRASAO_PQ='iVBORw0KGgoAAAANSUhEUgAAAMIAAADkCAIAAABFdmxNAACj60lEQVR42uz9dXg
 /* assinatura do Cmt/SCmt nos documentos: sig={url,w,h,ni} */
 function sigTam(sig){ let h=46, w=Math.round(h*(sig.w||300)/(sig.h||100)); if(w>150){ w=150; h=Math.round(150*(sig.h||100)/(sig.w||300)); } return {w,h}; }
 function sigHTML(sig){ if(!sig) return ''; const t=sigTam(sig); return `<div style="text-align:center;font-family:'Times New Roman',Times,serif;font-weight:normal;line-height:1.1">${sig.ni?'N.I.&nbsp;':''}<img src="${sig.url}" style="width:${t.w}px;height:${t.h}px;vertical-align:middle"></div>`; }
+/* PQ-7/8: largura das colunas do modelo do Word (twips), medida de texto e redução de fonte
+   (nome/Nr Pqdt que não cabem em uma linha: 1 pt a menos no nome; até 2 pt no Nr Pqdt) */
+const PQ78COL={pq7:[780,709,4181,709,708,567,567,567,567,709,709,709,708,851,1064,920],pq8:[709,567,3685,567,567,426,425,425,425,426,425,425,425,426,425,425,425,567,567,567,426,708,993,708]};
+let _mc78=null;
+function medePt(partes,pt){ if(!_mc78) _mc78=document.createElement('canvas').getContext('2d'); let w=0; partes.forEach(p=>{ _mc78.font=(p.b?'bold ':'')+(pt*100)+'px "Times New Roman","Liberation Serif",serif'; w+=_mc78.measureText(p.t).width/100; }); return w; }
+/* 3 pt de folga na largura: borda e arredondamento do texto não podem empurrar a última letra para outra linha */
+function cabe78(partes,tw,pt,folga){ return medePt(partes,pt)<=(tw-140)/20-folga; }
+function tamAjuste(partes,tw,base,passos,folga){ if(folga==null) folga=3; let t=base; for(let k=0;k<=passos;k++){ if(cabe78(partes,tw,t,folga)) return t; if(k<passos) t-=1; } return t; }
+function partesNome(m){ return nomeComGuerra(m,x=>x).split(/(<b>.*?<\/b>)/).filter(Boolean).map(q=>/^<b>/.test(q)?{t:q.replace(/<\/?b>/g,''),b:true}:{t:q,b:false}); }
+function nrPq78(n){ return String(n==null?'':n).replace(/\D/g,'')||String(n||''); }
 function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
-  const td=(v,st)=>`<td style="border:1px solid #000;padding:0 3px;line-height:1.15;text-align:center;white-space:nowrap;${st||''}">${v===''||v==null?'&nbsp;':v}</td>`;
+  const base78=tipo==='pq7'?10:8, COLS=PQ78COL[tipo];
+  const td=(v,st)=>`<td style="border:1px solid #000;padding:${pdf?'0 4.7px':'0 3px'};line-height:1.15;text-align:center;white-space:nowrap;${st||''}">${v===''||v==null?'&nbsp;':v}</td>`;
   const th=(v,at)=>`<th ${at||''} style="border:1px solid #000;padding:0 3px;line-height:1.15">${v}</th>`;
   const ord=lista.slice().sort(cmpLista);
   const chave=tipo==='pq7'?chaveTri(ano,n):ano+'-A';
@@ -1519,14 +1544,14 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   if(tipo==='pq7'){
     cab=`<tr>${th('A','rowspan="2"')}${th('B','rowspan="2"')}${th('C','rowspan="2"')}${th('D','colspan="2"')}${th('E','rowspan="2"')}${th('F','colspan="2"')}${th('G','rowspan="2"')}${th('H','colspan="2"')}${th('I','rowspan="2"')}${th('J','rowspan="2"')}${th('K','rowspan="2"')}${th('L','rowspan="2"')}${th('M','rowspan="2"')}</tr>
     <tr>${th('SA')}${th('SL')}${th('SA')}${th('SL')}${th('SA')}${th('SL')}</tr>`;
-    rows=ord.map(m=>{ const d=dadosTri(m,ano,n,triAberto); return `<tr>${td(esc(fmtPosto(m.posto)))}${td(esc(fmtNrPqdt(m.nrPqdt)))}${td(nomeComGuerra(m,esc),'text-align:left;white-space:normal')}${td(d.D.sa)}${td(d.D.sl)}${td(d.D.quotas)}${td(d.Fsa)}${td(d.Fsl)}${td(d.G)}${td(d.H.sa)}${td(d.H.sl)}${td(d.I)}${td(d.J)}${td(esc(d.K))}${td(fmtDataBR4(d.L))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`; }).join('');
+    rows=ord.map(m=>{ const d=dadosTri(m,ano,n,triAberto); return `<tr>${td(esc(fmtPosto(m.posto)))}${td(esc(nrPq78(m.nrPqdt)),pdf?'font-size:'+tamAjuste([{t:nrPq78(m.nrPqdt)}],COLS[1],base78,2,0.5)+'pt':'')}${td(nomeComGuerra(m,esc),'text-align:left;'+(pdf?(()=>{ const P=partesNome(m), t=tamAjuste(P,COLS[2],base78,1); return (cabe78(P,COLS[2],t,3)?'white-space:nowrap':'white-space:normal')+';font-size:'+t+'pt'; })():'white-space:normal'))}${td(d.D.sa)}${td(d.D.sl)}${td(d.D.quotas)}${td(d.Fsa)}${td(d.Fsl)}${td(d.G)}${td(d.H.sa)}${td(d.H.sl)}${td(d.I)}${td(d.J)}${td(esc(d.K))}${td(fmtDataBR4(d.L))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`; }).join('');
   } else {
     cab=`<tr>${th('A','rowspan="2"')}${th('B','rowspan="2"')}${th('C','rowspan="2"')}${th('D','colspan="2"')}${th('E','rowspan="2"')}${th('F (1º)','colspan="2"')}${th('G (2º)','colspan="2"')}${th('H (3º)','colspan="2"')}${th('I (4º)','colspan="2"')}${th('J','colspan="2"')}${th('K','rowspan="2"')}${th('L','colspan="2"')}${th('M','rowspan="2"')}${th('N','rowspan="2"')}${th('O','rowspan="2"')}${th('P','rowspan="2"')}${th('Q','rowspan="2"')}</tr>
     <tr>${'<th style="border:1px solid #000">SA</th><th style="border:1px solid #000">SL</th>'.repeat(6)}</tr>`;
     rows=ord.map(m=>{
       const t=[1,2,3,4].map(k=>dadosTri(m,ano,k,triAberto)), d4=t[3], D=dadosTri(m,ano,1,triAberto).D;
       const Jsa=t.reduce((a,x)=>a+x.Fsa,0), Jsl=t.reduce((a,x)=>a+x.Fsl,0), Kq=Math.max(0,d4.J-D.quotas);
-      return `<tr>${td(esc(fmtPosto(m.posto)))}${td(esc(fmtNrPqdt(m.nrPqdt)))}${td(nomeComGuerra(m,esc),'text-align:left;white-space:normal')}${td(D.sa)}${td(D.sl)}${td(D.quotas)}${t.map(x=>td(x.Fsa)+td(x.Fsl)).join('')}${td(Jsa)}${td(Jsl)}${td(Kq)}${td(d4.H.sa)}${td(d4.H.sl)}${td(d4.I)}${td(d4.J)}${td(esc(d4.K))}${td(fmtDataBR4(d4.L))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`;
+      return `<tr>${td(esc(fmtPosto(m.posto)))}${td(esc(nrPq78(m.nrPqdt)),pdf?'font-size:'+tamAjuste([{t:nrPq78(m.nrPqdt)}],COLS[1],base78,2,0.5)+'pt':'')}${td(nomeComGuerra(m,esc),'text-align:left;'+(pdf?(()=>{ const P=partesNome(m), t=tamAjuste(P,COLS[2],base78,1); return (cabe78(P,COLS[2],t,3)?'white-space:nowrap':'white-space:normal')+';font-size:'+t+'pt'; })():'white-space:normal'))}${td(D.sa)}${td(D.sl)}${td(D.quotas)}${t.map(x=>td(x.Fsa)+td(x.Fsl)).join('')}${td(Jsa)}${td(Jsl)}${td(Kq)}${td(d4.H.sa)}${td(d4.H.sl)}${td(d4.I)}${td(d4.J)}${td(esc(d4.K))}${td(fmtDataBR4(d4.L))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`;
     }).join('');
   }
   const dt=cfg.data?new Date(cfg.data+'T12:00:00'):new Date();
@@ -1566,7 +1591,7 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <div style="text-align:center;font-weight:bold;margin-top:8px">2ª PARTE - INSTRUÇÃO</div>`}
   <p style="text-align:center;font-weight:bold">HOMOLOGAÇÃO DE CADASTRO DE SALTOS COM PARAQUEDAS DE AERONAVE MILITAR EM VOO E QUOTAS DE COMPENSAÇÃO ORGÂNICA PARAQUEDISTA.</p>
   <p style="text-align:justify;text-indent:30px">${tipo==='pq7'?'Publico':'Público'} o número de saltos realizados e quotas incorporadas pelos Oficiais e Praças Paraquedistas pertencentes a este Comando, bem como à sua disposição, <b>${refere},</b> ${artigos} do Plano de Provas para a Atividade Especial de Salto com Paraquedas no Cumprimento de Missão Militar, e seu Anexo A, aprovado pela Port Cmt Ex Nr 2341, de 9 Out 24 (EB 10-P-01.003) 4ª Edição 2024:</p>
-  <table style="width:100%;border-collapse:collapse;font-size:9px;line-height:1.15"><thead style="display:table-header-group">${cab}</thead><tbody>${rows}</tbody></table>
+  <table style="${pdf?`width:${Math.round(COLS.reduce((a,b)=>a+b,0)/15)}px;margin:0 auto;table-layout:fixed;border-collapse:collapse;font-size:${base78}pt;line-height:1.15`:'width:100%;border-collapse:collapse;font-size:9px;line-height:1.15'}">${pdf?'<colgroup>'+COLS.map(w=>`<col style="width:${Math.round(w/15)}px">`).join('')+'</colgroup>':''}<thead style="display:table-header-group">${cab}</thead><tbody>${rows}</tbody></table>
   ${pdf?`<div data-quebra="1" style="height:1px"></div>
   <div style="margin-top:6px">LEGENDA${tipo==='pq7'?'S':''}:</div>
   <table style="width:100%;border-collapse:collapse;font-size:10px;line-height:1.2;margin-top:2px">${leg.map(([a,b])=>`<tr><td style="border:1px solid #000;padding:1px 4px;text-align:center;font-weight:bold;width:34px">${a}</td><td style="border:1px solid #000;padding:1px 4px">${esc(b)}</td></tr>`).join('')}</table>
@@ -1611,7 +1636,7 @@ async function lerZipTudo(buf){
 function valoresPQ78(tipo,ano,n,lista,triAberto,esc){
   const ord=lista.slice().sort(cmpLista), chave=tipo==='pq7'?chaveTri(ano,n):ano+'-A';
   return ord.map(m=>{
-    const base=[m.posto,fmtNrPqdt(m.nrPqdt),{nome:m}];
+    const base=[m.posto,nrPq78(m.nrPqdt),{nome:m}];
     const obs=obsPQ(m,chave,tipo,ano,n);
     if(tipo==='pq7'){ const d=dadosTri(m,ano,n,triAberto); return [...base,d.D.sa,d.D.sl,d.D.quotas,d.Fsa,d.Fsl,d.G,d.H.sa,d.H.sl,d.I,d.J,d.K,fmtDataBR4(d.L),obs]; }
     const t=[1,2,3,4].map(k=>dadosTri(m,ano,k,triAberto)), d4=t[3], D=dadosTri(m,ano,1,triAberto).D;
@@ -1660,10 +1685,14 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
     const h=nomeComGuerra(m,s=>s), partes=h.split(/(<b>.*?<\/b>)/).filter(Boolean);
     return partes.map(p=>/^<b>/.test(p)?mkRun(rp,p.replace(/<\/?b>/g,''),true):mkRun(rp,p,false)).join('');
   };
+  const tcw=celulas.map(c=>+((/<w:tcW w:w="(\d+)"/.exec(c)||[])[1])||0);
+  const baseDe=rp=>{ const q=/<w:sz w:val="(\d+)"/.exec(rp); return q?(+q[1])/2:10; };
+  const comTam=(rp,pt)=>pt===baseDe(rp)?rp:(/<w:sz w:val/.test(rp)?rp.replace(/<w:sz w:val="\d+"\/>/,'<w:sz w:val="'+pt*2+'"/>').replace(/<w:szCs w:val="\d+"\/>/,'<w:szCs w:val="'+pt*2+'"/>'):rp+'<w:sz w:val="'+pt*2+'"/><w:szCs w:val="'+pt*2+'"/>');
   const linhaXml=v=>cab+celulas.map((c,i)=>c.replace(runVazio,(mm,rp)=>{
     const val=v?v[i]:'';
-    if(val&&val.nome) return nomeRuns(rp,val.nome);
+    if(val&&val.nome) return nomeRuns(comTam(rp,tamAjuste(partesNome(val.nome),tcw[i],baseDe(rp),1)),val.nome);
     if(val===''||val==null) return mm.replace('<w:b/>','');
+    if(i===1) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),2,0.5)),val,false);
     return mkRun(rp,val,false);
   })).join('')+'</w:tr>';
   const minimo=tipo==='pq7'?32:35;
@@ -1691,6 +1720,9 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
       const b=atob(cfg.sig.url.split(',')[1]), u=new Uint8Array(b.length); for(let q=0;q<b.length;q++) u[q]=b.charCodeAt(q); arqs.push(['word/media/assinatura.png',u]);
     }
   }
+  // a assinatura do Cmt é a última coisa do documento: tira tabela/parágrafos vazios depois dela (evita página final só com cabeçalho)
+  { const i0=x.indexOf('MARCOS EDUARDO OLIVEIRA DE PAULA'), j0=i0<0?-1:x.indexOf('Cmt',i0), pe=j0<0?-1:x.indexOf('</w:p>',j0)+6, sp=x.lastIndexOf('<w:sectPr');
+    if(pe>5&&sp>pe&&!x.slice(pe,sp).replace(/<[^>]+>/g,'').trim()&&!/<w:drawing|<w:pict/.test(x.slice(pe,sp))) x=x.slice(0,pe)+x.slice(sp); }
   x=x.split('MARCOS EDUARDO OLIVEIRA DE PAULA').join(X(cmNome));
   x=x.replace(/([-–]) Cel</g,(m,d)=>cmPosto?d+' '+X(cmPosto)+'<':'<');
   // quebras de página (o modelo .doc as tinha): antes da legenda e, no PQ-7, antes das observações
@@ -3738,17 +3770,17 @@ function cardMil(p,i){
     const dados=[];
     for(let i=0;i<total;i++){
       const r=todos[i]||{};
-      dados.push(`<tr style="font-size:10px">${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center')}${T(e(r.nr||''),1,1,'text-align:center')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
+      dados.push(`<tr style="font-size:10pt">${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center')}${T(e(r.nr||''),1,1,'text-align:center')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
     }
     const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center')}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
     const ctr='text-align:center';
-    const HEAD=`    <tr><td colspan="11" style="border:1px solid #000;text-align:center;padding:3px"><div style="text-align:center">MINISTÉRIO DA DEFESA</div><div style="text-align:center">EXÉRCITO BRASILEIRO</div><div style="text-align:center">BRIGADA DE INFANTARIA PÁRA-QUEDISTA</div><div style="text-align:center;font-size:17px;font-weight:bold;text-decoration:underline">MANIFESTO DE VOO E LANÇAMENTO (PQ-2)</div></td></tr>
+    const HEAD=`    <tr><td colspan="11" style="border:1px solid #000;text-align:center;padding:3px"><div style="text-align:center;font-size:11pt">MINISTÉRIO DA DEFESA</div><div style="text-align:center;font-size:11pt">EXÉRCITO BRASILEIRO</div><div style="text-align:center;font-size:11pt">BRIGADA DE INFANTARIA PÁRA-QUEDISTA</div><div style="text-align:center;font-size:18pt;font-weight:bold;text-decoration:underline">MANIFESTO DE VOO E LANÇAMENTO (PQ-2)</div></td></tr>
     <tr>${T(lbl('1 - DATA:','dataFmt'),4,1)}${T(lbl('2 - NR MISSÃO:','nrMissao'),3,1)}${T(lbl('3 - TIPO/NR AV:','tipoAv'),4,1)}</tr>
     <tr>${T(lbl('4 - NR ORDEM:','nrOrdem'),4,1)}${T(lbl('5 - COD MIS:','codigo'),3,1)}${T(lbl('6 - ZL:','zl'),4,1)}</tr>
     <tr>${T(lbl('7 - ALTU LÇMT:','altu'),4,1)}${T(lbl('8 - TIPO LÇMT:','tipoLcmt'),3,1)}${T(lbl('9 - NR PSG:','nrPsg'),4,1)}</tr>
-    <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),5,2,'vertical-align:middle;text-align:left')}${T('<b>HORA</b>',1,2,ctr)}${T(lbl('11 - POUSO:','hPouso'),2,1)}${T('<span style="font-size:8.5px;white-space:nowrap"><b>13 - TEMPO VÔO:</b> '+e(pq2.tempoVoo||'')+'</span>',3,2,'vertical-align:middle;text-align:left')}</tr>
+    <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),5,2,'vertical-align:middle;text-align:left')}${T('<b>HORA</b>',1,2,ctr)}${T(lbl('11 - POUSO:','hPouso'),2,1)}${T('<span style="white-space:nowrap"><b>13 - TEMPO VÔO:</b> '+e(pq2.tempoVoo||'')+'</span>',3,2,'vertical-align:middle;text-align:left')}</tr>
     <tr data-h="300">${T(lbl('12 - DECOLAGEM:','hDecol'),2,1)}</tr>
-    <tr>${T('<b style="font-size:8px;white-space:nowrap">14 - TRIPULAÇÃO:</b>',2,4,'padding:2px 2px')}${T('1P- '+e(pq2.p1||''),4,1)}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>15- UAE:</b></div>'+e(pq2.uae||''),2,4,'text-align:center;vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>16- ADRM PART:</b></div>'+e(pq2.adrmPart||''),1,4,ctr+';vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>17- ADRM CHEG:</b></div>'+e(pq2.adrmCheg||''),2,4,ctr+';vertical-align:middle;position:relative')}</tr>
+    <tr>${T('<b>14 - TRIPULAÇÃO:</b>',2,4,'padding:2px 2px')}${T('1P- '+e(pq2.p1||''),4,1)}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>15- UAE:</b></div>'+e(pq2.uae||''),2,4,'text-align:center;vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>16- ADRM PART:</b></div>'+e(pq2.adrmPart||''),1,4,ctr+';vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>17- ADRM CHEG:</b></div>'+e(pq2.adrmCheg||''),2,4,ctr+';vertical-align:middle;position:relative')}</tr>
     <tr>${T('2P- '+e(pq2.p2||''),4,1)}</tr>
     <tr>${T('MEC – '+e(pq2.mec||''),4,1)}</tr>
     <tr>${T('LM – '+e(pq2.lm||''),4,1)}</tr>`;
@@ -3762,13 +3794,13 @@ function cardMil(p,i){
     const quebra='<div data-quebra="1" data-pg="1" style="height:1px"></div>';
     const fino=x=>dois?x.replace(/padding:2px 4px;/g,'padding:1px 4px;'):x;
     const PG='box-sizing:border-box;aspect-ratio:210/297;display:flex;flex-direction:column;padding-top:5%;padding-bottom:5%';
-    const RES=`<div style="width:70%;margin:14px auto 0;margin-top:${grande?'auto':'0'};font-size:10px"><table style="width:100%;border-collapse:collapse"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:4px;font-weight:bold">RESUMO DE DISTRIBUIÇÃO DE PARAQUEDAS</td></tr>
+    const RES=`<div style="width:70%;margin:14px auto 0;margin-top:${grande?'auto':'0'};font-size:10pt"><table style="width:100%;border-collapse:collapse"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:4px;font-weight:bold">RESUMO DE DISTRIBUIÇÃO DE PARAQUEDAS</td></tr>
     <tr>${['PARAQUEDAS','ABERTURAS','PARAQUEDAS','ABERTURAS'].map(t=>c('<b>'+t+'</b>','text-align:center')).join('')}</tr>${par}
     <tr><td colspan="3" style="border:1px solid #000;text-align:center;padding:3px"><b>TOTAL DE ABERTURAS DA MISSÃO</b></td>${c('<b>'+somaAb()+'</b>','text-align:center')}</tr></table>${pq2.pqNum?`<div style="text-align:right;font-weight:bold;margin-top:16px">${nn2(pq2.pqNum)}</div>`:''}</div>`;
     const corpo=dois
       ? `<div style="${PG}">${TAB+HEAD+TH+fino(dados.slice(0,Math.min(todos.length,CAP)).join(''))}</table></div>${quebra}<div style="${PG}">${TAB+TH+fino(dados.slice(Math.min(todos.length,CAP)).join(''))+FOOT}</table><div style="height:14px;flex:none"></div>${RES}</div>`
       : `<div style="${PG}">${TAB+HEAD+TH+dados.join('')+FOOT}</table><div style="height:14px;flex:none"></div>${RES}</div>`;
-    return `<div style="font-family:'Times New Roman',serif;font-size:11px;color:#000">${corpo}</div>`;
+    return `<div style="font-family:'Times New Roman',serif;font-size:10pt;color:#000">${corpo}</div>`;
   }
   function pq2Dados(){ pq2.dataFmt=fmtDoc(pq2.data); return pq2HTML(); }
   function nomeArquivo(ext){
