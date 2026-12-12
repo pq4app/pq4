@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.7.0</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.7.2</div>
 </section>
 
 </main>
@@ -1750,7 +1750,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   const vermelhas=(x,vals)=>{ let i=0; return x.replace(/<w:r>(?:(?!<\/w:r>).)*?FF0000(?:(?!<\/w:r>).)*?<\/w:r>/gs,r=>{ const v=vals[i++]; return v==null?r:r.replace(/(<w:t[^>]*>)[^<]*(<\/w:t>)/,'$1'+X(v)+'$2'); }); };
   const comum=x=>x.split('CI Pqdt GPB').join(X(sigla));
   const arqs=arq.map(([nome,d])=>{
-    if(/^word\/(header|footer)\d\.xml$/.test(nome)||/^word\/(document|styles|numbering)\.xml$/.test(nome)) return [nome,dec.decode(d)];
+    if(/^word\/(header|footer)\d\.xml$/.test(nome)||/^word\/(document|styles|numbering|settings)\.xml$/.test(nome)) return [nome,dec.decode(d)];
     return [nome,d];
   });
   const get=nm=>arqs.find(a=>a[0]===nm);
@@ -1758,8 +1758,12 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   const h2=get('word/header2.xml'), h1=get('word/header1.xml');
   h2[1]=comum(vermelhas(h2[1],[dia,mes,anoD,semR]).replace(/Quartel na Vila Militar, Rio de Janeiro-RJ, /,X(cfg.local||'')+', ').replace('-feira)',feira?'-feira)':')'));
   h1[1]=comum(vermelhas(h1[1],[nr,bi,dia,mesC,anoD]));
+  // cabeçalho: tira o parágrafo vazio depois da caixa, para o texto subir (e não separa palavras com hífen no fim da linha)
+  [h1,h2].forEach(h=>{ const i=h[1].lastIndexOf('<w:p>'); if(i>0&&h[1].slice(i).endsWith('</w:p></w:hdr>')&&!/<w:drawing/.test(h[1].slice(i))) h[1]=h[1].slice(0,i)+'<w:p><w:pPr><w:pStyle w:val="Header"/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:hdr>'; });
+  { const st=get('word/settings.xml'); if(st&&typeof st[1]==='string') st[1]=st[1].replace(/<w:autoHyphenation w:val="(true|1|on)"\/>/,'<w:autoHyphenation w:val="false"/>'); }
   // corpo
   const doc=get('word/document.xml'); let x=doc[1];
+  x=x.replace(/(<w:pgMar [^>]*?)w:top="\d+"/,'$1w:top="1500"');   // folha mais curta no alto: o texto começa perto da caixa do cabeçalho
   x=x.split('CENTRO DE INSTRUÇÃO PÁRA-QUEDISTA GENERAL PENHA BRASIL').join(X(om.toUpperCase()));
   { const l=getOMLinha(); x=l?x.replace('Escola de Pára-quedistas/1945',X(l)):x.replace(/\s?\(Escola de Pára-quedistas\/1945\)/,''); }
   x=comum(x);
@@ -1781,7 +1785,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   const comTam=(rp,pt)=>pt===baseDe(rp)?rp:(/<w:sz w:val/.test(rp)?rp.replace(/<w:sz w:val="\d+"\/>/,'<w:sz w:val="'+pt*2+'"/>').replace(/<w:szCs w:val="\d+"\/>/,'<w:szCs w:val="'+pt*2+'"/>'):rp+'<w:sz w:val="'+pt*2+'"/><w:szCs w:val="'+pt*2+'"/>');
   const linhaXml=v=>cab+celulas.map((c,i)=>c.replace(runVazio,(mm,rp)=>{
     const val=v?v[i]:'';
-    if(val&&val.nome) return nomeRuns(comTam(rp,tamAjuste(partesNome(val.nome),tcw[i],baseDe(rp),1)),val.nome);
+    if(val&&val.nome) return nomeRuns(comTam(rp,tamAjuste(partesNome(val.nome),tcw[i],baseDe(rp),1,7)),val.nome);
     if(val===''||val==null) return mm.replace('<w:b/>','');
     if(i===1||i===0||i===celulas.length-3) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),2,0.5)),val,false);   // posto, Nº Pqdt: reduz até 2 pontos quando não cabe em 1 linha
     if(i===celulas.length-1) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),1,0.5)),val,false);   // observação: reduz 1 ponto
@@ -1806,7 +1810,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
     const t=sigTam(cfg.sig), ex=Math.round(t.w*9525), ey=Math.round(t.h*9525), pi=x.lastIndexOf('<w:p>',x.indexOf('MARCOS EDUARDO OLIVEIRA DE PAULA'));
     if(pi>=0){
       const rn='<w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr>';
-      const par=`<w:p><w:pPr><w:pStyle w:val="BodyText"/><w:jc w:val="center"/></w:pPr>${cfg.sig.ni?`<w:r>${rn}<w:t xml:space="preserve">N.I. </w:t></w:r>`:''}<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${ex}" cy="${ey}"/><wp:docPr id="9001" name="Assinatura"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="9001" name="assinatura.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdAssin"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${ex}" cy="${ey}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+      const par=`<w:p><w:pPr><w:pStyle w:val="BodyText"/><w:keepNext/><w:jc w:val="center"/></w:pPr>${cfg.sig.ni?`<w:r>${rn}<w:t xml:space="preserve">N.I. </w:t></w:r>`:''}<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${ex}" cy="${ey}"/><wp:docPr id="9001" name="Assinatura"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="9001" name="assinatura.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdAssin"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${ex}" cy="${ey}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
       x=x.slice(0,pi)+par+x.slice(pi);
       const rl=get('word/_rels/document.xml.rels'); if(rl){ rl[1]=(typeof rl[1]==='string'?rl[1]:dec.decode(rl[1])).replace('</Relationships>','<Relationship Id="rIdAssin" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/assinatura.png"/></Relationships>'); }
       const b=atob(cfg.sig.url.split(',')[1]), u=new Uint8Array(b.length); for(let q=0;q<b.length;q++) u[q]=b.charCodeAt(q); arqs.push(['word/media/assinatura.png',u]);
@@ -1822,7 +1826,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
       out+=seg.slice(pos); x=x.slice(0,i0)+out+x.slice(j0); } }
   // parágrafo vazio antes da tabela de nomes: fica no alto da folha 2 e afasta a tabela do cabeçalho; encolhe
   { const j1=x.indexOf('>SA<'), i1=j1<0?-1:x.lastIndexOf('<w:tbl>',j1), ps=i1<0?-1:x.lastIndexOf('<w:p>',i1);
-    if(ps>0&&x.slice(ps,i1).endsWith('</w:p>')&&!x.slice(ps,i1).replace(/<[^>]+>/g,'').trim()&&!/<w:drawing|<w:pict/.test(x.slice(ps,i1))) x=x.slice(0,ps)+'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="40" w:lineRule="exact"/></w:pPr></w:p>'+x.slice(i1); }
+    if(ps>0&&x.slice(ps,i1).endsWith('</w:p>')&&!x.slice(ps,i1).replace(/<[^>]+>/g,'').trim()&&!/<w:drawing|<w:pict/.test(x.slice(ps,i1))) x=x.slice(0,ps)+'<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="0" w:line="40" w:lineRule="exact"/></w:pPr></w:p>'+x.slice(i1); }
   // rubrica do Cmt no retângulo do canto superior direito de todas as folhas
   if(cfg.sig){
     const k=Math.min(70/cfg.sig.w,34/cfg.sig.h), ex=Math.round(cfg.sig.w*k*12700), ey=Math.round(cfg.sig.h*k*12700);
@@ -1848,7 +1852,8 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
       const rp12=rp.replace(/<w:sz w:val="\d+"\/>/,'<w:sz w:val="24"/>').replace(/<w:szCs w:val="\d+"\/>/,'<w:szCs w:val="24"/>');
       const rpNeg=rp12.includes('<w:b/>')?rp12:rp12.replace('<w:rPr>','')+'<w:b/>', rpReg=rp12.replace(/<w:b\/>/g,'').replace(/<w:bCs\/>/g,'');
       const run=(r,t)=>'<w:r><w:rPr>'+r+'</w:rPr><w:t xml:space="preserve">'+X(t)+'</w:t></w:r>';
-      const p1='<w:p>'+pPr+run(rpNeg,cmNome+(cmPosto?' – '+fmtPosto(cmPosto):''))+'</w:p>';
+      const kn=q=>q?q.replace(/<w:pPr>(<w:pStyle[^>]*\/>)?/,m=>m+'<w:keepNext/>'):'<w:pPr><w:keepNext/></w:pPr>';   // nome e "Comandante do …" ficam sempre na mesma folha
+      const p1='<w:p>'+kn(pPr)+run(rpNeg,cmNome+(cmPosto?' – '+fmtPosto(cmPosto):''))+'</w:p>';
       const ne=x.indexOf('</w:p>',pe)+6, nxt=x.slice(pe,ne), pPr2=(/<w:pPr>.*?<\/w:pPr>/s.exec(nxt)||[''])[0];
       const p2='<w:p>'+pPr2+run(rpReg,'Comandante do '+omDeste())+'</w:p>';
       if(/^<w:p>/.test(nxt)) x=x.slice(0,ps)+p1+p2+x.slice(ne);
