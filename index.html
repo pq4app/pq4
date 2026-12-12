@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.7.6</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.7.7</div>
 </section>
 
 </main>
@@ -1255,9 +1255,9 @@ const semAcentoLen=t=>Array.from(String(t||'')).map(c=>{ const x=c.normalize('NF
 function acharGuerra(nome,guerra){
   const n=semAcentoLen(nome), g=semAcentoLen(guerra).replace(/\s+/g,' ').trim();
   if(!g) return null;
-  let i=n.indexOf(g); if(i>=0) return [i,i+g.length];
+  let i=-1; for(let j=n.indexOf(g); j>=0; j=n.indexOf(g,j+1)){ if(j===0||!/[A-Z]/.test(n[j-1])){ i=j; break; } } if(i>=0) return [i,i+g.length];
   const nn=n.replace(/\s+/g,' ');   // espaços duplicados no nome
-  if(nn!==n){ const k=nn.indexOf(g); if(k>=0){ let a=0,b=0; for(; a<n.length&&b<k; a++){ if(!(n[a]===' '&&n[a-1]===' ')) b++; } return [a,a+g.length]; } }
+  if(nn!==n){ let k=-1; for(let j=nn.indexOf(g); j>=0; j=nn.indexOf(g,j+1)){ if(j===0||!/[A-Z]/.test(nn[j-1])){ k=j; break; } } if(k>=0){ let a=0,b=0; for(; a<n.length&&b<k; a++){ if(!(n[a]===' '&&n[a-1]===' ')) b++; } return [a,a+g.length]; } }
   return null;
 }
 // trechos do nome a marcar em negrito: o nome de guerra inteiro quando aparece junto; senão cada palavra dele, na ordem em que aparecem no nome
@@ -1265,7 +1265,8 @@ function trechosGuerra(nome,guerra){
   const r=acharGuerra(nome,guerra); if(r) return [r];
   const n=semAcentoLen(nome), g=semAcentoLen(guerra).replace(/\s+/g,' ').trim(); if(!g) return [];
   const out=[]; let pos=0;
-  g.split(' ').filter(Boolean).forEach(w=>{ const re=new RegExp('(^|[^A-Z])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![A-Z])','g'); re.lastIndex=pos; const m=re.exec(n); if(m){ const st=m.index+m[1].length; out.push([st,st+w.length]); pos=st+w.length; } });
+  g.split(' ').filter(Boolean).forEach(w=>{ const re=new RegExp('(^|[^A-Z])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(w.length===1?'':'(?![A-Z])'),'g');   // inicial solta (ex.: K Silva): vale a letra do começo de uma palavra do nome
+     re.lastIndex=pos; const m=re.exec(n); if(m){ const st=m.index+m[1].length; out.push([st,st+w.length]); pos=st+w.length; } });
   return out;
 }
 function nomeComGuerra(m,esc){
@@ -1504,6 +1505,7 @@ async function pdfBlob(frag,paisagem,mg){
   const ajusta=(c,sy,lim)=>{ if(!pix) return c; const y0=Math.round(c); for(const so of [true,false]) for(let dd=0;dd<=24;dd++) for(const sg of (dd?[-1,1]:[0])){ const y=y0+sg*dd; if(y<=lim&&y>sy+20&&y<Hs){ const f=escuro(y); if(so?f>0.95:(f<0.01||f>0.95)) return y; } } return c; };   // 1º tenta uma linha de tabela (não corta no meio de uma linha de 2 linhas de texto), depois um espaço em branco
   if(!uma){ let sy=0; while(sy<H-1){ const rp=thH>0&&sy>thTop+2&&sy<tbBot-5, lim=sy+area-(rp?thH:0)-(sy>0?(mg.t2||0):0); const qb=quebras.find(b=>b>sy+5&&b<=lim+10); if(qb!==undefined){ pgs.push([sy,qb-sy,rp]); sy=qb; continue; } if(lim>=H){ pgs.push([sy,H-sy,rp]); break; } const cand=bordas.filter(b=>b>sy+20&&b<=lim); let cut=cand.length?Math.max(...cand):lim; { const c0=cut; cut=ajusta(cut,sy,lim); if(keepT>0&&cut>keepT-2&&cut<keepB&&c0<=keepT+1) cut=c0; } pgs.push([sy,cut-sy,rp]); sy=cut; } if(!pgs.length) pgs.push([0,H,false]); }
   if(!uma&&pix&&pgs.length>1){ const L=pgs[pgs.length-1]; let tem=false; for(let y=L[0];y<Math.min(Hs,L[0]+L[1])&&!tem;y++){ const r0=y*W*4; for(let x=0;x<W;x+=2){ const i=r0+x*4; if(pix[i]<200||pix[i+1]<200||pix[i+2]<200){ tem=true; break; } } } if(!tem) pgs.pop(); }   // última folha só com branco: não cria
+  const upq=sy=>(sy>0&&quebras.some(b=>Math.abs(b-sy)<2))?14:0;   // folha que começa numa legenda/observação: o título sobe um pouco, menos espaço embaixo da caixa do cabeçalho
   const paginas=uma?1:pgs.length, jpgs=[];
   let sigBox=null, sigImg=null;
   if(sigsPdf.length){ try{
@@ -1517,14 +1519,14 @@ async function pdfBlob(frag,paisagem,mg){
     const c=document.createElement('canvas'); c.width=Math.round(PW*ESC); c.height=Math.round(PH*ESC);
     const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
     if(uma){ const k=Math.min(1,area/Hc), dy=mg.vc?Math.max(0,(area-Hc*k)/2):0; const dx=(W-W*k)/2; g.drawImage(img,0,0,W,H,(mg.l+dx)*ESC,(mg.t+dy)*ESC,W*k*ESC,H*k*ESC); }
-    else { const [sy,sh,rp]=pgs[p]; const o2=p>0?(mg.t2||0):0; let dy=0; if(rp){ g.drawImage(img,0,thTop,W,thH,mg.l*ESC,(mg.t+o2)*ESC,W*ESC,thH*ESC); dy=thH; } g.drawImage(img,0,sy,W,sh,mg.l*ESC,(mg.t+o2+dy)*ESC,W*ESC,sh*ESC); }
+    else { const [sy,sh,rp]=pgs[p]; const o2=(p>0?(mg.t2||0):0)-upq(sy); let dy=0; if(rp){ g.drawImage(img,0,thTop,W,thH,mg.l*ESC,(mg.t+o2)*ESC,W*ESC,thH*ESC); dy=thH; } g.drawImage(img,0,sy,W,sh,mg.l*ESC,(mg.t+o2+dy)*ESC,W*ESC,sh*ESC); }
     if(sigBox&&sigImg){
       const pad=2, bx=sigBox.x-pad, by=sigBox.y-pad, bw=sigBox.w+2*pad, bh=sigBox.h+2*pad; let ok=false, X,Y,K=1;
       if(uma){ const k=Math.min(1,area/Hc), dy=mg.vc?Math.max(0,(area-Hc*k)/2):0, dx=(W-W*k)/2; X=mg.l+dx; Y=mg.t+dy; K=k; ok=true; }
-      else { const [sy,sh,rp]=pgs[p]; const o2=p>0?(mg.t2||0):0, dy=rp?thH:0; if(sigBox.y>=sy-1&&sigBox.y+sigBox.h<=sy+sh+1){ X=mg.l; Y=mg.t+o2+dy-sy; ok=true; } }
+      else { const [sy,sh,rp]=pgs[p]; const o2=(p>0?(mg.t2||0):0)-upq(sy), dy=rp?thH:0; if(sigBox.y>=sy-1&&sigBox.y+sigBox.h<=sy+sh+1){ X=mg.l; Y=mg.t+o2+dy-sy; ok=true; } }
       if(ok){ g.fillStyle='#fff'; g.fillRect((X+bx*K)*ESC,(Y+by*K)*ESC,bw*K*ESC,bh*K*ESC); g.drawImage(sigImg,(X+sigBox.x*K)*ESC,(Y+sigBox.y*K)*ESC,sigBox.w*K*ESC,sigBox.h*K*ESC); }
     }
-    if(!uma&&mg.cab&&p<paginas-1){ const [sy,sh,rp]=pgs[p], o2=p>0?(mg.t2||0):0, dy=rp?thH:0, cut=sy+sh, yy=(mg.t+o2+dy+sh)*ESC; tbls.forEach(q=>{ if(cut>q.t+3&&cut<q.b-3){ g.fillStyle='#000'; g.fillRect((mg.l+q.l)*ESC,yy-0.5*ESC,(q.r-q.l)*ESC,Math.max(1,ESC)); } }); }   // linha de baixo da última linha de cada folha, em qualquer tabela que continua na folha seguinte
+    if(!uma&&mg.cab&&p<paginas-1){ const [sy,sh,rp]=pgs[p], o2=(p>0?(mg.t2||0):0)-upq(sy), dy=rp?thH:0, cut=sy+sh, yy=(mg.t+o2+dy+sh)*ESC; tbls.forEach(q=>{ if(cut>q.t+3&&cut<q.b-3){ g.fillStyle='#000'; g.fillRect((mg.l+q.l)*ESC,yy-0.5*ESC,(q.r-q.l)*ESC,Math.max(1,ESC)); } }); }   // linha de baixo da última linha de cada folha, em qualquer tabela que continua na folha seguinte
     if(mg.cab){
       const S=ESC, x0=36*S, y0=40*S, x1=(PW-19)*S, y1=(PH-39)*S, hy=y0+72*S, c1=x0+105*S, c2=x1-121*S;
       g.strokeStyle='#000'; g.lineWidth=1.4*S; g.strokeRect(x0,y0,x1-x0,y1-y0);
@@ -1568,14 +1570,14 @@ function getOMFull(){ const c=cfgOM(); let v=c&&c.om?String(c.om).trim():''; if(
 const omPartes=()=>{ const v=getOMFull(), i=v.indexOf(' - '), j=v.indexOf(' – '), k=(i<0?j:(j<0?i:Math.min(i,j))); return k<0?[v,'']:[v.slice(0,k).trim(),v.slice(k+3).trim()]; };
 const OM_LINHA_PAD='Escola de Pára-quedistas/1945';
 function getOM(){ return omPartes()[0]; }
-function getOMLinha(){ const l=omPartes()[1]; return l||(getOM()===OM_PAD?OM_LINHA_PAD:''); }
+function getOMLinha(){ const l=omPartes()[1]; return String(l||(getOM()===OM_PAD?OM_LINHA_PAD:'')).replace(/Pára-quedistas/g,'Pára-Quedistas'); }
 function getSigla(){ const c=cfgOM(); return (c&&c.sigla&&c.sigla.trim())||''; }
 function getPqdt(){ const c=cfgOM(); return (c&&c.pqdt&&c.pqdt.trim())||''; }
 function setOM(v){ try{ localStorage.setItem(KEY_OM,String(v||'').toUpperCase().trim()); }catch(e){} }
 function salvarCfgOM(om,sigla,pqdt){ try{ localStorage.setItem(KEY_CFGOM,JSON.stringify({om:om.trim(),sigla:sigla.trim(),pqdt:pqdt.trim(),subs:getSubs()})); }catch(e){} setOM(om); }
 function getSubs(){ const c=cfgOM(); return c&&Array.isArray(c.subs)?c.subs.filter(x=>typeof x==='string'&&x.trim()):[]; }
 function setSubs(arr){ const c=cfgOM()||{om:getOM(),sigla:getSigla(),pqdt:getPqdt()}; c.subs=[...new Set(arr.map(x=>String(x).trim()).filter(Boolean))]; try{ localStorage.setItem(KEY_CFGOM,JSON.stringify(c)); }catch(e){} document.dispatchEvent(new Event('pq4subs')); }
-function omLinhas(esc){ const om=getOM(), l=getOMLinha(); return esc(om)+(l?'<br><span style="font-weight:normal">('+esc(l)+')</span>':''); }
+function omLinhas(esc){ const om=getOM(), l=getOMLinha(); return esc(om)+(l?'<br>('+esc(l)+')':''); }
 function omDeste(){ const om=getOM()||OM_PAD; return om===OM_PAD?'Centro de Instrução Pára-Quedista General Penha Brasil':om; }
 // ===== Observação automática (coluna M das PQ-7/PQ-8) =====
 let _triAb=()=>null;
@@ -1870,12 +1872,12 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
       if(/^<w:p>/.test(nxt)) x=x.slice(0,ps)+p1+p2+x.slice(ne);
     } }
   // quebras de página (o modelo .doc as tinha): antes da legenda e, no PQ-7, antes das observações
-  const alvos=[...x.matchAll(/<w:tbl>.*?<\/w:tbl>/gs)].filter(m=>/LEGENDA/.test(m[0])||/OBSERVAÇÃO:/.test(m[0])&&tipo==='pq7');
-  alvos.reverse().forEach(m=>{
-    const pi=x.lastIndexOf('<w:p>',m.index);
-    if(pi>=0&&x.indexOf('</w:p>',pi)+6===m.index&&x.slice(pi,m.index).indexOf('<w:pStyle w:val="Normal"/>')>=0){
-      x=x.slice(0,pi)+x.slice(pi,m.index).replace('<w:pStyle w:val="Normal"/>','<w:pStyle w:val="Normal"/><w:pageBreakBefore/>')+x.slice(m.index);
-    } else x=x.slice(0,m.index)+'<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>'+x.slice(m.index);
+  // "LEGENDAS:" e "OBSERVAÇÃO:" ficam fora da tabela (título em cima, a tabela começa na letra A / no número 1); quebra de página antes da legenda e, no PQ-7, antes das observações
+  [...x.matchAll(/<w:tbl>.*?<\/w:tbl>/gs)].filter(m=>/LEGENDAS:/.test(m[0])||/OBSERVAÇÃO:/.test(m[0])).reverse().forEach(m=>{
+    const t=m[0], leg=/LEGENDAS:/.test(t), r0=/<w:tr[ >].*?<\/w:tr>/s.exec(t); if(!r0) return;
+    const tit=leg?'LEGENDAS:':'OBSERVAÇÃO:', quebra=leg||tipo==='pq7';
+    const par='<w:p><w:pPr><w:pStyle w:val="Normal"/>'+(quebra?'<w:pageBreakBefore/>':'')+'<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="'+(leg?'142':'0')+'"/><w:jc w:val="left"/><w:rPr>'+(leg?'':'<w:b/><w:bCs/>')+'<w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:pPr><w:r><w:rPr>'+(leg?'':'<w:b/><w:bCs/>')+'<w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>'+tit+'</w:t></w:r></w:p>';
+    x=x.slice(0,m.index)+par+t.replace(r0[0],'').replace(/<w:tblpPr [^>]*\/>/,'').replace(/<w:tblOverlap [^>]*\/>/,'')+x.slice(m.index+t.length);   // tabela solta (sem flutuar) para ficar logo abaixo do título
   });
   doc[1]=x;
   // campos variáveis do modelo vêm marcados em vermelho: no documento final tudo é preto
