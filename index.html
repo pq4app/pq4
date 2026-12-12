@@ -2202,7 +2202,7 @@ if(typeof document!=='undefined'){
     const impedidos=militares.filter(p=>filtroOk(p)&&impedimentoEm(p,data)&&!soRod(p));
     const triSob=trisDaData(data), kAnt=triSob.length>1?triSob[0].ano+'-'+triSob[0].n:null;
     const triAlvo=triSob.length?triSob[triSob.length-1]:null, foraTri=!!triAlvo&&!(triAlvo.ano===triAtual.ano&&triAlvo.n===triAtual.n);
-    const baseTodos=militares.filter(p=>filtroOk(p)&&(!impedimentoEm(p,data)||soRod(p))&&!trocados.has(p.nrPqdt+'|')&&!reserv.has(p.nrPqdt)).map(p=>({...p,saltosTri:foraTri?(p.saltos||[]).filter(x=>x.ano===triAlvo.ano&&x.tri===triAlvo.n).reduce((t,x)=>t+qtdSalto(x),0):p.saltosTri,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true),pendAnt:!!kAnt&&!(p.saltos||[]).some(x=>(x.ano+'-'+x.tri)===kAnt)}));
+    const baseTodos=militares.filter(p=>filtroOk(p)&&(!impedimentoEm(p,data)||soRod(p))&&!trocados.has(p.nrPqdt+'|')&&!reserv.has(p.nrPqdt)).map(p=>({...p,saltosTri:foraTri?(p.saltos||[]).filter(x=>x.ano===triAlvo.ano&&x.tri===triAlvo.n).reduce((t,x)=>t+qtdSalto(x),0):p.saltosTri,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true),pendAnt:!!kAnt&&!(p.saltos||[]).some(x=>(x.ano+'-'+x.tri)===kAnt)&&!(p.saltos||[]).some(x=>triAlvo&&x.ano===triAlvo.ano&&x.tri===triAlvo.n)&&!(!foraTri&&(Number(p.saltosTri)||0)>0)}));
     const base=baseTodos.filter(p=>!soRod(p)), baseRes=baseTodos.filter(p=>soRod(p));
     // vagas de função (MS e auxiliares): todos que têm a função e não estão impedidos na data
     const poolTodos=militares.filter(p=>funcoesDe(p).length&&disponivel(p)&&(!impedimentoEm(p,data)||soRod(p))&&!reserv.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
@@ -2453,7 +2453,6 @@ function cardMil(p,i){
     bx.innerHTML=`<div style="font-size:15px;line-height:1.4;margin-bottom:8px"><b>Assinatura · ${esc(m.posto||'')} ${esc(m.guerra||m.nome||'')}</b></div>
       <div class="small" style="margin-bottom:8px">Assine num papel branco, com caneta preta ou azul escura, e tire a foto de perto, com boa luz. O app tira o fundo e deixa só a rubrica.</div>
       <div id="asPrev" style="background:#fff;border:1px dashed #9fb3da;border-radius:12px;min-height:90px;display:flex;align-items:center;justify-content:center;padding:8px"><span class="small" id="asVazio">Sem assinatura cadastrada</span></div>
-      <div id="asSl" style="display:none;margin-top:10px"><label style="margin:0 0 2px">Intensidade (se a rubrica falhou ou veio com sujeira, ajuste)</label><input type="range" id="asLim" min="4" max="45" value="16" style="width:100%"></div>
       <div id="asMsg" class="small" style="margin-top:6px;color:#9b1c1c"></div>
       <input type="file" id="asArq" accept="image/*" style="display:none">
       <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:12px">
@@ -2466,10 +2465,9 @@ function cardMil(p,i){
     const q=id=>bx.querySelector('#'+id); let imgEl=null, res=null;
     const mostra=(url)=>{ q('asPrev').innerHTML=`<img src="${url}" style="max-width:100%;max-height:140px">`; };
     if(m.assin) mostra(m.assin);
-    const refaz=()=>{ if(!imgEl) return; res=assinProcessar(imgEl,Number(q('asLim').value)/100); if(res){ mostra(res.url); q('asMsg').textContent=''; q('asSalvar').style.display=''; } else { q('asMsg').textContent='Não achei a rubrica na foto. Tente de perto, com mais luz, ou diminua a intensidade.'; q('asSalvar').style.display='none'; } };
+    const refaz=()=>{ if(!imgEl) return; res=assinProcessar(imgEl,0.04); if(res){ mostra(res.url); q('asMsg').textContent=''; q('asSalvar').style.display=''; } else { q('asMsg').textContent='Não achei a rubrica na foto. Tente de perto e com mais luz.'; q('asSalvar').style.display='none'; } };
     q('asFoto').onclick=()=>q('asArq').click();
-    q('asArq').onchange=ev=>{ const f=ev.target.files&&ev.target.files[0]; if(!f) return; const u=URL.createObjectURL(f), im=new Image(); im.onload=()=>{ imgEl=im; q('asSl').style.display=''; refaz(); }; im.onerror=()=>{ q('asMsg').textContent='Não consegui abrir essa foto.'; }; im.src=u; };
-    let tm=null; q('asLim').oninput=()=>{ clearTimeout(tm); tm=setTimeout(refaz,120); };
+    q('asArq').onchange=ev=>{ const f=ev.target.files&&ev.target.files[0]; if(!f) return; const u=URL.createObjectURL(f), im=new Image(); im.onload=()=>{ imgEl=im; refaz(); }; im.onerror=()=>{ q('asMsg').textContent='Não consegui abrir essa foto.'; }; im.src=u; };
     q('asSalvar').onclick=()=>{ if(!res) return; m.assin=res.url; m.assinW=res.w; m.assinH=res.h; salvar(); if(btn){ btn.textContent='Assinatura ✓'; btn.style.color='#0b6b2c'; btn.style.borderColor='#0b6b2c'; btn.style.background='#eaf7ee'; } ov.remove(); };
     const rem=q('asRem'); if(rem) rem.onclick=async()=>{ ov.style.display='none'; const ok=await perguntar('Remover a assinatura de '+(m.guerra||m.nome||'este militar')+'?'); if(ok){ delete m.assin; delete m.assinW; delete m.assinH; salvar(); if(btn){ btn.textContent='Assinatura'; btn.style.color='#0A3FA6'; btn.style.borderColor='#0A3FA6'; btn.style.background=''; } ov.remove(); } else ov.style.display='flex'; };
     q('asFecha').onclick=()=>ov.remove();
@@ -4168,7 +4166,7 @@ function cardMil(p,i){
     }
     avisar((ok?'Aviso enviado. ':'')+(falha.length?'Falhou: '+falha.join('; ')+'.':''));
   }
-  { const _canc=cancelarEscala; cancelarEscala=function(){ const envs=cxEnviosDaEscala(); _canc.apply(this,arguments); cxAvisarCancelamento(envs); }; }
+  { const _canc=cancelarEscala; cancelarEscala=function(){ const envs=cxEnviosDaEscala(), tinha=!!(escalaAtual&&!escalaAtual.resultado); _canc.apply(this,arguments); if(tinha&&!escalaAtual){ pq2.lista=(pq2.lista||[]).filter(r=>!r.auto); pq2.ns={}; salvarPQ2(); try{ renderPQ2(); renderEscalasPQ2(); }catch(e){} } cxAvisarCancelamento(envs); }; }
   function bindCorreio(){
     { const sv=$('svCx'); if(sv) sv.addEventListener('click',ev=>{ const r=ev.target.closest('[data-svr]'); if(r){ svCxRegistrar(r.dataset.svr); return; } const x=ev.target.closest('[data-svx]'); if(x){ perguntar('Recusar e apagar este registro? Nada muda para você nem para a outra OM.').then(ok=>{ if(ok) cxApagar(x.dataset.svx); }); } }); }
     const d=$('pq2Cx'); if(d) d.addEventListener('click',ev=>{
