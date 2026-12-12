@@ -1326,6 +1326,11 @@ function htmlParaDocx(html,paisagem){
       if(n.nodeType===3){ const t=n.nodeValue.replace(/[\r\n\t]+/g,' '); if(!t) return; o+=`<w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>${b0?'<w:b/>':''}<w:sz w:val="${sz}"/>${u0?'<w:u w:val="single"/>':''}</w:rPr><w:t xml:space="preserve">${X(t.replace(/ /g,' '))}</w:t></w:r>`; }
       else if(n.nodeType===1){
         if(n.tagName==='BR'){ o+='<w:r><w:br/></w:r>'; }
+        else if(String(n.tagName).toLowerCase()==='svg'&&n.getAttribute('data-corte')){
+          const [nb,x1,x2,gt]=n.getAttribute('data-corte').split(',').map(Number), TW=paisagem?15900:10200, RH=245, E=635;
+          const cx=Math.round(TW*E), cy=Math.round(nb*RH*E), yA=Math.round(RH/2*E), yB=cy-yA, xa=Math.round(x1/gt*cx), xb=Math.round(x2/gt*cx);
+          o+=`<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="0" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>${Math.round((window.__docxMgL||850)*E)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="900" name="Corte"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="${cx}" h="${cy}" fill="none"><a:moveTo><a:pt x="0" y="${yA}"/></a:moveTo><a:lnTo><a:pt x="${xa}" y="${yA}"/></a:lnTo><a:lnTo><a:pt x="${xb}" y="${yB}"/></a:lnTo><a:lnTo><a:pt x="${cx}" y="${yB}"/></a:lnTo></a:path></a:pathLst></a:custGeom><a:noFill/><a:ln w="12700"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>`;
+        }
         else if(n.tagName==='IMG'&&/^data:image\/png;base64,/.test(n.getAttribute('src')||'')){
           const w=parseFloat(n.style.width)||80, h=parseFloat(n.style.height)||w, id=(window.__docxImgs.push({b64:n.getAttribute('src').split(',')[1]}));
           o+=`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${Math.round(w*9525)}" cy="${Math.round(h*9525)}"/><wp:docPr id="${id}" name="Imagem ${id}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="img${id}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${Math.round(w*9525)}" cy="${Math.round(h*9525)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; }
@@ -1341,11 +1346,12 @@ function htmlParaDocx(html,paisagem){
   }
   function tabela(t){
     const lin=[...t.rows];
-    let o=`<w:tbl><w:tblPr><w:tblW w:w="${paisagem?15900:10200}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr>`;
+    const FR=(t.getAttribute('data-fr')||'').split(',').map(Number), temFR=FR.length===2&&FR.every(x=>x>=0), TOT0=paisagem?15900:10200;
+    let o=`<w:tbl><w:tblPr><w:tblW w:w="${temFR?Math.round(TOT0*FR[1]):TOT0}" w:type="dxa"/>${temFR?`<w:tblInd w:w="${Math.round(TOT0*FR[0])}" w:type="dxa"/>`:''}<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="40" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tblCellMar></w:tblPr>`;
     const ncol=Math.max(1,...lin.map(r=>[...r.cells].reduce((s,c)=>s+(c.colSpan||1),0)));
     const mx=Array(ncol).fill(2);
     lin.forEach(r=>{ let k=0; [...r.cells].forEach(c=>{ const cs=c.colSpan||1; if(cs===1&&k<ncol){ const L=Math.max(...String(c.textContent).split(/\s+/).map(x=>x.length),0), T=String(c.textContent).trim().length; mx[k]=Math.max(mx[k],Math.min(T,34),L); } k+=cs; }); });
-    const TOT=paisagem?15900:10200, soma=mx.reduce((a,b)=>a+b,0);
+    const TOT=temFR?Math.round(TOT0*FR[1]):TOT0, soma=mx.reduce((a,b)=>a+b,0);
     const grade=(t.dataset.grid||'').split(',').map(Number).filter(Boolean);
     const gm=grade.length===ncol, gsum=grade.reduce((a,b)=>a+b,0);
     const larg=gm?grade.map(v=>Math.max(60,Math.floor(TOT*v/gsum))):mx.map(v=>Math.max(300,Math.floor(TOT*v/soma)));
@@ -1354,7 +1360,8 @@ function htmlParaDocx(html,paisagem){
     const pend=Array(ncol).fill(0), spn=Array(ncol).fill(1);
     lin.forEach(r=>{
       const hh=gm?parseInt(r.dataset.h,10):0;
-      o+='<w:tr>'+(hh?`<w:trPr><w:trHeight w:val="${hh}" w:hRule="atLeast"/></w:trPr>`:''); let kc=0;
+      const hx=gm?parseInt(r.dataset.hx,10):0;
+      o+='<w:tr>'+(hx?`<w:trPr><w:cantSplit/><w:trHeight w:val="${hx}" w:hRule="exact"/></w:trPr>`:hh?`<w:trPr><w:trHeight w:val="${hh}" w:hRule="atLeast"/></w:trPr>`:''); let kc=0;
       const cont=()=>{ while(gm&&kc<ncol&&pend[kc]>0){ const sp=spn[kc], wc=larg.slice(kc,kc+sp).reduce((a,b)=>a+b,0); o+=`<w:tc><w:tcPr><w:tcW w:w="${wc}" w:type="dxa"/>${sp>1?`<w:gridSpan w:val="${sp}"/>`:''}<w:vMerge/>${BD}</w:tcPr><w:p/></w:tc>`; pend[kc]--; kc+=sp; } };
       [...r.cells].forEach(c=>{
         cont();
@@ -1372,13 +1379,14 @@ function htmlParaDocx(html,paisagem){
       cont();
       o+='</w:tr>';
     });
-    return o+'</w:tbl><w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>';
+    return o+'</w:tbl>'+((temFR&&t.parentElement&&t.nextElementSibling)?'':'<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>');
   }
   function blocos(pai){
     let o='', solto=[];
     const fecha=()=>{ if(!solto.length) return; const tmp=document.createElement('div'); solto.forEach(n=>tmp.appendChild(n.cloneNode(true))); const t=tmp.textContent.trim(); if(t||tmp.querySelector('br')) o+=para(tmp); solto=[]; };
     pai.childNodes.forEach(n=>{
-      if(n.nodeType===1&&n.dataset&&n.dataset.pg){ fecha(); o+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>'; }
+      if(n.nodeType===1&&n.dataset&&n.dataset.sp){ fecha(); o+='<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>'; }
+      else if(n.nodeType===1&&n.dataset&&n.dataset.pg){ fecha(); o+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>'; }
       else if(n.nodeType===1&&n.tagName==='TABLE'){ fecha(); o+=tabela(n); }
       else if(n.nodeType===1&&BLOCOS.test(n.tagName)){
         fecha();
@@ -1391,8 +1399,8 @@ function htmlParaDocx(html,paisagem){
 }
 function docxBlob(html,paisagem,mg){
   mg=Object.assign({l:paisagem?450:850,r:paisagem?450:850,t:paisagem?450:850,b:paisagem?450:850},mg||{});
-  const imgs=[]; window.__docxImgs=imgs;
-  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${htmlParaDocx(html,paisagem)}<w:sectPr>${paisagem?'<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>':'<w:pgSz w:w="11906" w:h="16838"/>'}<w:pgMar w:top="${mg.t}" w:right="${mg.r}" w:bottom="${mg.b}" w:left="${mg.l}" w:header="0" w:footer="0" w:gutter="0"/>${mg.vc?'<w:vAlign w:val="center"/>':''}</w:sectPr></w:body></w:document>`;
+  const imgs=[]; window.__docxImgs=imgs; window.__docxMgL=mg.l;
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><w:body>${htmlParaDocx(html,paisagem)}<w:sectPr>${paisagem?'<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>':'<w:pgSz w:w="11906" w:h="16838"/>'}<w:pgMar w:top="${mg.t}" w:right="${mg.r}" w:bottom="${mg.b}" w:left="${mg.l}" w:header="0" w:footer="0" w:gutter="0"/>${mg.vc?'<w:vAlign w:val="center"/>':''}</w:sectPr></w:body></w:document>`;
   const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
   const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
   const drels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+imgs.map((m,i)=>`<Relationship Id="rIdImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/img${i+1}.png"/>`).join('')+'</Relationships>';
@@ -2202,7 +2210,7 @@ if(typeof document!=='undefined'){
     const impedidos=militares.filter(p=>filtroOk(p)&&impedimentoEm(p,data)&&!soRod(p));
     const triSob=trisDaData(data), kAnt=triSob.length>1?triSob[0].ano+'-'+triSob[0].n:null;
     const triAlvo=triSob.length?triSob[triSob.length-1]:null, foraTri=!!triAlvo&&!(triAlvo.ano===triAtual.ano&&triAlvo.n===triAtual.n);
-    const baseTodos=militares.filter(p=>filtroOk(p)&&(!impedimentoEm(p,data)||soRod(p))&&!trocados.has(p.nrPqdt+'|')&&!reserv.has(p.nrPqdt)).map(p=>({...p,saltosTri:foraTri?(p.saltos||[]).filter(x=>x.ano===triAlvo.ano&&x.tri===triAlvo.n).reduce((t,x)=>t+qtdSalto(x),0):p.saltosTri,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true),pendAnt:!!kAnt&&!(p.saltos||[]).some(x=>(x.ano+'-'+x.tri)===kAnt)&&!(p.saltos||[]).some(x=>triAlvo&&x.ano===triAlvo.ano&&x.tri===triAlvo.n)&&!(!foraTri&&(Number(p.saltosTri)||0)>0)}));
+    const baseTodos=militares.filter(p=>filtroOk(p)&&(!impedimentoEm(p,data)||soRod(p))&&!trocados.has(p.nrPqdt+'|')&&!reserv.has(p.nrPqdt)).map(p=>({...p,saltosTri:Math.max(foraTri?0:(Number(p.saltosTri)||0),(p.saltos||[]).filter(x=>Number(x.ano)===(triAlvo||triAtual).ano&&Number(x.tri)===(triAlvo||triAtual).n).reduce((t,x)=>t+qtdSalto(x),0)),folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true),pendAnt:!!kAnt&&!(p.saltos||[]).some(x=>(x.ano+'-'+x.tri)===kAnt)&&!(p.saltos||[]).some(x=>triAlvo&&x.ano===triAlvo.ano&&x.tri===triAlvo.n)&&!(!foraTri&&(Number(p.saltosTri)||0)>0)}));
     const base=baseTodos.filter(p=>!soRod(p)), baseRes=baseTodos.filter(p=>soRod(p));
     // vagas de função (MS e auxiliares): todos que têm a função e não estão impedidos na data
     const poolTodos=militares.filter(p=>funcoesDe(p).length&&disponivel(p)&&(!impedimentoEm(p,data)||soRod(p))&&!reserv.has(p.nrPqdt)).map(p=>({...p,folga:folgaAtual(p,data),folgaAux:folgaAtual(p,data,true)}));
@@ -3768,7 +3776,7 @@ function cardMil(p,i){
     const grande=['KC-390','C-105'].includes(aerKey);          // aeronave grande: 2 folhas (17 linhas na 1ª; a 2ª começa no campo 18)
     const CAP=44;                                  // aeronave grande: linhas que cabem na 1ª folha (altura padrão)
     const dois=grande && todos.length>21;           // poucos saltadores → folha única, como as aeronaves pequenas
-    const total=dois?(todos.length>CAP?CAP+Math.max(25,todos.length-CAP+16):todos.length+25):todos.length+Math.max(4,Math.min(12,25-todos.length));   // 12 em branco após o último saltador (menos só se a folha estiver cheia)   // 2ª folha: 8 em branco após o último nome; se tudo coube na 1ª, 17 em branco
+    const total=dois?(todos.length>CAP?CAP+Math.max(25,todos.length-CAP+16):todos.length+25):todos.length+8;   // 8 em branco após o último saltador (menos só se a folha estiver cheia)   // 2ª folha: 8 em branco após o último nome; se tudo coube na 1ª, 17 em branco
     const G=[130,198,144,154,92,136,346,300,250,125,125], GT=G.reduce((x,y)=>x+y,0);
     const cols='<colgroup>'+G.map(w=>`<col style="width:${(w*100/GT).toFixed(2)}%">`).join('')+'</colgroup>';
     const T=(t,span,rs,st)=>`<td${span>1?` colspan="${span}"`:''}${rs>1?` rowspan="${rs}"`:''} style="border:1px solid #000;padding:2px 4px;${st||''}">${t===''?'&nbsp;':t}</td>`;
@@ -3776,13 +3784,13 @@ function cardMil(p,i){
     const nB=total-todos.length, X1=G.slice(0,4).reduce((x,y)=>x+y,0), X2=G.slice(0,8).reduce((x,y)=>x+y,0);
     // fechamento: traço em 18–21 na 1ª linha em branco, transversal até o fim do campo 22, traço em 23–25 na última linha em branco
     const fechar=pq2Fechar||!!finMode;   // ao finalizar (pré-visualização, PDF, Word e arquivo) desenha o fechamento
-    const corte=fechar&&nB>0?`<svg viewBox="0 0 ${GT} 100" preserveAspectRatio="none" style="position:absolute;left:-.5px;top:-.5px;width:calc(${(GT/G[0]*100).toFixed(3)}% + ${(GT/G[0]).toFixed(3)}px);height:calc(${nB*100}% + ${nB}px);overflow:visible;pointer-events:none"><path d="M0 ${(50/nB).toFixed(3)}H${X1}L${X2} ${(100-50/nB).toFixed(3)}H${GT}" fill="none" stroke="#000" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>`:'';
+    const corte=fechar&&nB>0?`<svg data-corte="${nB},${X1},${X2},${GT}" viewBox="0 0 ${GT} 100" preserveAspectRatio="none" style="position:absolute;left:-.5px;top:-.5px;width:calc(${(GT/G[0]*100).toFixed(3)}% + ${(GT/G[0]).toFixed(3)}px);height:calc(${nB*100}% + ${nB}px);overflow:visible;pointer-events:none"><path d="M0 ${(50/nB).toFixed(3)}H${X1}L${X2} ${(100-50/nB).toFixed(3)}H${GT}" fill="none" stroke="#000" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>`:'';
     const dados=[];
     for(let i=0;i<total;i++){
       const r=todos[i]||{};
-      dados.push(`<tr style="font-size:10pt">${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center')}${T(e(r.nr||''),1,1,'text-align:center')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
+      dados.push(`<tr style="font-size:10pt"${(fechar&&nB>0&&i>=todos.length)?' data-hx="245"':''}>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center')}${T(e(r.nr||''),1,1,'text-align:center')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
     }
-    const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center')}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
+    const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center;white-space:nowrap')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center;white-space:nowrap'+(RESUMO_D[i].length>22?';font-size:9pt':''))}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
     const ctr='text-align:center';
     const HEAD=`    <tr><td colspan="11" style="border:1px solid #000;text-align:center;padding:3px"><div style="text-align:center;font-size:11pt">MINISTÉRIO DA DEFESA</div><div style="text-align:center;font-size:11pt">EXÉRCITO BRASILEIRO</div><div style="text-align:center;font-size:11pt">BRIGADA DE INFANTARIA PÁRA-QUEDISTA</div><div style="text-align:center;font-size:18pt;font-weight:bold;text-decoration:underline">MANIFESTO DE VOO E LANÇAMENTO (PQ-2)</div></td></tr>
     <tr>${T(lbl('1 - DATA:','dataFmt'),4,1)}${T(lbl('2 - NR MISSÃO:','nrMissao'),3,1)}${T(lbl('3 - TIPO/NR AV:','tipoAv'),4,1)}</tr>
@@ -3804,12 +3812,12 @@ function cardMil(p,i){
     const quebra='<div data-quebra="1" data-pg="1" style="height:1px"></div>';
     const fino=x=>dois?x.replace(/padding:2px 4px;/g,'padding:1px 4px;'):x;
     const PG='box-sizing:border-box;aspect-ratio:210/297;display:flex;flex-direction:column;padding-top:5%;padding-bottom:5%';
-    const RES=`<div style="width:70%;margin:14px auto 0;margin-top:${grande?'auto':'0'};font-size:10pt"><table style="width:100%;border-collapse:collapse"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:4px;font-weight:bold">RESUMO DE DISTRIBUIÇÃO DE PARAQUEDAS</td></tr>
+    const RES=`<div style="width:${(90*(GT-G[0]-G[10])/GT).toFixed(2)}%;margin:0 0 0 ${(5+90*G[0]/GT).toFixed(2)}%;margin-top:${grande?'auto':'0'};font-size:10pt"><table data-grid="30,18,34,18" data-fr="${(G[0]/GT).toFixed(5)},${((GT-G[0]-G[10])/GT).toFixed(5)}" style="width:100%;border-collapse:collapse"><tr><td colspan="4" style="border:1px solid #000;text-align:center;padding:4px;font-weight:bold">RESUMO DE DISTRIBUIÇÃO DE PARAQUEDAS</td></tr>
     <tr>${['PARAQUEDAS','ABERTURAS','PARAQUEDAS','ABERTURAS'].map(t=>c('<b>'+t+'</b>','text-align:center')).join('')}</tr>${par}
-    <tr><td colspan="3" style="border:1px solid #000;text-align:center;padding:3px"><b>TOTAL DE ABERTURAS DA MISSÃO</b></td>${c('<b>'+somaAb()+'</b>','text-align:center')}</tr></table>${pq2.pqNum?`<div style="text-align:right;font-weight:bold;margin-top:16px">${nn2(pq2.pqNum)}</div>`:''}</div>`;
+    <tr><td colspan="3" style="border:1px solid #000;text-align:center;padding:3px"><b>TOTAL DE ABERTURAS DA MISSÃO</b></td>${c('<b>'+somaAb()+'</b>','text-align:center')}</tr></table>${pq2.pqNum?`<div style="text-align:right;font-weight:bold;margin-top:0">${nn2(pq2.pqNum)}</div>`:''}</div>`;
     const corpo=dois
-      ? `<div style="${PG}">${TAB+HEAD+TH+fino(dados.slice(0,Math.min(todos.length,CAP)).join(''))}</table></div>${quebra}<div style="${PG}">${TAB+TH+fino(dados.slice(Math.min(todos.length,CAP)).join(''))+FOOT}</table><div style="height:14px;flex:none"></div>${RES}</div>`
-      : `<div style="${PG}">${TAB+HEAD+TH+dados.join('')+FOOT}</table><div style="height:14px;flex:none"></div>${RES}</div>`;
+      ? `<div style="${PG}">${TAB+HEAD+TH+fino(dados.slice(0,Math.min(todos.length,CAP)).join(''))}</table></div>${quebra}<div style="${PG}">${TAB+TH+fino(dados.slice(Math.min(todos.length,CAP)).join(''))+FOOT}</table><div data-sp="1" style="height:27px;flex:none"></div>${RES}</div>`
+      : `<div style="${PG}">${TAB+HEAD+TH+dados.join('')+FOOT}</table><div data-sp="1" style="height:27px;flex:none"></div>${RES}</div>`;
     return `<div style="font-family:'Times New Roman',serif;font-size:10pt;color:#000">${corpo}</div>`;
   }
   function pq2Dados(){ pq2.dataFmt=fmtDoc(pq2.data); return pq2HTML(); }
