@@ -1327,14 +1327,16 @@ function htmlParaDocx(html,paisagem){
       else if(n.nodeType===1){
         if(n.tagName==='BR'){ o+='<w:r><w:br/></w:r>'; }
         else if(String(n.tagName).toLowerCase()==='svg'&&n.getAttribute('data-corte')){
-          const [nb,x1,x2,gt]=n.getAttribute('data-corte').split(',').map(Number), TW=paisagem?15900:10200, RH=245, E=635;
-          const cx=Math.round(TW*E), cy=Math.round(nb*RH*E), yA=Math.round(RH/2*E), yB=cy-yA, xa=Math.round(x1/gt*cx), xb=Math.round(x2/gt*cx);
-          o+=`<w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="0" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>${Math.round((window.__docxMgL||850)*E)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="900" name="Corte"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="r" b="b"/><a:pathLst><a:path w="${cx}" h="${cy}" fill="none"><a:moveTo><a:pt x="0" y="${yA}"/></a:moveTo><a:lnTo><a:pt x="${xa}" y="${yA}"/></a:lnTo><a:lnTo><a:pt x="${xb}" y="${yB}"/></a:lnTo><a:lnTo><a:pt x="${cx}" y="${yB}"/></a:lnTo></a:path></a:pathLst></a:custGeom><a:noFill/><a:ln w="12700"><a:solidFill><a:srgbClr val="000000"/></a:solidFill></a:ln></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></mc:Choice></mc:AlternateContent></w:r>`;
+          const [nb,x1,x2,gt]=n.getAttribute('data-corte').split(',').map(Number), TW=paisagem?15900:10200, RH=245, E=635, K=4;
+          const cx=Math.round(TW*E), cy=Math.round(nb*RH*E), pw=Math.round(TW/20*K), ph=Math.round(nb*RH/20*K), cv=document.createElement('canvas'); cv.width=pw; cv.height=ph;
+          const g=cv.getContext('2d'); g.strokeStyle='#000'; g.lineWidth=1.4*K*0.75; g.lineJoin='miter'; g.beginPath(); const yA=RH/40*K, yB=ph-yA, xa=x1/gt*pw, xb=x2/gt*pw; g.moveTo(0,yA); g.lineTo(xa,yA); g.lineTo(xb,yB); g.lineTo(pw,yB); g.stroke();
+          const id=window.__docxImgs.push({b64:cv.toDataURL('image/png').split(',')[1]});
+          o+=`<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="0" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>${Math.round((window.__docxMgL||850)*E)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="Corte ${id}"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="corte${id}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
         }
         else if(n.tagName==='IMG'&&/^data:image\/png;base64,/.test(n.getAttribute('src')||'')){
           const w=parseFloat(n.style.width)||80, h=parseFloat(n.style.height)||w, id=(window.__docxImgs.push({b64:n.getAttribute('src').split(',')[1]}));
           o+=`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${Math.round(w*9525)}" cy="${Math.round(h*9525)}"/><wp:docPr id="${id}" name="Imagem ${id}"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="img${id}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${Math.round(w*9525)}" cy="${Math.round(h*9525)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`; }
-        else if(!BLOCOS.test(n.tagName)){ const b=b0||/^(B|STRONG)$/.test(n.tagName)||(n.style.fontWeight&&(n.style.fontWeight==='bold'||+n.style.fontWeight>=600)); o+=runs(n,sz,b,u0||n.tagName==='U'||/underline/.test(n.style.textDecoration||'')); }
+        else if(!BLOCOS.test(n.tagName)){ const fm=/([\d.]+)(px|pt)/.exec((n.style&&n.style.fontSize)||''), sz2=fm?Math.round(parseFloat(fm[1])*(fm[2]==='px'?1.5:2)):sz; const b=b0||/^(B|STRONG)$/.test(n.tagName)||(n.style.fontWeight&&(n.style.fontWeight==='bold'||+n.style.fontWeight>=600)); o+=runs(n,sz2,b,u0||n.tagName==='U'||/underline/.test(n.style.textDecoration||'')); }
       }
     });
     return o;
@@ -1374,7 +1376,7 @@ function htmlParaDocx(html,paisagem){
         const temBloco=[...c.children].some(x=>BLOCOS.test(x.tagName));
         let conteudo=temBloco?blocos(c):`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:jc w:val="${jc}"/></w:pPr>${runs(c,tam(c),neg(c))}</w:p>`;
         if(!conteudo) conteudo='<w:p/>';
-        o+=`<w:tc><w:tcPr><w:tcW w:w="${wc}" w:type="dxa"/>${csp>1?`<w:gridSpan w:val="${csp}"/>`:''}${rs>1?'<w:vMerge w:val="restart"/>':''}${bd?BD:''}<w:vAlign w:val="${va}"/></w:tcPr>${conteudo}</w:tc>`;
+        o+=`<w:tc><w:tcPr><w:tcW w:w="${wc}" w:type="dxa"/>${csp>1?`<w:gridSpan w:val="${csp}"/>`:''}${rs>1?'<w:vMerge w:val="restart"/>':''}${bd?BD:''}${c.getAttribute('data-m0')?'<w:tcMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tcMar>':''}<w:vAlign w:val="${va}"/></w:tcPr>${conteudo}</w:tc>`;
       });
       cont();
       o+='</w:tr>';
@@ -1383,7 +1385,7 @@ function htmlParaDocx(html,paisagem){
   }
   function blocos(pai){
     let o='', solto=[];
-    const fecha=()=>{ if(!solto.length) return; const tmp=document.createElement('div'); solto.forEach(n=>tmp.appendChild(n.cloneNode(true))); const t=tmp.textContent.trim(); if(t||tmp.querySelector('br')) o+=para(tmp); solto=[]; };
+    const fecha=()=>{ if(!solto.length) return; const tmp=document.createElement('div'); tmp.style.textAlign=(pai.style&&pai.style.textAlign)||''; solto.forEach(n=>tmp.appendChild(n.cloneNode(true))); const t=tmp.textContent.trim(); if(t||tmp.querySelector('br')) o+=para(tmp); solto=[]; };
     pai.childNodes.forEach(n=>{
       if(n.nodeType===1&&n.dataset&&n.dataset.sp){ fecha(); o+='<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr></w:p>'; }
       else if(n.nodeType===1&&n.dataset&&n.dataset.pg){ fecha(); o+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>'; }
@@ -1400,7 +1402,7 @@ function htmlParaDocx(html,paisagem){
 function docxBlob(html,paisagem,mg){
   mg=Object.assign({l:paisagem?450:850,r:paisagem?450:850,t:paisagem?450:850,b:paisagem?450:850},mg||{});
   const imgs=[]; window.__docxImgs=imgs; window.__docxMgL=mg.l;
-  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><w:body>${htmlParaDocx(html,paisagem)}<w:sectPr>${paisagem?'<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>':'<w:pgSz w:w="11906" w:h="16838"/>'}<w:pgMar w:top="${mg.t}" w:right="${mg.r}" w:bottom="${mg.b}" w:left="${mg.l}" w:header="0" w:footer="0" w:gutter="0"/>${mg.vc?'<w:vAlign w:val="center"/>':''}</w:sectPr></w:body></w:document>`;
+  const doc=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><w:body>${htmlParaDocx(html,paisagem)}<w:sectPr>${paisagem?'<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>':'<w:pgSz w:w="11906" w:h="16838"/>'}<w:pgMar w:top="${mg.t}" w:right="${mg.r}" w:bottom="${mg.b}" w:left="${mg.l}" w:header="0" w:footer="0" w:gutter="0"/>${mg.vc?'<w:vAlign w:val="center"/>':''}</w:sectPr></w:body></w:document>`;
   const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
   const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
   const drels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+imgs.map((m,i)=>`<Relationship Id="rIdImg${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/img${i+1}.png"/>`).join('')+'</Relationships>';
@@ -3788,7 +3790,7 @@ function cardMil(p,i){
     const dados=[];
     for(let i=0;i<total;i++){
       const r=todos[i]||{};
-      dados.push(`<tr style="font-size:10pt"${(fechar&&nB>0&&i>=todos.length)?' data-hx="245"':''}>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center')}${T(e(r.nr||''),1,1,'text-align:center')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
+      dados.push(`<tr style="font-size:10pt"${(fechar&&nB>0&&i>=todos.length)?' data-hx="245"':''}>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(e(r.nr||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
     }
     const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center;white-space:nowrap')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center;white-space:nowrap'+(RESUMO_D[i].length>22?';font-size:9pt':''))}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
     const ctr='text-align:center';
@@ -3796,9 +3798,9 @@ function cardMil(p,i){
     <tr>${T(lbl('1 - DATA:','dataFmt'),4,1)}${T(lbl('2 - NR MISSÃO:','nrMissao'),3,1)}${T(lbl('3 - TIPO/NR AV:','tipoAv'),4,1)}</tr>
     <tr>${T(lbl('4 - NR ORDEM:','nrOrdem'),4,1)}${T(lbl('5 - COD MIS:','codigo'),3,1)}${T(lbl('6 - ZL:','zl'),4,1)}</tr>
     <tr>${T(lbl('7 - ALTU LÇMT:','altu'),4,1)}${T(lbl('8 - TIPO LÇMT:','tipoLcmt'),3,1)}${T(lbl('9 - NR PSG:','nrPsg'),4,1)}</tr>
-    <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),5,2,'vertical-align:middle;text-align:left')}${T('<b>HORA</b>',1,2,ctr)}${T(lbl('11 - POUSO:','hPouso'),2,1)}${T('<span style="white-space:nowrap"><b>13 - TEMPO VÔO:</b> '+e(pq2.tempoVoo||'')+'</span>',3,2,'vertical-align:middle;text-align:left')}</tr>
+    <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),5,2,'vertical-align:middle;text-align:left;white-space:nowrap'+(String(pq2.msAv||'').length>20?';font-size:9pt':''))}${T('<b>HORA</b>',1,2,ctr)}${T(lbl('11 - POUSO:','hPouso'),2,1)}${T('<span style="white-space:nowrap"><b>13 - TEMPO VÔO:</b> '+e(pq2.tempoVoo||'')+'</span>',3,2,'vertical-align:middle;text-align:left')}</tr>
     <tr data-h="300">${T(lbl('12 - DECOLAGEM:','hDecol'),2,1)}</tr>
-    <tr>${T('<b>14 - TRIPULAÇÃO:</b>',2,4,'padding:2px 2px')}${T('1P- '+e(pq2.p1||''),4,1)}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>15- UAE:</b></div>'+e(pq2.uae||''),2,4,'text-align:center;vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>16- ADRM PART:</b></div>'+e(pq2.adrmPart||''),1,4,ctr+';vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>17- ADRM CHEG:</b></div>'+e(pq2.adrmCheg||''),2,4,ctr+';vertical-align:middle;position:relative')}</tr>
+    <tr>${T('<b>14 - <span style="font-size:9pt">TRIPULAÇÃO:</span></b>',2,4,'padding:2px 0;white-space:nowrap;text-align:center').replace('<td ','<td data-m0="1" ')}${T('1P- '+e(pq2.p1||''),4,1)}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>15- UAE:</b></div>'+e(pq2.uae||''),2,4,'text-align:center;vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>16- ADRM PART:</b></div>'+e(pq2.adrmPart||''),1,4,ctr+';vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>17- ADRM CHEG:</b></div>'+e(pq2.adrmCheg||''),2,4,ctr+';vertical-align:middle;position:relative')}</tr>
     <tr>${T('2P- '+e(pq2.p2||''),4,1)}</tr>
     <tr>${T('MEC – '+e(pq2.mec||''),4,1)}</tr>
     <tr>${T('LM – '+e(pq2.lm||''),4,1)}</tr>`;
@@ -3895,7 +3897,7 @@ function cardMil(p,i){
         pq2Fin=pq2Fin.filter(y=>y.id!==it2.id); pq2Fin.push(it2); salvarFin(); renderFinPQ2(); entrarFin(it2.id); return;
       }
       if(b.dataset.aa==='pdf'){
-        await pdfOuImprimir(x.html,base,false,null,()=>{ $('printArea').innerHTML=x.html; const t=document.title; document.title=base; window.print(); document.title=t; });
+        await pdfOuImprimir(x.html,base,false,(/data-quebra/.test(x.html)?null:{uma:true}),()=>{ $('printArea').innerHTML=x.html; const t=document.title; document.title=base; window.print(); document.title=t; });
       } else if(b.dataset.aa==='doc'){
         const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>PQ-2</title></head><body>'+x.html+'</body></html>';
         baixarArquivo(docxBlob(html,false),base+'.docx');
@@ -4573,7 +4575,7 @@ function cardMil(p,i){
     $('pq2PrevX').onclick=()=>{ $('pq2Prev').style.display='none'; $('pq2PrevBody').innerHTML=''; };
     $('pq2Pdf').onclick=async()=>{
       const nm2=nomeArquivo('pdf').replace('.pdf','');
-      await pdfOuImprimir(pq2Dados(),nm2,false,null,()=>{ $('printArea').innerHTML=pq2Dados(); const t=document.title; document.title=nm2; window.print(); document.title=t; });
+      await pdfOuImprimir(pq2Dados(),nm2,false,(/data-quebra/.test(pq2Dados())?null:{uma:true}),()=>{ $('printArea').innerHTML=pq2Dados(); const t=document.title; document.title=nm2; window.print(); document.title=t; });
     };
     $('pq2Doc').onclick=async()=>{
       const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>PQ-2</title></head><body>'+pq2Dados()+'</body></html>';
