@@ -453,8 +453,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   <div id="pq9Seg" style="display:none"><div class="card" style="padding:12px 14px"><div class="small">Assinar com</div><div class="seg" data-seg="pq9"><button type="button" data-v="1">Comandante</button><button type="button" data-v="2">Subcmt (N.I.)</button></div><div class="small" data-segmsg="pq9" style="color:#9b1c1c;margin-top:6px"></div></div>
 </div>
   <div id="pq9Btns" style="display:none">
-    <button class="primary" id="pq9Pdf">Baixar PDF</button>
-    <button class="ghost" id="pq9Doc">Baixar Word</button>
+    <div class="row" style="gap:10px"><button class="primary" id="pq9Pdf" style="margin:0">Baixar PDF</button><button class="ghost" id="pq9Doc" style="margin:0;padding:14px;font-size:16px;font-weight:600;letter-spacing:.4px">Baixar Word</button></div>
   </div>
 </section>
 
@@ -550,7 +549,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   </div>
   <div class="card" style="padding:10px 14px">
     <details class="res" id="omDet"><summary>Minha OM</summary>
-    <label style="margin:6px 0 2px;font-size:13px">OM<input type="text" id="dOm"></label>
+    <label style="margin:6px 0 2px;font-size:13px">OM (nome - linha de baixo)<input type="text" id="dOm" placeholder="26º Batalhão de Infantaria Paraquedista - Batalhão Santos Dumont"></label>
     <label style="margin:6px 0 2px;font-size:13px">Sigla OM<input type="text" id="dSigla"></label>
     <label style="margin:6px 0 2px;font-size:13px">Sigla OM Pqdt<input type="text" id="dPqdt"></label>
     <label style="margin:6px 0 2px;font-size:13px">Subunidades (separe por vírgula)<input type="text" id="dSubs" placeholder="1ª Cia, 2ª Cia, 3ª Cia, Base, CCAP"></label>
@@ -1504,14 +1503,22 @@ async function pdfBlob(frag,paisagem,mg){
 const KEY_OM='pq4_om', OM_PAD='CENTRO DE INSTRUÇÃO PÁRA-QUEDISTA GENERAL PENHA BRASIL';
 const KEY_CFGOM='pq4_omcfg';
 function cfgOM(){ try{ const c=JSON.parse(localStorage.getItem(KEY_CFGOM)||'null'); return c&&typeof c==='object'?c:null; }catch(e){ return null; } }
-function getOM(){ const c=cfgOM(); let v=c&&c.om?String(c.om).trim():''; if(!v){ try{ v=(localStorage.getItem(KEY_OM)||'').trim(); }catch(e){} } return v||''; }
+const normOM=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+function getOMFull(){ const c=cfgOM(); let v=c&&c.om?String(c.om).trim():''; if(!v){ try{ v=(localStorage.getItem(KEY_OM)||'').trim(); }catch(e){} }
+  // nome do Centro digitado errado (ex.: "INATRUÇÃO", sem acento ou em minúsculas) volta para o nome oficial
+  if(v&&v!==OM_PAD&&normOM(v.split(/ [-–] /)[0]).replace('INATRUCAO','INSTRUCAO')===normOM(OM_PAD)){ v=OM_PAD+v.slice(v.split(/ [-–] /)[0].length); try{ if(c){ c.om=v; localStorage.setItem(KEY_CFGOM,JSON.stringify(c)); } localStorage.setItem(KEY_OM,v); }catch(e){} }
+  return v||''; }
+const omPartes=()=>{ const v=getOMFull(), i=v.indexOf(' - '), j=v.indexOf(' – '), k=(i<0?j:(j<0?i:Math.min(i,j))); return k<0?[v,'']:[v.slice(0,k).trim(),v.slice(k+3).trim()]; };
+const OM_LINHA_PAD='Escola de Pára-quedistas/1945';
+function getOM(){ return omPartes()[0]; }
+function getOMLinha(){ const l=omPartes()[1]; return l||(getOM()===OM_PAD?OM_LINHA_PAD:''); }
 function getSigla(){ const c=cfgOM(); return (c&&c.sigla&&c.sigla.trim())||''; }
 function getPqdt(){ const c=cfgOM(); return (c&&c.pqdt&&c.pqdt.trim())||''; }
 function setOM(v){ try{ localStorage.setItem(KEY_OM,String(v||'').toUpperCase().trim()); }catch(e){} }
 function salvarCfgOM(om,sigla,pqdt){ try{ localStorage.setItem(KEY_CFGOM,JSON.stringify({om:om.trim(),sigla:sigla.trim(),pqdt:pqdt.trim(),subs:getSubs()})); }catch(e){} setOM(om); }
 function getSubs(){ const c=cfgOM(); return c&&Array.isArray(c.subs)?c.subs.filter(x=>typeof x==='string'&&x.trim()):[]; }
 function setSubs(arr){ const c=cfgOM()||{om:getOM(),sigla:getSigla(),pqdt:getPqdt()}; c.subs=[...new Set(arr.map(x=>String(x).trim()).filter(Boolean))]; try{ localStorage.setItem(KEY_CFGOM,JSON.stringify(c)); }catch(e){} document.dispatchEvent(new Event('pq4subs')); }
-function omLinhas(esc){ const om=getOM(); return esc(om)+(om===OM_PAD?'<br><span style="font-weight:normal">(Escola de Pára-quedistas/1945)</span>':''); }
+function omLinhas(esc){ const om=getOM(), l=getOMLinha(); return esc(om)+(l?'<br><span style="font-weight:normal">('+esc(l)+')</span>':''); }
 function omDeste(){ const om=getOM(); return om===OM_PAD?'Centro de Instrução Pára-Quedista General Penha Brasil':om; }
 // obs automática: militar cadastrado no app no período = 45 (Transferido para este Comando)
 function obsPQ(m,chave,tipo,ano,n){
@@ -1670,7 +1677,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   // corpo
   const doc=get('word/document.xml'); let x=doc[1];
   x=x.split('CENTRO DE INSTRUÇÃO PÁRA-QUEDISTA GENERAL PENHA BRASIL').join(X(om.toUpperCase()));
-  if(om!==OM_PAD) x=x.replace(/\s?\(Escola de Pára-quedistas\/1945\)/,'');
+  { const l=getOMLinha(); x=l?x.replace('Escola de Pára-quedistas/1945',X(l)):x.replace(/\s?\(Escola de Pára-quedistas\/1945\)/,''); }
   x=comum(x);
   { const o=obsPeriodos(ano,n); if(o.ant) x=x.replace(/Antecipado o Plano de Provas de Saltos no trimestre considerado;?/,X(o.ant)); if(o.pro) x=x.replace(/Prorrogado o Plano de Provas de Salto para o trimestre considerado;?/,X(o.pro)); }
   // tabela principal (a maior)
@@ -1779,7 +1786,7 @@ function textoPQ9(m,hoje,cmt,tri){
   const arma=m.arma?' '+m.arma:'';
   const guerra=m.guerra||m.nome;
   return {
-    cab:['MINISTÉRIO DA DEFESA','EXÉRCITO BRASILEIRO','BRIGADA DE INFANTARIA PÁRA-QUEDISTA',getOM()].concat(getOM()===OM_PAD?['(Escola de Pára-quedistas / 1945)']:[]),
+    cab:['MINISTÉRIO DA DEFESA','EXÉRCITO BRASILEIRO','BRIGADA DE INFANTARIA PÁRA-QUEDISTA',getOM()].concat(getOMLinha()?['('+(getOMLinha()===OM_LINHA_PAD?'Escola de Pára-quedistas / 1945':getOMLinha())+')']:[]),
     titulo:'DECLARAÇÃO DE SALTOS (PQ-9)',
     itens:[
       `1. Declaro, para os devidos fins, que o ${ab}${arma} ${nomeMk(m)}, Pqdt nº ${fmtNrPqdt(m.nrPqdt)}, deste ${omDeste()}, realizou até a presente data, ${pad(m.total)} (${numExt(m.total)}) saltos de aeronave militar em voo, sendo ${pad(m.sa)} (${numExt(m.sa)}) saltos semiautomáticos e ${pad(m.sl)} (${numExt(m.sl)}) saltos livres.`+(dataUlt?` O último salto (${tipoUlt==='SL'?'livre':'semiautomático/SLOp'}), cumprindo o Plano de Provas para a Atividade Especial de Salto com Paraquedas por este Comando, foi realizado no dia ${dataExtensa(dataUlt)}, computado para o ${triN}º trimestre de ${triAno}, na graduação de ${grad}.`:''),
@@ -3675,14 +3682,19 @@ function cardMil(p,i){
     const p2=n=>String(n).padStart(2,'0');
     return t<=60?'00h '+p2(t)+' min':p2(Math.floor(t/60))+'h '+p2(t%60)+' min';
   }
-  // GDH: digite dia, hora, mês e ano (ex.: 04 1700 10 26) e o app monta 041700 OUT 26
+  // GDH: digite dia, hora, mês e ano (ex.: 04 1700 10 26) e o app monta 041700 OUT 26 (a letra P só sai na PQ-2 impressa)
   function formataGDH(txt){
     const t=String(txt||'').toUpperCase().replace(/\s+/g,'');
     let i=0, d='';
     while(i<t.length && d.length<6){ if(/\d/.test(t[i])) d+=t[i]; else if(/[A-Z]/.test(t[i])) break; i++; }
-    let o=d;
+    if(d.length===6){          // minutos sempre em múltiplo de 5 (1743→1745, 1742→1740, 1758→1800; nunca avança o dia)
+      let h=+d.slice(2,4), m=Math.round(+d.slice(4,6)/5)*5;
+      if(m===60){ m=0; h++; } if(h>23){ h=23; m=55; }
+      if(+d.slice(2,4)<=23 && +d.slice(4,6)<=59) d=d.slice(0,2)+String(h).padStart(2,'0')+String(m).padStart(2,'0');
+    }
+    let o=d;                // P = fuso de Brasília
     if(d.length===6 && i<t.length){
-      const rest=t.slice(i); let mes='', k=0;
+      const rest=t.slice(i).replace(/^P/,''); let mes='', k=0;
       if(/^[A-Z]/.test(rest)){                 // mês digitado em letras (ou começando a digitar)
         const L=rest.match(/^[A-Z]{1,3}/)[0]; k=L.length;
         mes=MESES.some(m=>m.startsWith(L))?L:'';
@@ -3788,7 +3800,7 @@ function cardMil(p,i){
     <tr>${T('<b>24</b>',1,1,ctr)}${T('<b>25</b>',1,1,ctr)}</tr>`;
     const asn=fechar?assinMsAv():null;
     let asnH=''; if(asn){ const AW=asn.assinW||300, AH=asn.assinH||100; let h=34, w=Math.round(h*AW/AH); if(w>120){ w=120; h=Math.round(120*AH/AW); } asnH=`<img src="${asn.assin}" style="width:${w}px;height:${h}px;display:block;margin:0 auto">`; }
-    const FOOT=`    <tr data-h="${asn?680:437}">${T(e(pq2.recPqd||''),4,1,ctr)}${T('',4,1)}${T(asnH,3,1,ctr+';vertical-align:middle')}</tr>
+    const FOOT=`    <tr data-h="${asn?680:437}">${T(e(String(pq2.recPqd||'').replace(/^(\d{6})P?(?= |$)/,'$1P')),4,1,ctr)}${T('',4,1)}${T(asnH,3,1,ctr+';vertical-align:middle')}</tr>
     <tr>${T('<b>26 - REC PQD</b>',4,1,ctr)}${T('',4,1)}${T('<b>27- MS AV</b>',3,1,ctr)}</tr>`;
     const TAB=`<table data-grid="${G.join(',')}" style="width:90%;margin:0 auto;border-collapse:collapse;table-layout:fixed">${cols}`;
     const quebra='<div data-quebra="1" data-pg="1" style="height:1px"></div>';
@@ -4751,9 +4763,9 @@ function cardMil(p,i){
 /* ===== cadastro da OM ===== */
 (function(){
   const $c=id=>document.getElementById(id);
-  const ini=()=>{ $c('dOm').value=getOM(); $c('dSigla').value=getSigla(); $c('dPqdt').value=getPqdt(); $c('dSubs').value=getSubs().join(', '); };
+  const ini=()=>{ $c('dOm').value=getOMFull(); $c('dSigla').value=getSigla(); $c('dPqdt').value=getPqdt(); $c('dSubs').value=getSubs().join(', '); };
   ini();
-  const salvarD=()=>{ salvarCfgOM($c('dOm').value||getOM(),$c('dSigla').value,$c('dPqdt').value); };
+  const salvarD=()=>{ salvarCfgOM($c('dOm').value||getOMFull(),$c('dSigla').value,$c('dPqdt').value); };
   ['dOm','dSigla','dPqdt'].forEach(id=>$c(id).addEventListener('input',salvarD));
   $c('dSubs').addEventListener('input',()=>setSubs($c('dSubs').value.split(',')));
   document.addEventListener('pq4subs',()=>{ if(document.activeElement!==$c('dSubs')) $c('dSubs').value=getSubs().join(', '); });
