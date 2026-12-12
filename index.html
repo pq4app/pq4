@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.6.3</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.6.6</div>
 </section>
 
 </main>
@@ -723,7 +723,8 @@ function rankPosto(p){
 function cmpLista(a,b){
   const cm=p=>{ const s=String(p.situacao||'').toLowerCase(); return s==='cmt'?0:(s==='scmt'?1:2); };
   const ev=p=>/\bev\b/i.test(String(p.posto||''))?1:0;
-  return cm(a)-cm(b) || rankPosto(a)-rankPosto(b) || ev(a)-ev(b) || String(a.nome).localeCompare(String(b.nome),'pt-BR');
+  const al=p=>/^\s*al\b/i.test(String(p.posto||''))?0:1;   // aluno (Al CFST): depois dos 3º Sgt e antes dos cabos
+  return cm(a)-cm(b) || rankPosto(a)-rankPosto(b) || al(a)-al(b) || ev(a)-ev(b) || String(a.nome).localeCompare(String(b.nome),'pt-BR');
 }
 function cmpAntiguidade(a,b){
   return rankPosto(a)-rankPosto(b) || Number(a.nrPqdt)-Number(b.nrPqdt);
@@ -1441,7 +1442,7 @@ async function pdfBlob(frag,paisagem,mg){
   const sigsPdf=[]; host.querySelectorAll('img[data-sigpdf]').forEach(im=>{ const w=parseFloat(im.style.width)||150, h=parseFloat(im.style.height)||46; sigsPdf.push({src:im.getAttribute('src'),w,h}); const sp=document.createElement('span'); sp.style.cssText='display:inline-block;vertical-align:middle;width:'+w+'px;height:'+h+'px;background:#fe00fe'; im.replaceWith(sp); });   // assinatura é pintada direto na folha (o Safari do iPhone não carrega imagem dentro do desenho SVG)
   const W=PW-mg.l-mg.r; let H=Math.max(host.scrollHeight,10)+(uma?0:40);   // folga embaixo: nada do fim do texto é cortado
   const fimE=host.querySelector('[data-fim]'); const hT=host.getBoundingClientRect().top, fimTop=fimE?fimE.getBoundingClientRect().top-hT:0; let quebras=[...host.querySelectorAll('[data-quebra]')].map(r=>r.getBoundingClientRect().top-hT), bordas=[...host.querySelectorAll('tr,p,div')].map(r=>r.getBoundingClientRect().bottom-hT);   // fim de cada linha da tabela: a página nunca corta uma linha ao meio
-  const thE=host.querySelector('thead'), tbE=host.querySelector('table'), thR=thE?thE.getBoundingClientRect():null; let thTop=thR?thR.top-hT:0, thH=thR?thR.height:0, tbBot=tbE?tbE.getBoundingClientRect().bottom-hT:0;   // cabeçalho da tabela: repete nas páginas seguintes
+  const thE=host.querySelector('thead'), tbE=host.querySelector('table'), thR=thE?thE.getBoundingClientRect():null; let thTop=thR?thR.top-hT:0, thH=thR?thR.height:0, tbBot=tbE?tbE.getBoundingClientRect().bottom-hT:0; const hL=host.getBoundingClientRect().left, tbL=tbE?tbE.getBoundingClientRect().left-hL:0, tbR=tbE?tbE.getBoundingClientRect().right-hL:0;   // cabeçalho da tabela: repete nas páginas seguintes
   host.style.position='static'; host.style.left='0';
   const xml=new XMLSerializer().serializeToString(host);
   host.remove();
@@ -1518,6 +1519,7 @@ async function pdfBlob(frag,paisagem,mg){
       else { const [sy,sh,rp]=pgs[p]; const o2=p>0?(mg.t2||0):0, dy=rp?thH:0; if(sigBox.y>=sy-1&&sigBox.y+sigBox.h<=sy+sh+1){ X=mg.l; Y=mg.t+o2+dy-sy; ok=true; } }
       if(ok){ g.fillStyle='#fff'; g.fillRect((X+bx*K)*ESC,(Y+by*K)*ESC,bw*K*ESC,bh*K*ESC); g.drawImage(sigImg,(X+sigBox.x*K)*ESC,(Y+sigBox.y*K)*ESC,sigBox.w*K*ESC,sigBox.h*K*ESC); }
     }
+    if(!uma&&mg.cab&&tbR>tbL&&p<paginas-1&&pgs[p+1][2]){ const [sy,sh,rp]=pgs[p], o2=p>0?(mg.t2||0):0, dy=rp?thH:0, yy=(mg.t+o2+dy+sh)*ESC; g.fillStyle='#000'; g.fillRect((mg.l+tbL)*ESC,yy-0.5*ESC,(tbR-tbL)*ESC,Math.max(1,ESC)); }   // linha de baixo da última linha de cada folha (o corte cai em cima da linha da próxima)
     if(mg.cab){
       const S=ESC, x0=36*S, y0=40*S, x1=(PW-19)*S, y1=(PH-39)*S, hy=y0+72*S, c1=x0+105*S, c2=x1-121*S;
       g.strokeStyle='#000'; g.lineWidth=1.4*S; g.strokeRect(x0,y0,x1-x0,y1-y0);
@@ -1780,7 +1782,8 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
     const val=v?v[i]:'';
     if(val&&val.nome) return nomeRuns(comTam(rp,tamAjuste(partesNome(val.nome),tcw[i],baseDe(rp),1)),val.nome);
     if(val===''||val==null) return mm.replace('<w:b/>','');
-    if(i===1) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),2,0.5)),val,false);
+    if(i===1||i===0||i===celulas.length-3) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),2,0.5)),val,false);   // posto, Nº Pqdt: reduz até 2 pontos quando não cabe em 1 linha
+    if(i===celulas.length-1) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),1,0.5)),val,false);   // observação: reduz 1 ponto
     return mkRun(rp,val,false);
   })).join('')+'</w:tr>';
   const minimo=tipo==='pq7'?32:35;
@@ -1808,14 +1811,25 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
       const b=atob(cfg.sig.url.split(',')[1]), u=new Uint8Array(b.length); for(let q=0;q<b.length;q++) u[q]=b.charCodeAt(q); arqs.push(['word/media/assinatura.png',u]);
     }
   }
+  // folha 1: encolhe os parágrafos vazios do começo para o cabeçalho do texto caber inteiro na primeira folha
+  { const i0=x.indexOf('BRIGADA DE INFANTARIA'), j0=i0<0?-1:x.search(/omologa[çc]/); if(i0>0&&j0>i0){
+      let seg=x.slice(i0,j0), out='', pos=0, prof=0, ftbl=false; const re=/<w:tbl>|<\/w:tbl>|<w:p[ >][\s\S]*?<\/w:p>/g; let m;
+      while((m=re.exec(seg))){ out+=seg.slice(pos,m.index); pos=m.index+m[0].length; const t=m[0];
+        if(t==='<w:tbl>'){ prof++; ftbl=true; out+=t; } else if(t==='</w:tbl>'){ prof--; out+=t; }
+        else if(!prof&&!ftbl&&!/<w:drawing|<w:pict/.test(t)&&!t.replace(/<[^>]+>/g,'').trim()) out+='<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="170" w:lineRule="exact"/></w:pPr></w:p>';
+        else out+=t; }
+      out+=seg.slice(pos); x=x.slice(0,i0)+out+x.slice(j0); } }
+  // parágrafo vazio antes da tabela de nomes: fica no alto da folha 2 e afasta a tabela do cabeçalho; encolhe
+  { const j1=x.indexOf('>SA<'), i1=j1<0?-1:x.lastIndexOf('<w:tbl>',j1), ps=i1<0?-1:x.lastIndexOf('<w:p>',i1);
+    if(ps>0&&x.slice(ps,i1).endsWith('</w:p>')&&!x.slice(ps,i1).replace(/<[^>]+>/g,'').trim()&&!/<w:drawing|<w:pict/.test(x.slice(ps,i1))) x=x.slice(0,ps)+'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="40" w:lineRule="exact"/></w:pPr></w:p>'+x.slice(i1); }
   // rubrica do Cmt no retângulo do canto superior direito de todas as folhas
   if(cfg.sig){
     const k=Math.min(70/cfg.sig.w,34/cfg.sig.h), ex=Math.round(cfg.sig.w*k*12700), ey=Math.round(cfg.sig.h*k*12700);
     const dr=`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${ex}" cy="${ey}"/><wp:docPr id="9002" name="Rubrica"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="0" name="rubrica.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdRub"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${ex}" cy="${ey}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
     [['word/header1.xml','word/_rels/header1.xml.rels'],['word/header2.xml','word/_rels/header2.xml.rels']].forEach(([hn,rn])=>{
       const h=get(hn); if(!h||typeof h[1]!=='string') return;
-      const tc=h[1].lastIndexOf('<w:tc>'); if(tc<0) return; const pi=h[1].indexOf('<w:p>',tc), pe=h[1].indexOf('</w:p>',pi); if(pi<0||pe<0) return;
-      h[1]=h[1].slice(0,pi)+'<w:p><w:pPr><w:pStyle w:val="Header"/><w:jc w:val="center"/></w:pPr>'+dr+h[1].slice(pe);
+      const tc=h[1].lastIndexOf('<w:tc>'); if(tc<0) return; const pi=h[1].indexOf('<w:p>',tc), pe=h[1].indexOf('</w:tc>',pi); if(pi<0||pe<0) return;
+      h[1]=h[1].slice(0,pi)+'<w:p><w:pPr><w:pStyle w:val="Header"/><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr>'+dr+'</w:p>'+h[1].slice(pe);   // só a rubrica na célula (sem parágrafos vazios), centralizada na vertical
       h[1]=h[1].slice(0,tc)+h[1].slice(tc).replace('</w:tcBorders></w:tcPr>','</w:tcBorders><w:vAlign w:val="center"/></w:tcPr>');
       if(!get(rn)) arqs.push([rn,'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdRub" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/assinatura.png"/></Relationships>']);
     });
