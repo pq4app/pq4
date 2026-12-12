@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.5.4</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.5.5</div>
 </section>
 
 </main>
@@ -1676,7 +1676,7 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <p style="margin:0 0 0 30px">- Os demais interessados tomem conhecimento e providências decorrentes.</p>
   <div style="text-align:center;margin-top:40px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:462px">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</span></div><div style="text-align:center;margin-top:8px">- Sem alteração</div>
   <div style="text-align:center;margin-top:34px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:405px">4ª PARTE – JUSTIÇA E DISCIPLINA</span></div><div style="text-align:center;margin-top:8px">- Sem alteração.</div>
-  <div style="text-align:center;margin-top:${cfg.sig?'30px':'60px'}">${sigHTML(cfg.sig)}<span style="display:inline-block">${cmtHTML(cfg.cmt,esc)}</span><br><span style="font-size:10px">Comandante do ${esc(omDeste())}</span></div><div data-fim style="height:4px;background:rgb(254,254,253)"></div></div>`:`<div style="page-break-before:always"></div>
+  <div style="text-align:center;margin-top:${cfg.sig?'30px':'60px'}">${sigHTML(cfg.sig)}<span style="display:inline-block">${cmtHTML(cfg.cmt,esc)}</span><br><span style="font-size:10pt;font-family:'Times New Roman',Times,serif">Comandante do ${esc(omDeste())}</span></div><div data-fim style="height:4px;background:rgb(254,254,253)"></div></div>`:`<div style="page-break-before:always"></div>
   <div style="font-weight:bold;margin-top:6px">LEGENDA${tipo==='pq7'?'S':''}:</div>
   ${leg.map(([a,b])=>`<div style="display:flex;gap:10px"><b style="flex:0 0 18px">${a}</b><span>${esc(b)}</span></div>`).join('')}
   <div style="font-weight:bold;margin-top:8px">OBSERVAÇÃO:</div>
