@@ -1331,7 +1331,7 @@ function htmlParaDocx(html,paisagem){
           const cx=Math.round(TW*E), cy=Math.round(nb*RH*E), pw=Math.round(TW/20*K), ph=Math.round(nb*RH/20*K), cv=document.createElement('canvas'); cv.width=pw; cv.height=ph;
           const g=cv.getContext('2d'); g.strokeStyle='#000'; g.lineWidth=1.4*K*0.75; g.lineJoin='miter'; g.beginPath(); const yA=RH/40*K, yB=ph-yA, xa=x1/gt*pw, xb=x2/gt*pw; g.moveTo(0,yA); g.lineTo(xa,yA); g.lineTo(xb,yB); g.lineTo(pw,yB); g.stroke();
           const id=window.__docxImgs.push({b64:cv.toDataURL('image/png').split(',')[1]});
-          o+=`<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="0" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>${Math.round((window.__docxMgL||850)*E)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="Corte ${id}"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="corte${id}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
+          o+=`<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="251659264" behindDoc="0" locked="0" layoutInCell="0" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>${Math.round(((window.__docxMgL||850)-50)*E)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="paragraph"><wp:posOffset>3175</wp:posOffset></wp:positionV><wp:extent cx="${cx}" cy="${cy}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="${id}" name="Corte ${id}"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="${id}" name="corte${id}.png"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdImg${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>`;
         }
         else if(n.tagName==='IMG'&&/^data:image\/png;base64,/.test(n.getAttribute('src')||'')){
           const w=parseFloat(n.style.width)||80, h=parseFloat(n.style.height)||w, id=(window.__docxImgs.push({b64:n.getAttribute('src').split(',')[1]}));
@@ -3839,6 +3839,13 @@ function cardMil(p,i){
   }
   const KEY_ARQ='pq4_pq2arq';
   let pq2Arq=[]; try{ pq2Arq=JSON.parse(localStorage.getItem(KEY_ARQ)||'[]'); }catch(e){}
+  // PQ-2 arquivadas antes dos ajustes de layout: refaz só os campos 14 (TRIPULAÇÃO) e HORA, que invadiam o campo do lado
+  const atualizaHtmlPQ2=h=>{ if(typeof h!=='string') return h;
+    h=h.replace(/<td([^>]*?)style="[^"]*"([^>]*)>\s*<b>14 - (?:<span[^>]*>)?TRIPULAÇÃO:(?:<\/span>)?<\/b>/,(m,x,y)=>'<td'+(/data-m0/.test(x+y)?'':' data-m0="1"')+x+'style="border:1px solid #000;padding:2px 2px"'+y+'><b>14 - <span style="font-size:9pt">TRIPULAÇÃO:</span></b>');
+    h=h.replace(/(<td[^>]*style="[^"]*?)(;?font-size:9pt;white-space:nowrap;padding-left:1px;padding-right:1px)?(;?"[^>]*>\s*<b>HORA<\/b>)/,(m,x,z,w)=>x+';font-size:9pt;white-space:nowrap;padding-left:1px;padding-right:1px'+w.replace(/^;/,'"').replace(/^""/,'"'));
+    h=h.replace(/data-hx="277"/g,'data-hx="245"').replace(/(<tr style="font-size:10pt") data-h="277">/g,'$1>');
+    return h; };
+  try{ pq2Arq.forEach(r=>{ r.html=atualizaHtmlPQ2(r.html); }); }catch(e){}
   const salvarArq=()=>{ try{localStorage.setItem(KEY_ARQ,JSON.stringify(pq2Arq));}catch(e){} };
   let arqAberta=null, arqLapis=null, arqVolta=null;
   function arquivarPQ2(){
