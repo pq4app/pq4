@@ -3815,7 +3815,7 @@ function cardMil(p,i){
     <tr>${T('2P- '+e(pq2.p2||''),4,1)}</tr>
     <tr>${T('MEC – '+e(pq2.mec||''),4,1)}</tr>
     <tr>${T('LM – '+e(pq2.lm||''),4,1)}</tr>`;
-    const TH=`    <tr>${H('18<br>ORD')}${H('19<br>OM')}${H('20<br><span style="font-size:9pt">POSTO<br>GRAD</span>')}${T('<b>21<br>Nº PQDT</b>',1,2,ctr)}${T('<b>22<br>NOME</b>',4,2,ctr)}${H('23<br>OBS')}${T('<b>PQD</b>',2,1,ctr)}</tr>
+    const TH=`    <tr>${H('18<br>ORD')}${H('19<br>OM')}${T('<b>20<br><span style="font-size:9pt">POSTO<br>GRAD</span></b>',1,2,'text-align:center;padding-left:0;padding-right:0')}${T('<b>21<br>Nº PQDT</b>',1,2,ctr)}${T('<b>22<br>NOME</b>',4,2,ctr)}${H('23<br>OBS')}${T('<b>PQD</b>',2,1,ctr)}</tr>
     <tr>${T('<b>24</b>',1,1,ctr)}${T('<b>25</b>',1,1,ctr)}</tr>`;
     const asn=fechar?assinMsAv():null;
     let asnH=''; if(asn){ const AW=asn.assinW||300, AH=asn.assinH||100; let h=34, w=Math.round(h*AW/AH); if(w>120){ w=120; h=Math.round(120*AH/AW); } asnH=`<img src="${asn.assin}" style="width:${w}px;height:${h}px;display:block;margin:0 auto">`; }
@@ -3844,6 +3844,7 @@ function cardMil(p,i){
     h=h.replace(/<td([^>]*?)style="[^"]*"([^>]*)>\s*<b>14 - (?:<span[^>]*>)?TRIPULAÇÃO:(?:<\/span>)?<\/b>/,(m,x,y)=>'<td'+(/data-m0/.test(x+y)?'':' data-m0="1"')+x+'style="border:1px solid #000;padding:2px 2px"'+y+'><b>14 - <span style="font-size:9pt">TRIPULAÇÃO:</span></b>');
     h=h.replace(/(<td[^>]*style="[^"]*?)(;?font-size:9pt;white-space:nowrap;padding-left:1px;padding-right:1px)?(;?"[^>]*>\s*<b>HORA<\/b>)/,(m,x,z,w)=>x+';font-size:9pt;white-space:nowrap;padding-left:1px;padding-right:1px'+w.replace(/^;/,'"').replace(/^""/,'"'));
     h=h.replace('<b>20<br>POSTO<br>GRAD</b>','<b>20<br><span style="font-size:9pt">POSTO<br>GRAD</span></b>');
+    h=h.replace(/(<td[^>]*style="[^"]*?)(;padding-left:0;padding-right:0)?("[^>]*>\s*<b>20<br>)/,'$1;padding-left:0;padding-right:0$3');
     h=h.replace(/data-hx="277"/g,'data-hx="245"').replace(/(<tr style="font-size:10pt") data-h="277">/g,'$1>');
     return h; };
   try{ pq2Arq.forEach(r=>{ r.html=atualizaHtmlPQ2(r.html); }); }catch(e){}
