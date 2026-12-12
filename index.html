@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.5.9</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.6.0</div>
 </section>
 
 </main>
@@ -1438,6 +1438,7 @@ async function pdfBlob(frag,paisagem,mg){
   const host=document.createElement('div');
   host.style.cssText='position:absolute;left:-99999px;top:0;width:'+(PW-mg.l-mg.r)+'px;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:12px;-webkit-text-size-adjust:100%;text-size-adjust:100%;text-rendering:geometricPrecision';
   host.innerHTML=frag; document.body.appendChild(host); fixCortes(host);
+  const sigsPdf=[]; host.querySelectorAll('img[data-sigpdf]').forEach(im=>{ const w=parseFloat(im.style.width)||150, h=parseFloat(im.style.height)||46; sigsPdf.push({src:im.getAttribute('src'),w,h}); const sp=document.createElement('span'); sp.style.cssText='display:inline-block;vertical-align:middle;width:'+w+'px;height:'+h+'px;background:#fe00fe'; im.replaceWith(sp); });   // assinatura é pintada direto na folha (o Safari do iPhone não carrega imagem dentro do desenho SVG)
   const W=PW-mg.l-mg.r; let H=Math.max(host.scrollHeight,10)+(uma?0:40);   // folga embaixo: nada do fim do texto é cortado
   const fimE=host.querySelector('[data-fim]'); const hT=host.getBoundingClientRect().top, fimTop=fimE?fimE.getBoundingClientRect().top-hT:0; let quebras=[...host.querySelectorAll('[data-quebra]')].map(r=>r.getBoundingClientRect().top-hT), bordas=[...host.querySelectorAll('tr,p,div')].map(r=>r.getBoundingClientRect().bottom-hT);   // fim de cada linha da tabela: a página nunca corta uma linha ao meio
   const thE=host.querySelector('thead'), tbE=host.querySelector('table'), thR=thE?thE.getBoundingClientRect():null; let thTop=thR?thR.top-hT:0, thH=thR?thR.height:0, tbBot=tbE?tbE.getBoundingClientRect().bottom-hT:0;   // cabeçalho da tabela: repete nas páginas seguintes
@@ -1498,12 +1499,25 @@ async function pdfBlob(frag,paisagem,mg){
   const ajusta=(c,sy,lim)=>{ if(!pix) return c; const y0=Math.round(c); for(let dd=0;dd<=24;dd++) for(const sg of (dd?[-1,1]:[0])){ const y=y0+sg*dd; if(y<=lim&&y>sy+20&&y<Hs){ const f=escuro(y); if(f<0.01||f>0.95) return y; } } return c; };
   if(!uma){ let sy=0; while(sy<H-1){ const rp=thH>0&&sy>thTop+2&&sy<tbBot-5, lim=sy+area-(rp?thH:0)-(sy>0?(mg.t2||0):0); const qb=quebras.find(b=>b>sy+5&&b<=lim+10); if(qb!==undefined){ pgs.push([sy,qb-sy,rp]); sy=qb; continue; } if(lim>=H){ pgs.push([sy,H-sy,rp]); break; } const cand=bordas.filter(b=>b>sy+20&&b<=lim); let cut=cand.length?Math.max(...cand):lim; cut=ajusta(cut,sy,lim); pgs.push([sy,cut-sy,rp]); sy=cut; } if(!pgs.length) pgs.push([0,H,false]); }
   const paginas=uma?1:pgs.length, jpgs=[];
+  let sigBox=null, sigImg=null;
+  if(sigsPdf.length){ try{
+    let x0=1e9,y0=1e9,x1=-1,y1=-1; const hh=300;
+    for(let y=0;y<Hs;y+=hh){ const h2=Math.min(hh,Hs-y), cv=document.createElement('canvas'); cv.width=W; cv.height=h2; const gx=cv.getContext('2d',{willReadFrequently:true}); gx.drawImage(img,0,y,W,h2,0,0,W,h2); const d=gx.getImageData(0,0,W,h2).data;
+      for(let yy=0;yy<h2;yy++){ const r0=yy*W*4; for(let xx=0;xx<W;xx++){ const i=r0+xx*4; if(d[i]>235&&d[i+1]<40&&d[i+2]>235){ if(xx<x0)x0=xx; if(xx>x1)x1=xx; if(y+yy<y0)y0=y+yy; if(y+yy>y1)y1=y+yy; } } } }
+    if(x1>=0){ sigBox={x:x0,y:y0,w:x1-x0+1,h:y1-y0+1}; sigImg=await new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=sigsPdf[0].src; }); }
+  }catch(e){} }
   let rub=null; if(mg.cab&&mg.cab.rub&&mg.cab.rub.url) rub=await new Promise(r=>{ const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=mg.cab.rub.url; });
   for(let p=0;p<paginas;p++){
     const c=document.createElement('canvas'); c.width=Math.round(PW*ESC); c.height=Math.round(PH*ESC);
     const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
     if(uma){ const k=Math.min(1,area/Hc), dy=mg.vc?Math.max(0,(area-Hc*k)/2):0; const dx=(W-W*k)/2; g.drawImage(img,0,0,W,H,(mg.l+dx)*ESC,(mg.t+dy)*ESC,W*k*ESC,H*k*ESC); }
     else { const [sy,sh,rp]=pgs[p]; const o2=p>0?(mg.t2||0):0; let dy=0; if(rp){ g.drawImage(img,0,thTop,W,thH,mg.l*ESC,(mg.t+o2)*ESC,W*ESC,thH*ESC); dy=thH; } g.drawImage(img,0,sy,W,sh,mg.l*ESC,(mg.t+o2+dy)*ESC,W*ESC,sh*ESC); }
+    if(sigBox&&sigImg){
+      const pad=2, bx=sigBox.x-pad, by=sigBox.y-pad, bw=sigBox.w+2*pad, bh=sigBox.h+2*pad; let ok=false, X,Y,K=1;
+      if(uma){ const k=Math.min(1,area/Hc), dy=mg.vc?Math.max(0,(area-Hc*k)/2):0, dx=(W-W*k)/2; X=mg.l+dx; Y=mg.t+dy; K=k; ok=true; }
+      else { const [sy,sh,rp]=pgs[p]; const o2=p>0?(mg.t2||0):0, dy=rp?thH:0; if(sigBox.y>=sy-1&&sigBox.y+sigBox.h<=sy+sh+1){ X=mg.l; Y=mg.t+o2+dy-sy; ok=true; } }
+      if(ok){ g.fillStyle='#fff'; g.fillRect((X+bx*K)*ESC,(Y+by*K)*ESC,bw*K*ESC,bh*K*ESC); g.drawImage(sigImg,(X+sigBox.x*K)*ESC,(Y+sigBox.y*K)*ESC,sigBox.w*K*ESC,sigBox.h*K*ESC); }
+    }
     if(mg.cab){
       const S=ESC, x0=36*S, y0=40*S, x1=(PW-19)*S, y1=(PH-39)*S, hy=y0+72*S, c1=x0+105*S, c2=x1-121*S;
       g.strokeStyle='#000'; g.lineWidth=1.4*S; g.strokeRect(x0,y0,x1-x0,y1-y0);
@@ -1596,7 +1610,7 @@ const BRASAO_PQ='iVBORw0KGgoAAAANSUhEUgAAAMIAAADkCAIAAABFdmxNAACj60lEQVR42uz9dXg
 function sigTam(sig){ let h=46, w=Math.round(h*(sig.w||300)/(sig.h||100)); if(w>150){ w=150; h=Math.round(150*(sig.h||100)/(sig.w||300)); } return {w,h}; }
 function cmtFmt(c){ return String(c||'').replace(/ - /g,' – ').replace(/(–\s*)(\S+)\s*$/,(m,d,b)=>d+fmtPosto(b)); }
 function cmtHTML(c,esc){ return '<b>'+esc(cmtFmt(String(c||'').toUpperCase()))+'</b>'; }
-function sigHTML(sig){ if(!sig) return ''; const t=sigTam(sig); return `<div style="text-align:center;font-family:'Times New Roman',Times,serif;font-weight:normal;line-height:1.1">${sig.ni?'N.I.&nbsp;':''}<img src="${sig.url}" style="width:${t.w}px;height:${t.h}px;vertical-align:middle"></div>`; }
+function sigHTML(sig){ if(!sig) return ''; const t=sigTam(sig); return `<div style="text-align:center;font-family:'Times New Roman',Times,serif;font-weight:normal;line-height:1.1">${sig.ni?'N.I.&nbsp;':''}<img data-sigpdf="1" src="${sig.url}" style="width:${t.w}px;height:${t.h}px;vertical-align:middle"></div>`; }
 /* PQ-7/8: largura das colunas do modelo do Word (twips), medida de texto e redução de fonte
    (nome/Nr Pqdt que não cabem em uma linha: 1 pt a menos no nome; até 2 pt no Nr Pqdt) */
 const PQ78COL={pq7:[780,709,4181,709,708,567,567,567,567,709,709,709,708,851,1064,920],pq8:[709,567,3685,567,567,426,425,425,425,426,425,425,425,426,425,425,425,567,567,567,426,708,993,708]};
