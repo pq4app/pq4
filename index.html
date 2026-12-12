@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.7.3</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.7.5</div>
 </section>
 
 </main>
@@ -1498,8 +1498,9 @@ async function pdfBlob(frag,paisagem,mg){
   const pgs=[];
   // a página só corta numa linha em branco (entre linhas de texto) ou em cima de uma linha de tabela: nunca no meio de um texto
   const escuro=y=>{ let n=0,t=0; const r0=y*W*4; for(let x=0;x<W;x+=2){ t++; const i=r0+x*4; if(pix[i]<200||pix[i+1]<200||pix[i+2]<200) n++; } return n/t; };
-  const ajusta=(c,sy,lim)=>{ if(!pix) return c; const y0=Math.round(c); for(let dd=0;dd<=24;dd++) for(const sg of (dd?[-1,1]:[0])){ const y=y0+sg*dd; if(y<=lim&&y>sy+20&&y<Hs){ const f=escuro(y); if(f<0.01||f>0.95) return y; } } return c; };
+  const ajusta=(c,sy,lim)=>{ if(!pix) return c; const y0=Math.round(c); for(const so of [true,false]) for(let dd=0;dd<=24;dd++) for(const sg of (dd?[-1,1]:[0])){ const y=y0+sg*dd; if(y<=lim&&y>sy+20&&y<Hs){ const f=escuro(y); if(so?f>0.95:(f<0.01||f>0.95)) return y; } } return c; };   // 1º tenta uma linha de tabela (não corta no meio de uma linha de 2 linhas de texto), depois um espaço em branco
   if(!uma){ let sy=0; while(sy<H-1){ const rp=thH>0&&sy>thTop+2&&sy<tbBot-5, lim=sy+area-(rp?thH:0)-(sy>0?(mg.t2||0):0); const qb=quebras.find(b=>b>sy+5&&b<=lim+10); if(qb!==undefined){ pgs.push([sy,qb-sy,rp]); sy=qb; continue; } if(lim>=H){ pgs.push([sy,H-sy,rp]); break; } const cand=bordas.filter(b=>b>sy+20&&b<=lim); let cut=cand.length?Math.max(...cand):lim; cut=ajusta(cut,sy,lim); pgs.push([sy,cut-sy,rp]); sy=cut; } if(!pgs.length) pgs.push([0,H,false]); }
+  if(!uma&&pix&&pgs.length>1){ const L=pgs[pgs.length-1]; let tem=false; for(let y=L[0];y<Math.min(Hs,L[0]+L[1])&&!tem;y++){ const r0=y*W*4; for(let x=0;x<W;x+=2){ const i=r0+x*4; if(pix[i]<200||pix[i+1]<200||pix[i+2]<200){ tem=true; break; } } } if(!tem) pgs.pop(); }   // última folha só com branco: não cria
   const paginas=uma?1:pgs.length, jpgs=[];
   let sigBox=null, sigImg=null;
   if(sigsPdf.length){ try{
@@ -1684,11 +1685,11 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <p style="text-align:justify;text-indent:30px;${pdf?'margin:0;line-height:1.15':''}">${tipo==='pq7'?'Publico':'Público'} o número de saltos realizados e quotas incorporadas pelos Oficiais e Praças Paraquedistas pertencentes a este Comando, bem como à sua disposição, <b>${refere},</b> ${artigos} do Plano de Provas para a Atividade Especial de Salto com Paraquedas no Cumprimento de Missão Militar, e seu Anexo A, aprovado pela Port Cmt Ex Nr 2341, de 9 Out 24 (EB 10-P-01.003) 4ª Edição 2024:</p>
   ${pdf?'</div><div data-quebra="1" style="height:3px;background:rgb(254,254,253)"></div>':''}<table style="${pdf?`width:${Math.round(COLS.reduce((a,b)=>a+b,0)/15)}px;margin:0 auto;table-layout:fixed;border-collapse:collapse;font-size:${base78}pt;line-height:1.15`:'width:100%;border-collapse:collapse;font-size:9px;line-height:1.15'}">${pdf?'<colgroup>'+COLS.map(w=>`<col style="width:${Math.round(w/15)}px">`).join('')+'</colgroup>':''}<thead style="display:table-header-group">${cab}</thead><tbody>${rows}</tbody></table>
   ${pdf?`<div data-quebra="1" style="height:3px;background:rgb(254,254,253)"></div>
-  <div style="margin-top:6px;font-size:12px">LEGENDA${tipo==='pq7'?'S':''}:</div>
-  <table style="width:100%;border-collapse:collapse;font-size:13.33px;line-height:1.2;margin-top:2px">${leg.map(([a,b])=>`<tr><td style="border:1px solid #000;padding:5px 4px;text-align:center;font-weight:bold;width:34px">${a}</td><td style="border:1px solid #000;padding:5px 4px">${esc(b)}</td></tr>`).join('')}</table>
+  <div style="margin-top:6px;font-size:16px">LEGENDA${tipo==='pq7'?'S':''}:</div>
+  <table style="width:100%;border-collapse:collapse;font-size:16px;line-height:1.2;margin-top:2px">${leg.map(([a,b])=>`<tr><td style="border:1px solid #000;padding:5px 4px;text-align:center;font-weight:bold;width:34px">${a}</td><td style="border:1px solid #000;padding:5px 4px">${esc(b)}</td></tr>`).join('')}</table>
   <div data-quebra="1" style="height:3px;background:rgb(254,254,253)"></div>
-  <div style="margin-top:6px;font-weight:bold">OBSERVAÇÃO:</div>
-  <table style="width:100%;border-collapse:collapse;font-size:12px;line-height:1.2;margin-top:2px">${obsLista(ano,n).map((t,i)=>`<tr><td style="border:1px solid #000;padding:0 4px;text-align:center;font-weight:bold;width:34px">${i+1}.</td><td style="border:1px solid #000;padding:0 4px">${esc(t)}</td></tr>`).join('')}</table>
+  <div style="margin-top:6px;font-weight:bold;font-size:16px">OBSERVAÇÃO:</div>
+  <table style="width:100%;border-collapse:collapse;font-size:13.33px;line-height:1.2;margin-top:2px">${obsLista(ano,n).map((t,i)=>`<tr><td style="border:1px solid #000;padding:0 4px;text-align:center;width:34px">${i+1}.</td><td style="border:1px solid #000;padding:0 4px">${esc(t)}</td></tr>`).join('')}</table>
   <p style="margin-top:14px">- Em consequência:</p>
   <p style="margin:0 0 0 30px">- Secretaria providencie a confecção da cópia autêntica da matéria referente aos militares transferidos deste Comando; e</p>
   <p style="margin:0 0 0 30px">- Os demais interessados tomem conhecimento e providências decorrentes.</p>
@@ -1816,6 +1817,11 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
       const b=atob(cfg.sig.url.split(',')[1]), u=new Uint8Array(b.length); for(let q=0;q<b.length;q++) u[q]=b.charCodeAt(q); arqs.push(['word/media/assinatura.png',u]);
     }
   }
+  // observações: o número de cada linha (1. a 46.) fica centralizado no campo
+  { const k=x.indexOf('Realizando Curso'), tb=k<0?-1:x.lastIndexOf('<w:tbl>',k), te=tb<0?-1:x.indexOf('</w:tbl>',tb);
+    if(tb>=0&&te>tb){ let n=0; const t2=x.slice(tb,te).replace(/<w:tr[ >][\s\S]*?<\/w:tr>/g,tr=>{ const cs=tr.match(/<w:tc>[\s\S]*?<\/w:tc>/g); if(!cs||cs.length!==2||!/<w:numPr>/.test(cs[0])) return tr; n++;
+        const novo=cs[0].replace(/<w:p>[\s\S]*<\/w:p>/,'<w:p><w:pPr><w:snapToGrid w:val="false"/><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:pPr><w:r><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:t>'+n+'.</w:t></w:r></w:p>'); return tr.replace(cs[0],()=>novo); });
+      x=x.slice(0,tb)+t2+x.slice(te); } }
   // folha 1: uma linha de espaço antes do título "ADITAMENTO TRIMESTRAL DE SALTOS E QUOTAS - PQ-7"
   { const i=x.indexOf('ADITAMENTO'), ps=i<0?-1:x.lastIndexOf('<w:p>',i); if(ps>0&&!/<w:tbl>/.test(x.slice(ps,i))) x=x.slice(0,ps)+'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="280" w:lineRule="exact"/></w:pPr></w:p>'+x.slice(ps); }
   // folha 1: encolhe os parágrafos vazios do começo para o cabeçalho do texto caber inteiro na primeira folha
