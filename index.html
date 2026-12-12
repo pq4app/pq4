@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.7.9</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.7.10</div>
 </section>
 
 </main>
@@ -1876,8 +1876,8 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   [...x.matchAll(/<w:tbl>.*?<\/w:tbl>/gs)].filter(m=>/LEGENDAS:/.test(m[0])||/OBSERVAÇÃO:/.test(m[0])).reverse().forEach(m=>{
     const t=m[0], leg=/LEGENDAS:/.test(t), r0=/<w:tr[ >].*?<\/w:tr>/s.exec(t); if(!r0) return;
     const tit=leg?'LEGENDAS:':'OBSERVAÇÃO:', quebra=leg||tipo==='pq7';
-    const par='<w:p><w:pPr><w:pStyle w:val="Normal"/>'+(quebra?'<w:pageBreakBefore/>':'')+'<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="'+(leg?'142':'0')+'"/><w:jc w:val="left"/><w:rPr><w:b/><w:bCs/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>'+tit+'</w:t></w:r></w:p>';
-    x=x.slice(0,m.index)+par+t.replace(r0[0],'').replace(/<w:tblpPr [^>]*\/>/,'').replace(/<w:tblOverlap [^>]*\/>/,'')+x.slice(m.index+t.length);   // tabela solta (sem flutuar) para ficar logo abaixo do título
+    const par='<w:p><w:pPr><w:pStyle w:val="Normal"/>'+(quebra?'<w:pageBreakBefore/>':'')+'<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="142"/><w:jc w:val="left"/><w:rPr><w:b/><w:bCs/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:pPr><w:r><w:rPr><w:b/><w:bCs/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr><w:t>'+tit+'</w:t></w:r></w:p>';
+    x=x.slice(0,m.index)+par+(leg?t.replace(r0[0],''):t.replace(r0[0],'').replace(/<w:tblpPr [^>]*\/>/,'').replace(/<w:tblOverlap [^>]*\/>/,'').replace('<w:tblW w:w="15379"','<w:tblW w:w="15451"').replace('<w:tblInd w:w="70"','<w:tblInd w:w="212"').replace('<w:gridCol w:w="14883"/>','<w:gridCol w:w="14955"/>').replace(/<w:tcW w:w="14883"/g,'<w:tcW w:w="14955"'))+x.slice(m.index+t.length);   // tabela solta (sem flutuar) para ficar logo abaixo do título
   });
   doc[1]=x;
   // campos variáveis do modelo vêm marcados em vermelho: no documento final tudo é preto
