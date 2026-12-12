@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.6.1</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.6.3</div>
 </section>
 
 </main>
@@ -1576,6 +1576,7 @@ function codSituacao(m){ const x=/\s(\d{1,2})\s*$/.exec(String(m.situacao||'').t
 function addMesesISO(iso,k){ const [y,mo,d]=iso.split('-').map(Number); const t=new Date(y,mo-1+k,1); const u=new Date(t.getFullYear(),t.getMonth()+1,0).getDate(); const q=x=>String(x).padStart(2,'0'); return t.getFullYear()+'-'+q(t.getMonth()+1)+'-'+q(Math.min(d,u)); }
 function perObs(tipo,ano,n){ if(tipo==='pq8') return {ini:ano+'-01-01',fim:ano+'-12-31'}; const p=periodoTri(ano,n); return {ini:p.ini,fim:p.fim}; }
 function saltouNoPeriodo(m,tipo,ano,n){ return (m.saltos||[]).filter(x=>x.ano===ano&&(tipo==='pq8'||x.tri===n)); }
+function dataLUlt(m,tipo,ano,n,antigo){ const P=saltouNoPeriodo(m,tipo,ano,n).map(x=>x.data).filter(Boolean).sort(); if(P.length) return P[P.length-1]; return obsFechado(tipo,ano,n)?(antigo||''):''; }   // coluna L: último salto no período; sem salto → em branco enquanto aberto, depois da data do último salto
 function obsFechado(tipo,ano,n){ const ab=_triAb(); if(!ab) return true; return (tipo==='pq8'?ano*4+4:ano*4+n)<ab.ano*4+ab.n; }
 function obsAutoLista(m,tipo,ano,n){
   const {ini,fim}=perObs(tipo,ano,n), cs=new Set(), sj=saltouNoPeriodo(m,tipo,ano,n);
@@ -1631,14 +1632,14 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   if(tipo==='pq7'){
     cab=`<tr>${th('A','rowspan="2"')}${th('B','rowspan="2"')}${th('C','rowspan="2"')}${th('D','colspan="2"')}${th('E','rowspan="2"')}${th('F','colspan="2"')}${th('G','rowspan="2"')}${th('H','colspan="2"')}${th('I','rowspan="2"')}${th('J','rowspan="2"')}${th('K','rowspan="2"')}${th('L','rowspan="2"')}${th('M','rowspan="2"')}</tr>
     <tr>${th('SA')}${th('SL')}${th('SA')}${th('SL')}${th('SA')}${th('SL')}</tr>`;
-    rows=ord.map(m=>{ const d=dadosTri(m,ano,n,triAberto); return `<tr>${td(esc(fmtPosto(m.posto)),pdf?'font-size:'+tamAjuste([{t:fmtPosto(m.posto)}],COLS[0],base78,2,3)+'pt':'')}${td(esc(nrPq78(m.nrPqdt)),pdf?'font-size:'+tamAjuste([{t:nrPq78(m.nrPqdt)}],COLS[1],base78,2,0.5)+'pt':'')}${td(nomeComGuerra(m,esc),'text-align:left;'+(pdf?(()=>{ const P=partesNome(m), t=tamAjuste(P,COLS[2],base78,1); return (cabe78(P,COLS[2],t,3)?'white-space:nowrap':'white-space:normal')+';font-size:'+t+'pt'; })():'white-space:normal'))}${td(d.D.sa)}${td(d.D.sl)}${td(d.D.quotas)}${td(d.Fsa)}${td(d.Fsl)}${td(d.G)}${td(d.H.sa)}${td(d.H.sl)}${td(d.I)}${td(d.J)}${td(esc(fmtPosto(d.K)))}${td(fmtDataBR4(d.L))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`; }).join('');
+    rows=ord.map(m=>{ const d=dadosTri(m,ano,n,triAberto); return `<tr>${td(esc(fmtPosto(m.posto)),pdf?'padding:0;font-size:'+tamAjuste([{t:fmtPosto(m.posto)}],COLS[0]+140,base78,2,4)+'pt':'')}${td(esc(nrPq78(m.nrPqdt)),pdf?'font-size:'+tamAjuste([{t:nrPq78(m.nrPqdt)}],COLS[1],base78,2,0.5)+'pt':'')}${td(nomeComGuerra(m,esc),'text-align:left;'+(pdf?(()=>{ const P=partesNome(m), t=tamAjuste(P,COLS[2],base78,1); return (cabe78(P,COLS[2],t,3)?'white-space:nowrap':'white-space:normal')+';font-size:'+t+'pt'; })():'white-space:normal'))}${td(d.D.sa)}${td(d.D.sl)}${td(d.D.quotas)}${td(d.Fsa)}${td(d.Fsl)}${td(d.G)}${td(d.H.sa)}${td(d.H.sl)}${td(d.I)}${td(d.J)}${td(esc(fmtPosto(d.K)))}${td(fmtDataBR4(dataLUlt(m,'pq7',ano,n,d.L)))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`; }).join('');
   } else {
     cab=`<tr>${th('A','rowspan="2"')}${th('B','rowspan="2"')}${th('C','rowspan="2"')}${th('D','colspan="2"')}${th('E','rowspan="2"')}${th('F (1º)','colspan="2"')}${th('G (2º)','colspan="2"')}${th('H (3º)','colspan="2"')}${th('I (4º)','colspan="2"')}${th('J','colspan="2"')}${th('K','rowspan="2"')}${th('L','colspan="2"')}${th('M','rowspan="2"')}${th('N','rowspan="2"')}${th('O','rowspan="2"')}${th('P','rowspan="2"')}${th('Q','rowspan="2"')}</tr>
     <tr>${'<th style="border:1px solid #000">SA</th><th style="border:1px solid #000">SL</th>'.repeat(6)}</tr>`;
     rows=ord.map(m=>{
       const t=[1,2,3,4].map(k=>dadosTri(m,ano,k,triAberto)), d4=t[3], D=dadosTri(m,ano,1,triAberto).D;
       const Jsa=t.reduce((a,x)=>a+x.Fsa,0), Jsl=t.reduce((a,x)=>a+x.Fsl,0), Kq=Math.max(0,d4.J-D.quotas);
-      return `<tr>${td(esc(fmtPosto(m.posto)),pdf?'font-size:'+tamAjuste([{t:fmtPosto(m.posto)}],COLS[0],base78,2,3)+'pt':'')}${td(esc(nrPq78(m.nrPqdt)),pdf?'font-size:'+tamAjuste([{t:nrPq78(m.nrPqdt)}],COLS[1],base78,2,0.5)+'pt':'')}${td(nomeComGuerra(m,esc),'text-align:left;'+(pdf?(()=>{ const P=partesNome(m), t=tamAjuste(P,COLS[2],base78,1); return (cabe78(P,COLS[2],t,3)?'white-space:nowrap':'white-space:normal')+';font-size:'+t+'pt'; })():'white-space:normal'))}${td(D.sa)}${td(D.sl)}${td(D.quotas)}${t.map(x=>td(x.Fsa)+td(x.Fsl)).join('')}${td(Jsa)}${td(Jsl)}${td(Kq)}${td(d4.H.sa)}${td(d4.H.sl)}${td(d4.I)}${td(d4.J)}${td(esc(d4.K))}${td(fmtDataBR4(d4.L))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`;
+      return `<tr>${td(esc(fmtPosto(m.posto)),pdf?'padding:0;font-size:'+tamAjuste([{t:fmtPosto(m.posto)}],COLS[0]+140,base78,2,4)+'pt':'')}${td(esc(nrPq78(m.nrPqdt)),pdf?'font-size:'+tamAjuste([{t:nrPq78(m.nrPqdt)}],COLS[1],base78,2,0.5)+'pt':'')}${td(nomeComGuerra(m,esc),'text-align:left;'+(pdf?(()=>{ const P=partesNome(m), t=tamAjuste(P,COLS[2],base78,1); return (cabe78(P,COLS[2],t,3)?'white-space:nowrap':'white-space:normal')+';font-size:'+t+'pt'; })():'white-space:normal'))}${td(D.sa)}${td(D.sl)}${td(D.quotas)}${t.map(x=>td(x.Fsa)+td(x.Fsl)).join('')}${td(Jsa)}${td(Jsl)}${td(Kq)}${td(d4.H.sa)}${td(d4.H.sl)}${td(d4.I)}${td(d4.J)}${td(esc(d4.K))}${td(fmtDataBR4(dataLUlt(m,'pq8',ano,4,d4.L)))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`;
     }).join('');
   }
   const dt=cfg.data?new Date(cfg.data+'T12:00:00'):new Date();
@@ -1723,12 +1724,12 @@ async function lerZipTudo(buf){
 function valoresPQ78(tipo,ano,n,lista,triAberto,esc){
   const ord=lista.slice().sort(cmpLista), chave=tipo==='pq7'?chaveTri(ano,n):ano+'-A';
   return ord.map(m=>{
-    const base=[m.posto,nrPq78(m.nrPqdt),{nome:m}];
+    const base=[fmtPosto(m.posto),nrPq78(m.nrPqdt),{nome:m}];
     const obs=obsPQ(m,chave,tipo,ano,n);
-    if(tipo==='pq7'){ const d=dadosTri(m,ano,n,triAberto); return [...base,d.D.sa,d.D.sl,d.D.quotas,d.Fsa,d.Fsl,d.G,d.H.sa,d.H.sl,d.I,d.J,fmtPosto(d.K),fmtDataBR4(d.L),obs]; }
+    if(tipo==='pq7'){ const d=dadosTri(m,ano,n,triAberto); return [...base,d.D.sa,d.D.sl,d.D.quotas,d.Fsa,d.Fsl,d.G,d.H.sa,d.H.sl,d.I,d.J,fmtPosto(d.K),fmtDataBR4(dataLUlt(m,'pq7',ano,n,d.L)),obs]; }
     const t=[1,2,3,4].map(k=>dadosTri(m,ano,k,triAberto)), d4=t[3], D=dadosTri(m,ano,1,triAberto).D;
     const Jsa=t.reduce((a,x)=>a+x.Fsa,0), Jsl=t.reduce((a,x)=>a+x.Fsl,0), Kq=Math.max(0,d4.J-D.quotas);
-    return [...base,D.sa,D.sl,D.quotas,...t.flatMap(x=>[x.Fsa,x.Fsl]),Jsa,Jsl,Kq,d4.H.sa,d4.H.sl,d4.I,d4.J,d4.K,fmtDataBR4(d4.L),obs];
+    return [...base,D.sa,D.sl,D.quotas,...t.flatMap(x=>[x.Fsa,x.Fsl]),Jsa,Jsl,Kq,d4.H.sa,d4.H.sl,d4.I,d4.J,d4.K,fmtDataBR4(dataLUlt(m,'pq8',ano,4,d4.L)),obs];
   });
 }
 async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
