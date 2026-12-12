@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.6.6</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.6.8</div>
 </section>
 
 </main>
@@ -681,7 +681,9 @@ function impedimentoEm(p,data){
   return (p.imped||[]).find(i=>i.de<=data && (impDura(i)||data<=i.ate))||null;
 }
 function desimpedir(p,data){ p.imped=(p.imped||[]).filter(i=>!(i.de<=data && (impDura(i)||data<=i.ate))); }
+const nbEP=t=>/^\s*cb\s+nb\s*$/i.test(String(t||''))?'Cb EP':t;   // não existe mais cabo NB: é cabo EP
 function migrar(p){
+  if(p.posto) p.posto=nbEP(p.posto); if(p.ultimoPosto) p.ultimoPosto=nbEP(p.ultimoPosto); if(p.snap&&typeof p.snap==='object') Object.values(p.snap).forEach(x=>{ if(x&&x.posto) x.posto=nbEP(x.posto); });
   if(p.situacao==='Scmt') p.situacao='SCmt';
   if(!Array.isArray(p.funcoes)) p.funcoes=p.funcao?[p.funcao]:[];
   delete p.funcao;
@@ -1247,7 +1249,7 @@ function nomeMk(m){
   return o+n.slice(p);
 }
 // versão sem acento e em maiúsculas, mantendo o mesmo tamanho (para achar o nome de guerra dentro do nome mesmo com acento/caixa diferentes)
-const fmtPosto=t=>String(t||'').trim().split(/\s+/).map(w=>/^(EV|EP|NB|CET|TC|CFST|CFC)$/i.test(w)?w.toUpperCase():w.toLowerCase().replace(/[a-zà-ú]/,c=>c.toUpperCase())).join(' ');
+const fmtPosto=t=>nbEP(String(t||'').trim()).trim().split(/\s+/).map(w=>/^(EV|EP|NB|CET|TC|CFST|CFC)$/i.test(w)?w.toUpperCase():w.toLowerCase().replace(/[a-zà-ú]/,c=>c.toUpperCase())).join(' ');
 const semAcentoLen=t=>Array.from(String(t||'')).map(c=>{ const x=c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase(); return x.length===1?x:c.toUpperCase(); }).join('');
 function acharGuerra(nome,guerra){
   const n=semAcentoLen(nome), g=semAcentoLen(guerra).replace(/\s+/g,' ').trim();
@@ -2466,7 +2468,7 @@ function cardMil(p,i){
     return `<div class="card" style="margin:6px 0 10px;box-shadow:inset 2px 2px 6px rgba(37,70,143,.12)">
         <div class="small">Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}${triUltimo(p)}</div>
         ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impDura(x)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span data-impsp style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${im.apr?'apresenta em '+fmtLongo(im.apr):dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>`:'';})()}
-        <div class="row" style="margin-bottom:0"><div style="flex:1"><label>Posto/Grad.<select data-i="${i}" data-c="posto">${(()=>{ const L=['Gen','Cel','TC','Maj','Cap','1º Ten','2º Ten','Asp','S Ten','1º Sgt','2º Sgt','3º Sgt','Cb','Cb NB','Sd EP','Sd EV','Aluno CFST']; const at=fmtPosto(p.posto||''); if(at&&!L.some(x=>fmtPosto(x)===at)) L.push(at); return L.map(x=>`<option ${fmtPosto(x)===at?'selected':''}>${esc(x)}</option>`).join(''); })()}</select></label></div>
+        <div class="row" style="margin-bottom:0"><div style="flex:1"><label>Posto/Grad.<select data-i="${i}" data-c="posto">${(()=>{ const L=['Gen','Cel','TC','Maj','Cap','1º Ten','2º Ten','Asp','S Ten','1º Sgt','2º Sgt','3º Sgt','Cb','Cb EP','Sd EP','Sd EV','Aluno CFST']; const at=fmtPosto(p.posto||''); if(at&&!L.some(x=>fmtPosto(x)===at)) L.push(at); return L.map(x=>`<option ${fmtPosto(x)===at?'selected':''}>${esc(x)}</option>`).join(''); })()}</select></label></div>
         <div style="flex:1.2"><label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label></div></div>
         <div class="row" style="margin-bottom:0"><div style="flex:2"><label>Nome completo<input type="text" data-i="${i}" data-c="nome" value="${esc(p.nome||'')}" autocapitalize="characters"></label></div>
         <div style="flex:1"><label>Nº PQDT<input type="text" inputmode="numeric" data-i="${i}" data-c="nrPqdt" value="${esc(p.nrPqdt||'')}"></label></div></div>
@@ -3199,12 +3201,13 @@ function cardMil(p,i){
       if(+r<6) continue; const row=A.G.linhas[r], nr=nrp(texto(getc(row,2))), m=nr&&mp[nr]; if(!m) continue; vistos.add(nr); atualizados++;
       { const sv=texto(getc(row,0)).trim().toLowerCase(), ap=String(m.situacao||'Pronto').trim().toLowerCase(), conhecida=['pronto','ms','cmt','scmt','adj cmdo','formação básica','curso dompsa','curso prec','curso salto livre','rtbs/rtms','rtms','fora - baixado'].includes(sv);
         if(sv!==ap&&(conhecida||ap!=='pronto')) setStr(A.G,row,0,m.situacao||'Pronto'); }
-      if(m.posto&&normPosto(texto(getc(row,1)))!==normPosto(m.posto)) setStr(A.G,row,1,m.posto);
+      if(m.posto&&(normPosto(texto(getc(row,1)))!==normPosto(m.posto)||nbEP(texto(getc(row,1)))!==texto(getc(row,1)))) setStr(A.G,row,1,m.posto);   // também troca "Cb NB" por "Cb EP" na planilha
       if(/^\d{4}-\d{2}-\d{2}$/.test(m.ultimo||'')) setNum(A.G,row,9,serial(m.ultimo));
       blocos(A.G,row,m,BG,'SA');
     }
     for(const r of Object.keys(A.L.linhas)){
       if(+r<6) continue; const row=A.L.linhas[r], nr=nrp(texto(getc(row,2))), m=nr&&mp[nr]; if(!m) continue;
+      if(m.posto&&nbEP(texto(getc(row,1)))!==texto(getc(row,1))) setStr(A.L,row,1,m.posto);   // "Cb NB" → "Cb EP" também na aba do Salto Livre
       const ls=(m.saltos||[]).filter(x=>x.tipo==='SL').map(x=>x.data).sort(); if(ls.length) setNum(A.L,row,5,serial(ls[ls.length-1]));
       blocos(A.L,row,m,BL,'SL');
     }
