@@ -1488,7 +1488,7 @@ async function pdfBlob(frag,paisagem,mg){
   for(let p=0;p<paginas;p++){
     const c=document.createElement('canvas'); c.width=Math.round(PW*ESC); c.height=Math.round(PH*ESC);
     const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);
-    if(uma){ const k=Math.min(1,area/Hc), dy=mg.vc?Math.max(0,(area-Hc*k)/2):0; g.drawImage(img,0,0,W,H,mg.l*ESC,(mg.t+dy)*ESC,W*k*ESC,H*k*ESC); }
+    if(uma){ const k=Math.min(1,area/Hc), dy=mg.vc?Math.max(0,(area-Hc*k)/2):0; const dx=(W-W*k)/2; g.drawImage(img,0,0,W,H,(mg.l+dx)*ESC,(mg.t+dy)*ESC,W*k*ESC,H*k*ESC); }
     else { const [sy,sh,rp]=pgs[p]; let dy=0; if(rp){ g.drawImage(img,0,thTop,W,thH,mg.l*ESC,mg.t*ESC,W*ESC,thH*ESC); dy=thH; } g.drawImage(img,0,sy,W,sh,mg.l*ESC,(mg.t+dy)*ESC,W*ESC,sh*ESC); }
     if(mg.cab){
       const S=ESC, x0=22*S, y0=22*S, x1=(PW-22)*S, y1=(PH-22)*S, hy=y0+54*S, c1=x0+78*S, c2=x1-110*S;
@@ -3819,9 +3819,9 @@ function cardMil(p,i){
     <tr>${T('<b>24</b>',1,1,ctr)}${T('<b>25</b>',1,1,ctr)}</tr>`;
     const asn=fechar?assinMsAv():null;
     let asnH=''; if(asn){ const AW=asn.assinW||300, AH=asn.assinH||100; let h=34, w=Math.round(h*AW/AH); if(w>120){ w=120; h=Math.round(120*AH/AW); } asnH=`<img src="${asn.assin}" style="width:${w}px;height:${h}px;display:block;margin:0 auto">`; }
-    const FOOT=`    <tr data-h="${asn?680:437}">${T(e(String(pq2.recPqd||'').replace(/^(\d{6})P?(?= |$)/,'$1P')),4,1,ctr)}${T('',4,1)}${T(asnH,3,1,ctr+';vertical-align:middle')}</tr>
+    const FOOT=`    <tr data-h="${asn?680:437}" style="height:${asn?45:29}px">${T(e(String(pq2.recPqd||'').replace(/^(\d{6})P?(?= |$)/,'$1P')),4,1,ctr)}${T('',4,1)}${T(asnH,3,1,ctr+';vertical-align:middle')}</tr>
     <tr>${T('<b>26 - REC PQD</b>',4,1,ctr)}${T('',4,1)}${T('<b>27- MS AV</b>',3,1,ctr)}</tr>`;
-    const TAB=`<table data-grid="${G.join(',')}" style="width:90%;margin:0 auto;border-collapse:collapse;table-layout:fixed">${cols}`;
+    const TAB=`<table data-grid="${G.join(',')}" style="width:90%;margin:0 auto;border-collapse:collapse;table-layout:fixed;line-height:1">${cols}`;
     const quebra='<div data-quebra="1" data-pg="1" style="height:1px"></div>';
     const fino=x=>dois?x.replace(/padding:2px 4px;/g,'padding:1px 4px;'):x;
     const PG='box-sizing:border-box;aspect-ratio:210/297;display:flex;flex-direction:column;padding-top:5%;padding-bottom:5%';
@@ -3917,7 +3917,7 @@ function cardMil(p,i){
         pq2Fin=pq2Fin.filter(y=>y.id!==it2.id); pq2Fin.push(it2); salvarFin(); renderFinPQ2(); entrarFin(it2.id); return;
       }
       if(b.dataset.aa==='pdf'){
-        await pdfOuImprimir(x.html,base,false,(/data-quebra/.test(x.html)?null:{uma:true}),()=>{ $('printArea').innerHTML=x.html; const t=document.title; document.title=base; window.print(); document.title=t; });
+        await pdfOuImprimir(x.html,base,false,(/data-quebra/.test(x.html)?null:{uma:true,l:17,r:17,t:19,b:19}),()=>{ $('printArea').innerHTML=x.html; const t=document.title; document.title=base; window.print(); document.title=t; });
       } else if(b.dataset.aa==='doc'){
         const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>PQ-2</title></head><body>'+x.html+'</body></html>';
         baixarArquivo(docxBlob(html,false),base+'.docx');
@@ -4595,7 +4595,7 @@ function cardMil(p,i){
     $('pq2PrevX').onclick=()=>{ $('pq2Prev').style.display='none'; $('pq2PrevBody').innerHTML=''; };
     $('pq2Pdf').onclick=async()=>{
       const nm2=nomeArquivo('pdf').replace('.pdf','');
-      await pdfOuImprimir(pq2Dados(),nm2,false,(/data-quebra/.test(pq2Dados())?null:{uma:true}),()=>{ $('printArea').innerHTML=pq2Dados(); const t=document.title; document.title=nm2; window.print(); document.title=t; });
+      await pdfOuImprimir(pq2Dados(),nm2,false,(/data-quebra/.test(pq2Dados())?null:{uma:true,l:17,r:17,t:19,b:19}),()=>{ $('printArea').innerHTML=pq2Dados(); const t=document.title; document.title=nm2; window.print(); document.title=t; });
     };
     $('pq2Doc').onclick=async()=>{
       const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>PQ-2</title></head><body>'+pq2Dados()+'</body></html>';
