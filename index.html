@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.0.6</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.0.9</div>
 </section>
 
 </main>
@@ -3995,9 +3995,8 @@ function cardMil(p,i){
     const CAP=44;                                  // aeronave grande: linhas que cabem na 1ª folha (altura padrão)
     const dois=grande && todos.length>21;           // poucos saltadores → folha única, como as aeronaves pequenas
     const total=dois?(todos.length>CAP?CAP+Math.max(25,todos.length-CAP+16):todos.length+25):todos.length+8;   // 8 em branco após o último saltador (menos só se a folha estiver cheia)   // 2ª folha: 8 em branco após o último nome; se tudo coube na 1ª, 17 em branco
-    const G=[130,198,144,154,92,136,346,300,250,125,125], GT=G.reduce((x,y)=>x+y,0);
+    const G=[112,230,144,154,92,136,332,260,290,125,125], GT=G.reduce((x,y)=>x+y,0);
     const cols='<colgroup>'+G.map(w=>`<col style="width:${(w*100/GT).toFixed(2)}%">`).join('')+'</colgroup>';
-    const obsFmt=v=>{ v=String(v||''); if(v.length>8&&v.includes(' ')){ const i=v.lastIndexOf(' '); return '<span style="font-size:7pt">'+e(v.slice(0,i))+'</span> <span style="font-size:9pt">'+e(v.slice(i+1))+'</span>'; } return e(v); };   // observação em negrito; se não cabe em uma linha (CH EQ PREC, AUX DOMPSA) a(s) palavra(s) inicial(is) ficam em fonte menor
     const T=(t,span,rs,st)=>`<td${span>1?` colspan="${span}"`:''}${rs>1?` rowspan="${rs}"`:''} style="border:1px solid #000;padding:2px 4px;${st||''}">${t===''?'&nbsp;':t}</td>`;
     const H=t=>T('<b>'+t+'</b>',1,2,'text-align:center');
     const nB=total-todos.length, X1=G.slice(0,4).reduce((x,y)=>x+y,0), X2=G.slice(0,8).reduce((x,y)=>x+y,0);
@@ -4007,7 +4006,7 @@ function cardMil(p,i){
     const dados=[];
     for(let i=0;i<total;i++){
       const r=todos[i]||{};
-      dados.push(`<tr style="font-size:10pt${(nB>0&&i>=todos.length)?';line-height:.85':''}"${(nB>0&&i>=todos.length)?' data-hx="245"':''}>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(e(r.nr||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(obsFmt(r.obs==='SALTADOR'?'':(r.obs||''))+(temNS(r)?(r.obs&&r.obs!=='SALTADOR'?' ':'')+'N/S':''),1,1,'text-align:center;font-weight:bold;white-space:nowrap')}${T('',1,1)}${T('',1,1)}</tr>`);
+      dados.push(`<tr style="font-size:10pt${(nB>0&&i>=todos.length)?';line-height:.85':''}"${(nB>0&&i>=todos.length)?' data-hx="245"':''}>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(e(r.nr||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center;font-weight:bold')}${T('',1,1)}${T('',1,1)}</tr>`);
     }
     const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center;white-space:nowrap')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center;white-space:nowrap'+(RESUMO_D[i].length>22?';font-size:9pt':''))}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
     const ctr='text-align:center';
@@ -4794,9 +4793,10 @@ function cardMil(p,i){
     });
     $('pq2Gerar').onclick=()=>{ if(pq2GerOk!==null&&pq2GerOk===pq2.mi){ verPQ2(); return; } pq2GerOk=pq2.mi; salvarPQ2(); $('pq2Baixar').style.display=''; $('pq2Gerar').textContent='Ver PQ-2'; $('pq2Baixar').scrollIntoView({behavior:'smooth',block:'end'}); };
     const verPQ2=(hh)=>{
-      const P=$('pq2Prev'), B=$('pq2PrevBody'), W=720;
-      B.innerHTML='<div id="pq2PrevPg" style="width:'+W+'px;background:#fff;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);transform-origin:top left">'+(typeof hh==='string'?hh:pq2Dados())+'</div>';
+      const P=$('pq2Prev'), B=$('pq2PrevBody'), HH=(typeof hh==='string'?hh:pq2Dados()), W=/data-quebra/.test(HH)?714:760;   // mesma largura útil do PDF (folha A4 menos as margens): a função não quebra em 2 linhas a mais que no PDF
+      B.innerHTML='<div id="pq2PrevPg" style="width:'+W+'px;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:12px;font-weight:400;letter-spacing:normal;line-height:normal;text-rendering:geometricPrecision;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);transform-origin:top left">'+HH+'</div>';
       P.style.display='flex';
+      B.querySelectorAll('tr[style*="font-size:10pt"]').forEach(tr=>{ tr.style.fontSize='9pt'; });   // só no Ver PQ-2: linhas dos saltadores em 9 pt (a tela é menor); PDF e Word continuam em 10 pt
       const pg=$('pq2PrevPg'), k=Math.min(1,(B.clientWidth-16)/(W+24));
       const h0=pg.offsetHeight; let ampl=false;
       const ajusta=()=>{ const kk=ampl?1:k; pg.style.transform='scale('+kk+')'; pg.style.marginBottom=(-(h0*(1-kk)))+'px'; pg.style.marginRight=ampl?'0':(-(W*(1-kk)))+'px'; };
