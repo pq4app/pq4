@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.1.9</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.2.0</div>
 </section>
 
 </main>
@@ -1141,7 +1141,7 @@ function registrarSalto(m,tipo,data,tri,somaCota,qtd){
   m.saltosTri=(Number(m.saltosTri)||0)+1;
   recalcUltimo(m);
   const k=tri.ano+'-'+tri.n; let cota=false;
-  if(somaCota!==false && !m.triCota[k]){ m.triCota[k]=1; m.quotas=(Number(m.quotas)||0)+1; cota=true; if(m.quotas>=20) m.prioridade=5; }
+  if(somaCota!==false && !m.triCota[k]){ m.triCota[k]=1; m.quotas=(Number(m.quotas)||0)+1; cota=true; if(m.quotas>=20){ if((Number(m.prioridade)||5)!==5) m.saltos[m.saltos.length-1].pa=Number(m.prioridade)||5; m.prioridade=5; } }
   return {cota};
 }
 function removerSalto(m,idx,tri){
@@ -1152,7 +1152,8 @@ function removerSalto(m,idx,tri){
   const k=sv.tipo==='SL'?'sl':'sa'; m[k]=Math.max(0,(Number(m[k])||0)-qv);
   if(sv.ano===tri.ano&&sv.tri===tri.n) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1);
   const key=sv.ano+'-'+sv.tri;
-  if(m.triCota[key] && !m.saltos.some(x=>x.ano===sv.ano&&x.tri===sv.tri)){ delete m.triCota[key]; m.quotas=Math.max(0,(Number(m.quotas)||0)-1); }
+  if(m.triCota[key] && !m.saltos.some(x=>x.ano===sv.ano&&x.tri===sv.tri)){ delete m.triCota[key]; m.quotas=Math.max(0,(Number(m.quotas)||0)-1); if(sv.pa!==undefined&&m.quotas<20) m.prioridade=sv.pa; }
+  else if(sv.pa!==undefined){ const o=m.saltos.find(x=>x.ano===sv.ano&&x.tri===sv.tri); if(o&&o.pa===undefined) o.pa=sv.pa; }
   recalcUltimo(m);
   // sem outro salto datado e o último era o removido: volta ao último que valia antes dele
   if(!(m.saltos||[]).some(x=>x&&x.data===sv.data)&&(m.ultimo===sv.data||sv.ua!==undefined)){ const rm=(m.saltos||[]).map(x=>x&&x.data).filter(Boolean).sort().pop()||''; if(sv.ua!==undefined&&sv.ua>rm){ m.ultimo=sv.ua; m.ultimoPosto=sv.up||m.ultimoPosto; } else if(rm){ m.ultimo=rm; m.ultimoPosto=postoEm(m,rm); } else if(m.ultimo===sv.data) m.ultimo=''; }
