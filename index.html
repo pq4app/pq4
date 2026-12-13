@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.9.6</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.9.7</div>
 </section>
 
 </main>
@@ -1701,7 +1701,7 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <p style="margin:0 0 0 30px">- Os demais interessados tomem conhecimento e providências decorrentes.</p>
   <div data-keep style="margin-top:28px"><div style="text-align:center"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:462px">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</span></div><div style="text-align:center;margin-top:8px">- Sem alteração</div>
   <div style="text-align:center;margin-top:24px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:405px">4ª PARTE – JUSTIÇA E DISCIPLINA</span></div><div style="text-align:center;margin-top:8px">- Sem alteração.</div>
-  <div style="text-align:center;margin-top:${cfg.sig?'12px':'40px'}">${sigHTML(cfg.sig)}<span style="display:inline-block">${cmtHTML(cfg.cmt,esc)}</span><br><span style="font-size:12pt;font-family:'Times New Roman',Times,serif">Comandante do ${esc(omDeste())}</span></div></div><div data-fim style="height:4px;background:rgb(254,254,253)"></div></div>`:`<div style="page-break-before:always"></div>
+  <div style="text-align:center;margin-top:${cfg.sig?'12px':'84px'}">${sigHTML(cfg.sig)}<span style="display:inline-block">${cmtHTML(cfg.cmt,esc)}</span><br><span style="font-size:12pt;font-family:'Times New Roman',Times,serif">Comandante do ${esc(omDeste())}</span></div></div><div data-fim style="height:4px;background:rgb(254,254,253)"></div></div>`:`<div style="page-break-before:always"></div>
   <div style="font-weight:bold;margin-top:6px">LEGENDA:</div>
   ${leg.map(([a,b])=>`<div style="display:flex;gap:10px"><b style="flex:0 0 18px">${a}</b><span>${esc(b)}</span></div>`).join('')}
   <div style="font-weight:bold;margin-top:8px">OBSERVAÇÃO:</div>
@@ -1711,7 +1711,7 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <p style="margin:0 0 0 30px">- Os demais interessados tomem conhecimento e providências decorrentes.</p>
   <div style="text-align:center;font-weight:bold;margin-top:10px">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</div><div style="text-align:center">Sem alteração.</div>
   <div style="text-align:center;font-weight:bold;margin-top:8px">4ª PARTE – JUSTIÇA E DISCIPLINA</div><div style="text-align:center">Sem alteração.</div>
-  <div style="text-align:center;margin-top:${cfg.sig?'8px':'36px'}">${sigHTML(cfg.sig)}${cmtHTML(cfg.cmt,esc)}<br>Comandante do ${esc(omDeste())}</div></div>`}`;
+  <div style="text-align:center;margin-top:${cfg.sig?'8px':'80px'}">${sigHTML(cfg.sig)}${cmtHTML(cfg.cmt,esc)}<br>Comandante do ${esc(omDeste())}</div></div>`}`;
 }
 
 
@@ -1766,7 +1766,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   h2[1]=comum(vermelhas(h2[1],[dia,mes,anoD,semR]).replace(/Quartel na Vila Militar, Rio de Janeiro-RJ, /,X(cfg.local||'')+', ').replace('-feira)',feira?'-feira)':')'));
   h1[1]=comum(vermelhas(h1[1],[nr,bi,dia,mesC,anoD]));
   // cabeçalho: tira o parágrafo vazio depois da caixa, para o texto subir (e não separa palavras com hífen no fim da linha)
-  [h1,h2].forEach(h=>{ const i=h[1].lastIndexOf('<w:p>'); if(i>0&&h[1].slice(i).endsWith('</w:p></w:hdr>')&&!/<w:drawing/.test(h[1].slice(i))) h[1]=h[1].slice(0,i)+'<w:p><w:pPr><w:pStyle w:val="Header"/><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:hdr>'; });
+  [h1,h2].forEach(h=>{ const i=h[1].lastIndexOf('<w:p>'); if(i>0&&h[1].slice(i).endsWith('</w:p></w:hdr>')&&!/<w:drawing/.test(h[1].slice(i))) h[1]=h[1].slice(0,i)+'<w:p><w:pPr><w:pStyle w:val="Header"/><w:spacing w:before="0" w:after="0" w:line="'+(h===h1?160:20)+'" w:lineRule="exact"/></w:pPr></w:p></w:hdr>'; });   // folhas 2 em diante: um espacinho entre a caixa do cabeçalho e a tabela
   { const st=get('word/settings.xml'); if(st&&typeof st[1]==='string') st[1]=st[1].replace(/<w:autoHyphenation w:val="(true|1|on)"\/>/,'<w:autoHyphenation w:val="false"/>'); }
   // corpo
   const doc=get('word/document.xml'); let x=doc[1];
@@ -1907,7 +1907,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   // espaço entre "Sem alteração." da 4ª parte e a assinatura do Cmt: um parágrafo só (o modelo tem vários vazios)
   { const i=x.lastIndexOf('Sem altera'); if(i>0){ const e0=x.indexOf('</w:p>',i)+6; const re=/<w:p[ >](?:(?!<\/w:p>)[\s\S])*<\/w:p>/y; re.lastIndex=e0; let m2, fimv=e0, n=0;
       while((m2=re.exec(x))){ if(/<w:drawing|<w:pict|<w:sectPr/.test(m2[0])||m2[0].replace(/<[^>]+>/g,'').trim()) break; fimv=re.lastIndex; n++; re.lastIndex=fimv; }
-      if(n>1) x=x.slice(0,e0)+'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="300" w:lineRule="exact"/></w:pPr></w:p>'+x.slice(fimv); } }
+      if(n>1||!cfg.sig) x=x.slice(0,e0)+'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="'+(cfg.sig?300:900)+'" w:lineRule="exact"/></w:pPr></w:p>'+x.slice(fimv); } }   // sem assinatura eletrônica: deixa ~3 linhas para o Cmt assinar a mão
   doc[1]=x;
   // campos variáveis do modelo vêm marcados em vermelho: no documento final tudo é preto
   arqs.forEach(a=>{ if(typeof a[1]==='string') a[1]=a[1].replace(/FF0000/gi,'000000'); });
