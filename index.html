@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.8.6</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.8.7</div>
 </section>
 
 </main>
@@ -1628,7 +1628,7 @@ let _mc78=null;
 function medePt(partes,pt){ if(!_mc78) _mc78=document.createElement('canvas').getContext('2d'); let w=0; partes.forEach(p=>{ _mc78.font=(p.b?'bold ':'')+(pt*100)+'px "Times New Roman","Liberation Serif",serif'; w+=_mc78.measureText(p.t).width/100; }); return w; }
 /* 3 pt de folga na largura: borda e arredondamento do texto não podem empurrar a última letra para outra linha */
 function cabe78(partes,tw,pt,folga){ return medePt(partes,pt)<=(tw-140)/20-folga; }
-function tamAjuste(partes,tw,base,passos,folga){ if(folga==null) folga=3; let t=base; for(let k=0;k<=passos;k++){ if(cabe78(partes,tw,t,folga)) return t; if(k<passos) t-=1; } return base; }   /* só reduz quando a redução faz caber em 1 linha; se mesmo reduzido não cabe, mantém o tamanho normal (quebra em 2 linhas) */
+function tamAjuste(partes,tw,base,passos,folga){ if(folga==null) folga=3; let t=base; for(let k=0;k<=passos;k++){ if(cabe78(partes,tw,t,folga)) return t; if(k<passos) t-=1; } return base<=8?base:t; }   /* PQ-8 (fonte 8): se nem reduzido cabe em 1 linha, mantém 8 e quebra em 2 linhas; PQ-7 (fonte 10): reduz 1 pt mesmo assim, para a quebra ficar menor */
 function partesNome(m){ return nomeComGuerra(m,x=>x).split(/(<b>.*?<\/b>)/).filter(Boolean).map(q=>/^<b>/.test(q)?{t:q.replace(/<\/?b>/g,''),b:true}:{t:q,b:false}); }
 function nrPq78(n){ return String(n==null?'':n).replace(/\D/g,'')||String(n||''); }
 function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
