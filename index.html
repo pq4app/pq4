@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.0.5</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.0.6</div>
 </section>
 
 </main>
@@ -3744,7 +3744,7 @@ function cardMil(p,i){
   const TEM_SACAPINO=a=>a==='KC-390'||a==='C-105';
   const ehPrimeiroAv=()=>/^\s*0*1\s*$/.test(String(pq2.nrOrdem||''));
   const obsUp=r=>String(r.obs||'SALTADOR').toUpperCase();
-  const NS_FUNS=['SALTADOR','MS AV','MS EQ','AUX MS','A1','A2','A3','OP INTER','SACA-PINO'];
+  const NS_FUNS=['SALTADOR','MS AV','MS EQ','SACA-PINO'];   // só quem salta tem N/S; auxiliares (AUX MS, A1, A2, A3, OP INTER, AUX PREC, AUX DOMPSA…) não saltam
   const nsKey=r=>String(r.nr||'').replace(/\D/g,'')||('n:'+String(r.nome||'').toUpperCase());
   const ehSaltFun=r=>{ const v=obsUp(r); return NS_FUNS.includes(v)||!(v in RANK_FUN); };
   const temNS=r=>!!(r&&ehSaltFun(r)&&pq2.ns&&pq2.ns[nsKey(r)]);
@@ -3997,6 +3997,7 @@ function cardMil(p,i){
     const total=dois?(todos.length>CAP?CAP+Math.max(25,todos.length-CAP+16):todos.length+25):todos.length+8;   // 8 em branco após o último saltador (menos só se a folha estiver cheia)   // 2ª folha: 8 em branco após o último nome; se tudo coube na 1ª, 17 em branco
     const G=[130,198,144,154,92,136,346,300,250,125,125], GT=G.reduce((x,y)=>x+y,0);
     const cols='<colgroup>'+G.map(w=>`<col style="width:${(w*100/GT).toFixed(2)}%">`).join('')+'</colgroup>';
+    const obsFmt=v=>{ v=String(v||''); if(v.length>8&&v.includes(' ')){ const i=v.lastIndexOf(' '); return '<span style="font-size:7pt">'+e(v.slice(0,i))+'</span> <span style="font-size:9pt">'+e(v.slice(i+1))+'</span>'; } return e(v); };   // observação em negrito; se não cabe em uma linha (CH EQ PREC, AUX DOMPSA) a(s) palavra(s) inicial(is) ficam em fonte menor
     const T=(t,span,rs,st)=>`<td${span>1?` colspan="${span}"`:''}${rs>1?` rowspan="${rs}"`:''} style="border:1px solid #000;padding:2px 4px;${st||''}">${t===''?'&nbsp;':t}</td>`;
     const H=t=>T('<b>'+t+'</b>',1,2,'text-align:center');
     const nB=total-todos.length, X1=G.slice(0,4).reduce((x,y)=>x+y,0), X2=G.slice(0,8).reduce((x,y)=>x+y,0);
@@ -4006,7 +4007,7 @@ function cardMil(p,i){
     const dados=[];
     for(let i=0;i<total;i++){
       const r=todos[i]||{};
-      dados.push(`<tr style="font-size:10pt${(nB>0&&i>=todos.length)?';line-height:.85':''}"${(nB>0&&i>=todos.length)?' data-hx="245"':''}>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(e(r.nr||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center')}${T('',1,1)}${T('',1,1)}</tr>`);
+      dados.push(`<tr style="font-size:10pt${(nB>0&&i>=todos.length)?';line-height:.85':''}"${(nB>0&&i>=todos.length)?' data-hx="245"':''}>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(e(r.nr||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(obsFmt(r.obs==='SALTADOR'?'':(r.obs||''))+(temNS(r)?(r.obs&&r.obs!=='SALTADOR'?' ':'')+'N/S':''),1,1,'text-align:center;font-weight:bold;white-space:nowrap')}${T('',1,1)}${T('',1,1)}</tr>`);
     }
     const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center;white-space:nowrap')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center;white-space:nowrap'+(RESUMO_D[i].length>22?';font-size:9pt':''))}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
     const ctr='text-align:center';
