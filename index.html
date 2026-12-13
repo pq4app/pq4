@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.2.3</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.2.4</div>
 </section>
 
 </main>
@@ -3914,6 +3914,8 @@ function cardMil(p,i){
     return String(h).padStart(2,'0')+String(m).padStart(2,'0')+' P';
   }
   const minHora=v=>{ const m=String(v||'').match(/^(\d{2})(\d{2}) P$/); return m?(+m[1])*60+(+m[2]):null; };
+  // campo 13: sempre "00H 20Min" (com espaço entre o H e os minutos; Min com M maiúsculo)
+  function fmtTVoo(v){ const t=String(v||'').trim(); const m=t.match(/^(\d{1,2})\s*h\s*(\d{1,2})\s*(?:m|min)?\.?$/i); if(m) return m[1].padStart(2,'0')+'H '+m[2].padStart(2,'0')+'Min'; return t.replace(/\s*min\b/i,'Min').replace(/(\d)h/i,'$1H'); }
   function calcTempo(){
     const a=minHora(pq2.hDecol), b=minHora(pq2.hPouso); if(a==null||b==null) return '';
     let t=b-a; if(t<0) t+=1440; if(t===0) return '';       // pouso depois da meia-noite soma 24h
@@ -4028,7 +4030,7 @@ function cardMil(p,i){
     <tr>${T(lbl('1 - DATA:','dataFmt'),4,1)}${T(lbl('2 - NR MISSÃO:','nrMissao'),3,1)}${T(lbl('3 - TIPO/NR AV:','tipoAv'),4,1)}</tr>
     <tr>${T(lbl('4 - NR ORDEM:','nrOrdem'),4,1)}${T(lbl('5 - COD MIS:','codigo'),3,1)}${T(lbl('6 - ZL:','zl'),4,1)}</tr>
     <tr>${T(lbl('7 - ALTU LÇMT:','altu'),4,1)}${T(lbl('8 - TIPO LÇMT:','tipoLcmt'),3,1)}${T(lbl('9 - NR PSG:','nrPsg'),4,1)}</tr>
-    <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),5,2,'vertical-align:middle;text-align:left;white-space:nowrap;font-size:'+(String(pq2.msAv||'').length>20?'9pt':'10pt'))}${T('<b>HORA</b>',1,2,ctr+';font-size:9pt;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(lbl('11 - POUSO:','hPouso'),2,1)}${T('<span style="white-space:nowrap"><b>13- TEMPO VÔO:</b> <span class="tvoo" style="font-size:11pt">'+e(String(pq2.tempoVoo||'').replace(/\s+/g,''))+'</span></span>',3,2,'vertical-align:middle;text-align:left')}</tr>
+    <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),5,2,'vertical-align:middle;text-align:left;white-space:nowrap;font-size:'+(String(pq2.msAv||'').length>20?'9pt':'10pt'))}${T('<b>HORA</b>',1,2,ctr+';font-size:9pt;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(lbl('11 - POUSO:','hPouso'),2,1)}${T('<span style="white-space:nowrap"><b>13- TEMPO VÔO:</b> <span class="tvoo" style="font-size:11pt">'+esc(fmtTVoo(pq2.tempoVoo))+'</span></span>',3,2,'vertical-align:middle;text-align:left')}</tr>
     <tr data-h="300">${T(lbl('12 - DECOLAGEM:','hDecol'),2,1)}</tr>
     <tr>${T('<b>14 - <span style="font-size:9pt">TRIPULAÇÃO:</span></b>',2,4,'padding:2px 1px;letter-spacing:-.3px;white-space:nowrap').replace('<td ','<td data-m0="1" ')}${T('<b>1P-</b> '+e(pq2.p1||''),4,1)}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>15 - UAE:</b></div>'+e(pq2.uae||''),2,4,'text-align:center;vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>16 - ADRM PART:</b></div>'+e(pq2.adrmPart||''),1,4,ctr+';vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>17 - ADRM CHEG:</b></div>'+e(pq2.adrmCheg||''),2,4,ctr+';vertical-align:middle;position:relative')}</tr>
     <tr>${T('<b>2P-</b> '+e(pq2.p2||''),4,1)}</tr>
@@ -4838,7 +4840,7 @@ function cardMil(p,i){
       B.innerHTML='<div id="pq2PrevPg" style="width:'+W+'px;background:#fff;letter-spacing:normal;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);transform-origin:top left">'+HH+'</div>';
       P.style.display='flex';
       B.querySelectorAll('tr[style*="font-size:10pt"]').forEach(tr=>{ tr.style.fontSize='9pt'; const o=tr.cells&&tr.cells[5]; if(o&&o.textContent.trim().length>8){ o.style.fontSize='8pt'; o.style.whiteSpace='nowrap'; } });   // só no Ver PQ-2: linhas dos saltadores em 9 pt (a tela é menor); PDF e Word continuam em 10 pt
-      B.querySelectorAll('.tvoo').forEach(sp=>{ const td=sp.closest('td'); if(td&&td.scrollWidth>td.clientWidth+1) { sp.textContent=sp.textContent.replace(/MIN$/,'Min'); if(td.scrollWidth>td.clientWidth+1) td.style.fontSize='9pt'; } });   // só se não couber: MIN → Min
+      B.querySelectorAll('.tvoo').forEach(sp=>{ const td=sp.closest('td'); if(td&&td.scrollWidth>td.clientWidth+1) td.style.fontSize='9pt'; });   // só no Ver PQ-2, e só se não couber
       const pg=$('pq2PrevPg'), k=Math.min(1,(B.clientWidth-16)/(W+24));
       const h0=pg.offsetHeight; let ampl=false;
       const ajusta=()=>{ const kk=ampl?1:k; pg.style.transform='scale('+kk+')'; pg.style.marginBottom=(-(h0*(1-kk)))+'px'; pg.style.marginRight=ampl?'0':(-(W*(1-kk)))+'px'; };
