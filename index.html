@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.9.1</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.9.2</div>
 </section>
 
 </main>
@@ -1801,11 +1801,11 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
     const val=v?v[i]:'';
     if(val&&val.nome) return nomeRuns(comTam(rp,tamAjuste(partesNome(val.nome),tcw[i],baseDe(rp),1,baseDe(rp)<=8?4:12)),val.nome);
     if(val===''||val==null) return mm.replace('<w:b/>','');
-    if(i===1||i===0||i===celulas.length-3) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),2,0.5,i===1)),val,false);   // posto, Nº Pqdt: reduz até 2 pontos quando não cabe em 1 linha
+    if(i===1||i===0||i===celulas.length-3) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],tipo==='pq8'?8:baseDe(rp),2,0.5,i===1)),val,false);   // posto, Nº Pqdt: reduz até 2 pontos quando não cabe em 1 linha
     if(i===celulas.length-1) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),baseDe(rp)<=8?0:1,0.5)),val,false);   // observação: reduz 1 ponto
     return mkRun(rp,val,false);
   })).join('')+'</w:tr>';
-  const linhaXml8=v=>{ const r=linhaXml0(v); return tipo==='pq8'?r.split('</w:tc>').map((q,k)=>k<=2?q:q.replace(/<w:sz w:val="\d+"\/>/g,'<w:sz w:val="16"/>').replace(/<w:szCs w:val="\d+"\/>/g,'<w:szCs w:val="16"/>')).join('</w:tc>'):r; };   // (posto, Nº Pqdt e nome — colunas 0 a 2 — vão a 7 só se assim couberem em 1 linha; o Nº Pqdt vai a 7 sempre que não couber em 8)   // PQ-8: toda a relação dos saltadores em tamanho 8
+  const linhaXml8=v=>{ const r=linhaXml0(v); return tipo==='pq8'?r.split('</w:tc>').map((q,k)=>(k<=2||k===celulas.length-3)?q:q.replace(/<w:sz w:val="\d+"\/>/g,'<w:sz w:val="16"/>').replace(/<w:szCs w:val="\d+"\/>/g,'<w:szCs w:val="16"/>')).join('</w:tc>'):r; };   // (posto, Nº Pqdt e nome — colunas 0 a 2 — vão a 7 só se assim couberem em 1 linha; o Nº Pqdt vai a 7 sempre que não couber em 8)   // PQ-8: toda a relação dos saltadores em tamanho 8
   const minimo=tipo==='pq7'?32:35;
   let novas=vals.map(linhaXml8).join('');
   for(let k=vals.length;k<minimo;k++) novas+=linhaXml8(null);
