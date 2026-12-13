@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.2.2</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.2.3</div>
 </section>
 
 </main>
@@ -4575,13 +4575,14 @@ function cardMil(p,i){
     pq2Fin=pq2Fin.filter(x=>x.id!==it.id); salvarFin();
     salvar(); try{ renderLista(); }catch(e){}
     sairFin(); avisar('PQ-2 finalizada e arquivada.');
+    try{ if(pq2.equipePadrao&&pq2.equipePadrao.__team){ delete pq2.equipePadrao.__team; salvarPQ2(); } }catch(e){}
     // última PQ-2 da escala arquivada: zera a escala e a PQ-2 aberta para a próxima (saltos e folgas continuam registrados)
     try{
       if(escalaAtual&&escalaAtual.data===it.dt&&escalaAtual.resultado&&escalaAtual.resultado.tipo==='saiu'&&!pq2Fin.some(y=>y.dt===it.dt)){
         escalaAtual=null; ultimo=null; trocados.clear(); manuais=[];
         try{localStorage.removeItem(KEY_ESC);}catch(e){}
         try{ $('resultado').innerHTML=''; }catch(e){}
-        const zera=o=>{ o.lista=[]; o.origens=[]; o.ns={}; o.nsProc=[]; };
+        const zera=o=>{ o.lista=[]; o.origens=[]; o.ns={}; o.nsProc=[]; o.prec={}; PREC_CAMPOS.forEach(([k])=>{ o.prec[k]=pessoaVazia(k); }); };
         if(pq2&&pq2.aer===it.aer&&(!pq2.data||pq2.data===it.dt)) zera(pq2);
         if(pq2&&pq2.por) Object.keys(pq2.por).forEach(k=>{ const o=pq2.por[k]; if(o&&o.aer===it.aer&&(!o.data||o.data===it.dt)) zera(o); });
         salvarPQ2(); renderLista(); renderSaiu(); renderEscalasPQ2(); renderPQ2();
