@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.1.7</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.1.9</div>
 </section>
 
 </main>
@@ -1135,7 +1135,7 @@ function registrarSalto(m,tipo,data,tri,somaCota,qtd){
   tipo=tipo==='SL'?'SL':'SA';
   m.saltos=m.saltos||[]; m.triCota=m.triCota||{};
   { const ab=_triAb(); if(ab&&tri.ano*4+tri.n<ab.ano*4+ab.n) m.aj11={ano:ab.ano,n:ab.n}; }
-  m.saltos.push(qtd>1?{data,tipo,tri:tri.n,ano:tri.ano,qtd}:{data,tipo,tri:tri.n,ano:tri.ano});
+  { const ua=m.ultimo||'', up=m.ultimoPosto||''; const sv={data,tipo,tri:tri.n,ano:tri.ano}; if(qtd>1) sv.qtd=qtd; if(!(m.saltos||[]).some(x=>x&&x.data===ua)&&ua&&ua!==data){ sv.ua=ua; sv.up=up; } m.saltos.push(sv); }
   m.total=(Number(m.total)||0)+qtd;
   m[tipo==='SL'?'sl':'sa']=(Number(m[tipo==='SL'?'sl':'sa'])||0)+qtd;
   m.saltosTri=(Number(m.saltosTri)||0)+1;
@@ -1154,6 +1154,8 @@ function removerSalto(m,idx,tri){
   const key=sv.ano+'-'+sv.tri;
   if(m.triCota[key] && !m.saltos.some(x=>x.ano===sv.ano&&x.tri===sv.tri)){ delete m.triCota[key]; m.quotas=Math.max(0,(Number(m.quotas)||0)-1); }
   recalcUltimo(m);
+  // sem outro salto datado e o último era o removido: volta ao último que valia antes dele
+  if(!(m.saltos||[]).some(x=>x&&x.data===sv.data)&&(m.ultimo===sv.data||sv.ua!==undefined)){ const rm=(m.saltos||[]).map(x=>x&&x.data).filter(Boolean).sort().pop()||''; if(sv.ua!==undefined&&sv.ua>rm){ m.ultimo=sv.ua; m.ultimoPosto=sv.up||m.ultimoPosto; } else if(rm){ m.ultimo=rm; m.ultimoPosto=postoEm(m,rm); } else if(m.ultimo===sv.data) m.ultimo=''; }
 }
 
 /* ===== Períodos dos trimestres (calendário padrão + avisos do escalão superior) ===== */
@@ -2893,7 +2895,7 @@ function cardMil(p,i){
   const histTxt=l=>l.res==='saltou'?'Saltou ('+l.tipo+')':(l.res==='mao'?'Salto ('+l.tipo+')':HI_RES[l.res][1]);
   function histCorpo(m){
     const L=histLinhas(m);
-    return `<div style="position:relative;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(fmtPosto(m.posto))} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)} · Cotas ${m.quotas}</span></div><div class="small" style="font-size:11px;margin:2px -28px 0 0"><span>Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Último ${dataBR(m.ultimo)}${(()=>{ const u=(m.saltos||[]).find(x=>x.data===m.ultimo); return u?' ('+u.tri+'º tri '+String(u.ano).slice(2)+')':''; })()}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>`
+    return `<div style="position:relative;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(fmtPosto(m.posto))} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)}</span></div><div class="small" style="font-size:11px;margin:2px -28px 0 0"><span>Cotas ${m.quotas} · Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Último ${dataBR(m.ultimo)}${(()=>{ const u=(m.saltos||[]).find(x=>x.data===m.ultimo); return u?' ('+u.tri+'º tri '+String(u.ano).slice(2)+')':''; })()}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>`
       +histGruposHTML(m,L)+`<button class="primary" data-hpdf style="margin-top:12px">Baixar PDF</button></div>`;
   }
   function histPdfHTML(m){
