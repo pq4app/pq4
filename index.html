@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.8.8</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.9.0</div>
 </section>
 
 </main>
@@ -1628,7 +1628,7 @@ let _mc78=null;
 function medePt(partes,pt){ if(!_mc78) _mc78=document.createElement('canvas').getContext('2d'); let w=0; partes.forEach(p=>{ _mc78.font=(p.b?'bold ':'')+(pt*100)+'px "Times New Roman","Liberation Serif",serif'; w+=_mc78.measureText(p.t).width/100; }); return w; }
 /* 3 pt de folga na largura: borda e arredondamento do texto não podem empurrar a última letra para outra linha */
 function cabe78(partes,tw,pt,folga){ return medePt(partes,pt)<=(tw-140)/20-folga; }
-function tamAjuste(partes,tw,base,passos,folga){ if(folga==null) folga=3; let t=base; for(let k=0;k<=passos;k++){ if(cabe78(partes,tw,t,folga)) return t; if(k<passos) t-=1; } return base<=8?base:t; }   /* PQ-8 (fonte 8): se nem reduzido cabe em 1 linha, mantém 8 e quebra em 2 linhas; PQ-7 (fonte 10): reduz 1 pt mesmo assim, para a quebra ficar menor */
+function tamAjuste(partes,tw,base,passos,folga,livre){ if(folga==null) folga=3; if(base<=8&&!livre) return base; let t=base; for(let k=0;k<=passos;k++){ if(cabe78(partes,tw,t,folga)) return t; if(k<passos) t-=1; } return (base<=8&&!livre)?base:t; }   /* PQ-8 (fonte 8): se nem reduzido cabe em 1 linha, mantém 8 e quebra em 2 linhas; PQ-7 (fonte 10): reduz 1 pt mesmo assim, para a quebra ficar menor */
 function partesNome(m){ return nomeComGuerra(m,x=>x).split(/(<b>.*?<\/b>)/).filter(Boolean).map(q=>/^<b>/.test(q)?{t:q.replace(/<\/?b>/g,''),b:true}:{t:q,b:false}); }
 function nrPq78(n){ return String(n==null?'':n).replace(/\D/g,'')||String(n||''); }
 function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
@@ -1641,14 +1641,14 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   if(tipo==='pq7'){
     cab=`<tr>${th('A','rowspan="2"')}${th('B','rowspan="2"')}${th('C','rowspan="2"')}${th('D','colspan="2"')}${th('E','rowspan="2"')}${th('F','colspan="2"')}${th('G','rowspan="2"')}${th('H','colspan="2"')}${th('I','rowspan="2"')}${th('J','rowspan="2"')}${th('K','rowspan="2"')}${th('L','rowspan="2"')}${th('M','rowspan="2"')}</tr>
     <tr>${th('SA')}${th('SL')}${th('SA')}${th('SL')}${th('SA')}${th('SL')}</tr>`;
-    rows=ord.map(m=>{ const d=dadosTri(m,ano,n,triAberto); return `<tr>${td(esc(fmtPosto(m.posto)),pdf?'padding:0;font-size:'+tamAjuste([{t:fmtPosto(m.posto)}],COLS[0]+140,base78,2,4)+'pt':'')}${td(esc(nrPq78(m.nrPqdt)),pdf?'font-size:'+tamAjuste([{t:nrPq78(m.nrPqdt)}],COLS[1],base78,2,0.5)+'pt':'')}${td(nomeComGuerra(m,esc),'text-align:left;'+(pdf?(()=>{ const P=partesNome(m), t=tamAjuste(P,COLS[2],base78,base78>8?1:0); return (cabe78(P,COLS[2],t,3)?'white-space:nowrap':'white-space:normal')+';font-size:'+t+'pt'; })():'white-space:normal'))}${td(d.D.sa)}${td(d.D.sl)}${td(d.D.quotas)}${td(d.Fsa)}${td(d.Fsl)}${td(d.G)}${td(d.H.sa)}${td(d.H.sl)}${td(d.I)}${td(d.J)}${td(esc(fmtPosto(d.K)))}${td(fmtDataBR4(dataLUlt(m,'pq7',ano,n,d.L)))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`; }).join('');
+    rows=ord.map(m=>{ const d=dadosTri(m,ano,n,triAberto); return `<tr>${td(esc(fmtPosto(m.posto)),pdf?'padding:0;font-size:'+tamAjuste([{t:fmtPosto(m.posto)}],COLS[0]+140,base78,2,4)+'pt':'')}${td(esc(nrPq78(m.nrPqdt)),pdf?'font-size:'+tamAjuste([{t:nrPq78(m.nrPqdt)}],COLS[1],base78,base78<=8?1:2,0.5,true)+'pt':'')}${td(nomeComGuerra(m,esc),'text-align:left;'+(pdf?(()=>{ const P=partesNome(m), t=tamAjuste(P,COLS[2],base78,base78>8?1:0); return (cabe78(P,COLS[2],t,3)?'white-space:nowrap':'white-space:normal')+';font-size:'+t+'pt'; })():'white-space:normal'))}${td(d.D.sa)}${td(d.D.sl)}${td(d.D.quotas)}${td(d.Fsa)}${td(d.Fsl)}${td(d.G)}${td(d.H.sa)}${td(d.H.sl)}${td(d.I)}${td(d.J)}${td(esc(fmtPosto(d.K)))}${td(fmtDataBR4(dataLUlt(m,'pq7',ano,n,d.L)))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`; }).join('');
   } else {
     cab=`<tr>${th('A','rowspan="2"')}${th('B','rowspan="2"')}${th('C','rowspan="2"')}${th('D','colspan="2"')}${th('E','rowspan="2"')}${th('F (1º)','colspan="2"')}${th('G (2º)','colspan="2"')}${th('H (3º)','colspan="2"')}${th('I (4º)','colspan="2"')}${th('J','colspan="2"')}${th('K','rowspan="2"')}${th('L','colspan="2"')}${th('M','rowspan="2"')}${th('N','rowspan="2"')}${th('O','rowspan="2"')}${th('P','rowspan="2"')}${th('Q','rowspan="2"')}</tr>
     <tr>${'<th style="border:1px solid #000">SA</th><th style="border:1px solid #000">SL</th>'.repeat(7)}</tr>`;
     rows=ord.map(m=>{
       const t=[1,2,3,4].map(k=>dadosTri(m,ano,k,triAberto)), d4=t[3], D=dadosTri(m,ano,1,triAberto).D;
       const Jsa=t.reduce((a,x)=>a+x.Fsa,0), Jsl=t.reduce((a,x)=>a+x.Fsl,0), Kq=Math.max(0,d4.J-D.quotas);
-      return `<tr>${td(esc(fmtPosto(m.posto)),pdf?'padding:0;font-size:'+tamAjuste([{t:fmtPosto(m.posto)}],COLS[0]+140,base78,2,4)+'pt':'')}${td(esc(nrPq78(m.nrPqdt)),pdf?'font-size:'+tamAjuste([{t:nrPq78(m.nrPqdt)}],COLS[1],base78,2,0.5)+'pt':'')}${td(nomeComGuerra(m,esc),'text-align:left;'+(pdf?(()=>{ const P=partesNome(m), t=tamAjuste(P,COLS[2],base78,base78>8?1:0); return (cabe78(P,COLS[2],t,3)?'white-space:nowrap':'white-space:normal')+';font-size:'+t+'pt'; })():'white-space:normal'))}${td(D.sa)}${td(D.sl)}${td(D.quotas)}${t.map(x=>td(x.Fsa)+td(x.Fsl)).join('')}${td(Jsa)}${td(Jsl)}${td(Kq)}${td(d4.H.sa)}${td(d4.H.sl)}${td(d4.I)}${td(d4.J)}${td(esc(d4.K))}${td(fmtDataBR4(dataLUlt(m,'pq8',ano,4,d4.L)))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`;
+      return `<tr>${td(esc(fmtPosto(m.posto)),pdf?'padding:0;font-size:'+tamAjuste([{t:fmtPosto(m.posto)}],COLS[0]+140,base78,2,4)+'pt':'')}${td(esc(nrPq78(m.nrPqdt)),pdf?'font-size:'+tamAjuste([{t:nrPq78(m.nrPqdt)}],COLS[1],base78,base78<=8?1:2,0.5,true)+'pt':'')}${td(nomeComGuerra(m,esc),'text-align:left;'+(pdf?(()=>{ const P=partesNome(m), t=tamAjuste(P,COLS[2],base78,base78>8?1:0); return (cabe78(P,COLS[2],t,3)?'white-space:nowrap':'white-space:normal')+';font-size:'+t+'pt'; })():'white-space:normal'))}${td(D.sa)}${td(D.sl)}${td(D.quotas)}${t.map(x=>td(x.Fsa)+td(x.Fsl)).join('')}${td(Jsa)}${td(Jsl)}${td(Kq)}${td(d4.H.sa)}${td(d4.H.sl)}${td(d4.I)}${td(d4.J)}${td(esc(d4.K))}${td(fmtDataBR4(dataLUlt(m,'pq8',ano,4,d4.L)))}${td(esc(obsPQ(m,chave,tipo,ano,n)))}</tr>`;
     }).join('');
   }
   const dt=cfg.data?new Date(cfg.data+'T12:00:00'):new Date();
@@ -1797,17 +1797,18 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   const baseDe=rp=>{ const q=/<w:sz w:val="(\d+)"/.exec(rp); return q?(+q[1])/2:10; };
   const comTam=(rp,pt)=>pt===baseDe(rp)?rp:(/<w:sz w:val/.test(rp)?rp.replace(/<w:sz w:val="\d+"\/>/,'<w:sz w:val="'+pt*2+'"/>').replace(/<w:szCs w:val="\d+"\/>/,'<w:szCs w:val="'+pt*2+'"/>'):rp+'<w:sz w:val="'+pt*2+'"/><w:szCs w:val="'+pt*2+'"/>');
   const esq=c=>/<w:jc /.test(c)?c.replace(/<w:jc [^>]*\/>/,'<w:jc w:val="left"/>'):c.replace(/(<w:pPr>(?:(?!<\/w:pPr>).)*?)(<w:rPr>)/s,'$1<w:jc w:val="left"/>$2');   // nome sempre alinhado à esquerda (não justificado)
-  const linhaXml=v=>cab+celulas.map((c,i)=>(v&&v[i]&&v[i].nome?esq(c):c).replace(runVazio,(mm,rp)=>{
+  const linhaXml0=v=>cab+celulas.map((c,i)=>(v&&v[i]&&v[i].nome?esq(c):c).replace(runVazio,(mm,rp)=>{
     const val=v?v[i]:'';
     if(val&&val.nome) return nomeRuns(comTam(rp,tamAjuste(partesNome(val.nome),tcw[i],baseDe(rp),baseDe(rp)>8?1:0,12)),val.nome);
     if(val===''||val==null) return mm.replace('<w:b/>','');
-    if(i===1||i===0||i===celulas.length-3) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),2,0.5)),val,false);   // posto, Nº Pqdt: reduz até 2 pontos quando não cabe em 1 linha
+    if(i===1||i===0||i===celulas.length-3) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),(i===1&&baseDe(rp)<=8)?1:2,0.5,i===1)),val,false);   // posto, Nº Pqdt: reduz até 2 pontos quando não cabe em 1 linha
     if(i===celulas.length-1) return mkRun(comTam(rp,tamAjuste([{t:String(val)}],tcw[i],baseDe(rp),1,0.5)),val,false);   // observação: reduz 1 ponto
     return mkRun(rp,val,false);
   })).join('')+'</w:tr>';
+  const linhaXml8=v=>{ const r=linhaXml0(v); return tipo==='pq8'?r.split('</w:tc>').map((q,k)=>k===1?q:q.replace(/<w:sz w:val="\d+"\/>/g,'<w:sz w:val="16"/>').replace(/<w:szCs w:val="\d+"\/>/g,'<w:szCs w:val="16"/>')).join('</w:tc>'):r; };   // (o Nº Pqdt, coluna 2, pode ir a 7 para não quebrar o número)   // PQ-8: toda a relação dos saltadores em tamanho 8
   const minimo=tipo==='pq7'?32:35;
-  let novas=vals.map(linhaXml).join('');
-  for(let k=vals.length;k<minimo;k++) novas+=linhaXml(null);
+  let novas=vals.map(linhaXml8).join('');
+  for(let k=vals.length;k<minimo;k++) novas+=linhaXml8(null);
   const tabNova=tabXml.slice(0,rows[rows.length-1].index)+novas+tabXml.slice(iM+'<!--DATAEND-->'.length);
   x=x.slice(0,T.index)+tabNova+x.slice(T.index+tabXml.length);
   // campos vermelhos do corpo (nº do aditamento / BI / ano, e período)
