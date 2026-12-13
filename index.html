@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.9.5</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.9.6</div>
 </section>
 
 </main>
@@ -1779,7 +1779,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
   x=x.replace(/<w:p[ >](?:(?!<\/w:p>)[\s\S])*<\/w:p>/g,pp=>{ const tx=pp.replace(/<[^>]+>/g,''); if(!/^\s*-\s*(Secretaria providencie|Os demais interessados)/.test(tx)) return pp;
     return pp.replace(/<w:tabs>[\s\S]*?<\/w:tabs>/,'').replace(/<w:ind [^>]*\/>/,'<w:ind w:left="851" w:firstLine="0" w:right="397"/>').replace(/<w:tab\/>/g,'').replace(/<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:t[^>]*>\s+<\/w:t><\/w:r>/g,'').replace(/(<w:t[^>]*>)\s+(?=-)/,'$1'); });
   x=x.replace(/<w:p[ >](?:(?!<\/w:p>)[\s\S])*<\/w:p>/g,pp=>{ if(pp.replace(/<[^>]+>/g,'').trim()!=='Em consequência:') return pp;   // PQ-8: falta o traço e há espaço extra
-    return pp.replace(/<w:ind [^>]*\/>/,'<w:ind w:firstLine="284" w:right="0"/>').replace(/<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:t[^>]*>\s+<\/w:t><\/w:r>/,'').replace('<w:t>Em consequência:','<w:t>- Em consequência:'); });   // tira também os espaços em branco usados para empurrar o texto
+    return pp.replace(/<w:ind [^>]*\/>/,(tipo==='pq8'?'<w:spacing w:before="380" w:after="0"/>':'')+'<w:ind w:firstLine="284" w:right="0"/>').replace(/<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:t[^>]*>\s+<\/w:t><\/w:r>/,'').replace('<w:t>Em consequência:','<w:t>- Em consequência:'); });   // tira também os espaços em branco usados para empurrar o texto
    // é o verbo (eu publico), sem acento
   { const o=obsPeriodos(ano,n); if(o.ant) x=x.replace(/Antecipado o Plano de Provas de Saltos no trimestre considerado;?/,X(o.ant)); if(o.pro) x=x.replace(/Prorrogado o Plano de Provas de Salto para o trimestre considerado;?/,X(o.pro)); }
   // tabela principal (a maior)
