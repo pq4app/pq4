@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.0.2</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.0.5</div>
 </section>
 
 </main>
@@ -1849,7 +1849,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
       out+=seg.slice(pos); x=x.slice(0,i0)+out+x.slice(j0); } }
   // parágrafo vazio antes da tabela de nomes: fica no alto da folha 2 e afasta a tabela do cabeçalho; encolhe
   { const j1=x.indexOf('>SA<'), i1=j1<0?-1:x.lastIndexOf('<w:tbl>',j1), ps=i1<0?-1:x.lastIndexOf('<w:p>',i1);
-    if(ps>0&&x.slice(ps,i1).endsWith('</w:p>')&&!x.slice(ps,i1).replace(/<[^>]+>/g,'').trim()&&!/<w:drawing|<w:pict/.test(x.slice(ps,i1))) x=x.slice(0,ps)+'<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="0" w:line="40" w:lineRule="exact"/></w:pPr></w:p>'+x.slice(i1); }
+    if(ps>0&&x.slice(ps,i1).endsWith('</w:p>')&&!x.slice(ps,i1).replace(/<[^>]+>/g,'').trim()&&!/<w:drawing|<w:pict/.test(x.slice(ps,i1))) { const ant=x.slice(0,ps), tb=x.slice(i1), tb2=tb.replace(/<w:pPr>((?:<w:pStyle [^>]*\/>)?(?:<w:keepNext\/>)?(?:<w:keepLines\/>)?)/,'<w:pPr>$1<w:pageBreakBefore/>'); x=ant+(tb2!==tb?tb2:'<w:p><w:pPr><w:pageBreakBefore/><w:spacing w:before="0" w:after="0" w:line="40" w:lineRule="exact"/></w:pPr></w:p>'+tb); } }   // a quebra de folha vai no 1º parágrafo da própria tabela (sem parágrafo vazio): a folha 2 fica com a mesma distância do cabeçalho que a folha 3
   // sem rubrica: a célula do canto fica com um parágrafo vazio só (os parágrafos vazios do modelo deixavam o cabeçalho mais alto e empurravam o texto da folha 1)
   if(!cfg.sig){ ['word/header1.xml','word/header2.xml'].forEach(hn=>{ const h=get(hn); if(!h||typeof h[1]!=='string') return; const tc=h[1].lastIndexOf('<w:tc>'); if(tc<0) return; const pi=h[1].indexOf('<w:p>',tc), pe=h[1].indexOf('</w:tc>',pi); if(pi<0||pe<0) return; h[1]=h[1].slice(0,pi)+'<w:p><w:pPr><w:pStyle w:val="Header"/><w:spacing w:before="0" w:after="0"/><w:jc w:val="center"/></w:pPr></w:p>'+h[1].slice(pe); }); }
   // rubrica do Cmt no retângulo do canto superior direito de todas as folhas
@@ -1892,22 +1892,21 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
     const solta=h=>h.replace(/<w:tblpPr [^>]*\/>/,'').replace(/<w:tblOverlap [^>]*\/>/,'');
     const head=t.slice(0,t.indexOf('<w:tr')), fim='</w:tbl>';
     let novo;
-    const kn=r=>r.replace(/(<w:pPr>(?:<w:pStyle [^>]*\/>)?)/g,'$1<w:keepNext/>').replace(/<w:keepNext\/>(<w:keepNext\/>)+/g,'<w:keepNext/>'), juntaLinhas=rs=>rs;
-    const par0=(tit,antes)=>par(tit,false,antes).replace('<w:keepNext/>','');   // legenda: bloco único (tabela de 1 linha indivisível) em vez de linhas coladas por "manter com a próxima", que o Word 2007 desenhava duplicado
-    const emb=inner=>'<w:tbl><w:tblPr><w:tblW w:w="15663" w:type="dxa"/><w:tblInd w:w="0" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid><w:gridCol w:w="15663"/></w:tblGrid><w:tr><w:trPr><w:cantSplit w:val="true"/></w:trPr><w:tc><w:tcPr><w:tcW w:w="15663" w:type="dxa"/></w:tcPr>'+inner+'<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p></w:tc></w:tr></w:tbl>';   // legenda nunca quebra entre folhas: todas as linhas ficam coladas
+    const kn=r=>r.replace(/(<w:pPr>(?:<w:pStyle [^>]*\/>)?)/g,'$1<w:keepNext/>').replace(/<w:keepNext\/>(<w:keepNext\/>)+/g,'<w:keepNext/>'), juntaLinhas=rs=>rs.map((r,i)=>i<rs.length-1?kn(r):r);
     if(/^(LEGENDAS?|OBSERVAÇÃO):$/.test(txt(rows[0]))&&nTc(rows[0])===1){   // PQ-7: título dentro da 1ª linha da tabela
       const leg=/^LEGENDA/.test(txt(rows[0])), h2=leg?head.replace('<w:gridCol w:w="1134"/>','<w:gridCol w:w="496"/>').replace('<w:gridCol w:w="14317"/>','<w:gridCol w:w="14955"/>'):solta(head).replace('<w:tblW w:w="15379"','<w:tblW w:w="15451"').replace('<w:tblInd w:w="70"','<w:tblInd w:w="212"').replace('<w:gridCol w:w="14883"/>','<w:gridCol w:w="14955"/>');
       let corpo=rows.slice(1).join(''); if(!leg) corpo=corpo.replace(/<w:tcW w:w="14883"/g,'<w:tcW w:w="14955"'); else corpo=corpo.replace(/<w:tcW w:w="1134"/g,'<w:tcW w:w="496"').replace(/<w:tcW w:w="14317"/g,'<w:tcW w:w="14955"');   // coluna das letras (A, B, C…) estreita, igual à da PQ-8
-      if(leg){ corpo=juntaLinhas(corpo.match(/<w:tr[ >].*?<\/w:tr>/gs)||[corpo]).join(''); novo=emb(par0('LEGENDA:',540)+solta(h2)+corpo+fim); }   // legenda logo abaixo dos saltadores (2 a 3 linhas de espaço) se couber inteira; senão vai inteira para a folha seguinte
+      if(leg){ corpo=juntaLinhas(corpo.match(/<w:tr[ >].*?<\/w:tr>/gs)||[corpo]).join(''); novo=par('LEGENDA:',false,540)+h2+corpo+fim; }   // legenda logo abaixo dos saltadores (2 a 3 linhas de espaço) se couber inteira; senão vai inteira para a folha seguinte
       else novo=par(txt(rows[0]),true)+h2+corpo+fim;
     } else {   // PQ-8: legendas e observações vêm numa tabela só: separa em duas, uma por folha
       const k=rows.findIndex(r=>/^OBSERVAÇÃO:$/.test(txt(r))&&nTc(r)===1); if(k<0) return;
       const leg=rows.slice(0,k).filter(r=>!(nTc(r)===1&&(!txt(r)||/^LEGENDAS?:?$/i.test(txt(r))))), obs=rows.slice(k+1), h2=solta(head).replace('<w:tblW w:w="15592"','<w:tblW w:w="15451"').replace('<w:gridCol w:w="15096"/>','<w:gridCol w:w="14955"/>').replace(/<w:tblInd w:w="\d+"/,'<w:tblInd w:w="212"'), ajl=q=>q.replace(/<w:tcW w:w="15096"/g,'<w:tcW w:w="14955"');   // mesma largura da PQ-7: a borda não fica colada na borda da folha
       const legK=juntaLinhas(leg).join('');   // PQ-8: a legenda inteira fica junta; se couber na folha dos últimos saltadores (2 linhas abaixo da tabela), fica ali; se não, vai inteira para a folha seguinte
-      novo=emb(par0('LEGENDA:',540)+h2+ajl(legK)+fim)+par('OBSERVAÇÃO:',true)+h2+ajl(obs.join(''))+fim;
+      novo=par('LEGENDA:',false,540)+h2+ajl(legK)+fim+par('OBSERVAÇÃO:',true)+h2+ajl(obs.join(''))+fim;
     }
     x=x.slice(0,m.index)+novo+x.slice(m.index+t.length);
   });
+  { const iT=x.indexOf('>LEGENDA:<'), iF=iT>0?x.lastIndexOf('<w:tbl>',iT):-1; if(iF>=0&&iT-iF<6000){ const eF=x.indexOf('</w:tbl>',iF)+8, sg=x.slice(iF,eF); if(eF<iT&&/<w:tblpPr /.test(sg)&&!sg.replace(/<[^>]+>/g,'').trim()) x=x.slice(0,iF)+x.slice(eF); } }   // PQ-8: tabela flutuante vazia do modelo logo antes da legenda; o Word 2007 a usava para empurrar/duplicar a legenda no fim da folha
   // espaço entre "Sem alteração." da 4ª parte e a assinatura do Cmt: um parágrafo só (o modelo tem vários vazios)
   { const i=x.lastIndexOf('Sem altera'); if(i>0){ const e0=x.indexOf('</w:p>',i)+6; const re=/<w:p[ >](?:(?!<\/w:p>)[\s\S])*<\/w:p>/y; re.lastIndex=e0; let m2, fimv=e0, n=0;
       while((m2=re.exec(x))){ if(/<w:drawing|<w:pict|<w:sectPr/.test(m2[0])||m2[0].replace(/<[^>]+>/g,'').trim()) break; fimv=re.lastIndex; n++; re.lastIndex=fimv; }
