@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.2.5</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.2.6</div>
 </section>
 
 </main>
@@ -1272,6 +1272,28 @@ function trechosGuerra(nome,guerra){
   g.split(' ').filter(Boolean).forEach(w=>{ const re=new RegExp('(^|[^A-Z])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+(w.length===1?'':'(?![A-Z])'),'g');   // inicial solta (ex.: K Silva): vale a letra do começo de uma palavra do nome
      re.lastIndex=pos; const m=re.exec(n); if(m){ const st=m.index+m[1].length; out.push([st,st+w.length]); pos=st+w.length; } });
   return out;
+}
+/* ===== PQ-2: abrevia nomes do meio só quando o nome não cabe em uma linha (nunca o 1º, o último nem o nome de guerra) ===== */
+const PQ2_NOME_LIM=262;   // largura útil (px, Times 10pt) do campo 22 no PDF/Word
+let _cvNm=null;
+function larguraNomePQ2(ws,neg){
+  try{ if(!_cvNm) _cvNm=document.createElement('canvas').getContext('2d'); }catch(e){ return ws.join(' ').length*7; }
+  let t=0; ws.forEach((w,i)=>{ _cvNm.font=(neg[i]?'bold ':'')+'13.333px "Times New Roman",Times,serif'; t+=_cvNm.measureText(w).width+(i?_cvNm.measureText(' ').width:0); }); return t;
+}
+function abrevPalavrasPQ2(ws,neg,lim){
+  ws=ws.slice(); const LIG=['DE','DA','DO','DAS','DOS','E','DEL','DI','DU','D\'','DE\''];
+  for(let i=1;i<ws.length-1&&larguraNomePQ2(ws,neg)>lim;i++){
+    if(neg[i]||LIG.includes(ws[i])||/\.$/.test(ws[i])||ws[i].length<3) continue;
+    ws[i]=ws[i][0]+'.';
+  }
+  return ws;
+}
+function abrevNomePQ2(nome,guerra,lim){
+  const up=String(nome||'').toUpperCase().trim().replace(/\s+/g,' '); if(!up) return String(nome||'');
+  const ws=up.split(' '); if(ws.length<3) return up;
+  const rs=trechosGuerra(up,String(guerra||'').trim()), neg=[]; let p=0;
+  ws.forEach(w=>{ const a=p, b=p+w.length; neg.push(rs.some(([x,y])=>a<y&&b>x)); p=b+1; });
+  return abrevPalavrasPQ2(ws,neg,lim||PQ2_NOME_LIM).join(' ');
 }
 function nomeComGuerra(m,esc){
   const n=String(m.nome||'').toUpperCase(), rs=trechosGuerra(m.nome,String(m.guerra||'').trim());
@@ -4022,7 +4044,7 @@ function cardMil(p,i){
     const dados=[];
     for(let i=0;i<total;i++){
       const r=todos[i]||{};
-      dados.push(`<tr style="font-size:10pt${(nB>0&&i>=todos.length)?';line-height:.85':''}"${(nB>0&&i>=todos.length)?' data-hx="245"':''}>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(e(r.nr||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(nomeComGuerra({nome:r.nome,guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center;font-weight:bold')}${T('',1,1)}${T('',1,1)}</tr>`);
+      dados.push(`<tr style="font-size:10pt${(nB>0&&i>=todos.length)?';line-height:.85':''}"${(nB>0&&i>=todos.length)?' data-hx="245"':''}>${T(i<todos.length?i+1:(i===todos.length?corte:''),1,1,'text-align:center'+(i===todos.length&&fechar?';position:relative':''))}${T(e(r.om||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(esc(fmtPosto(r.posto||'')),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(e(r.nr||''),1,1,'text-align:center;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(nomeComGuerra({nome:abrevNomePQ2(r.nome,guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)),guerra:guerraDeNr(r.nr)||r.guerra||guerraDeNome(r.nome)},esc),4,1,'text-align:left')}${T(e([(r.obs==='SALTADOR'?'':(r.obs||'')),temNS(r)?'N/S':''].filter(Boolean).join(' ')),1,1,'text-align:center;font-weight:bold')}${T('',1,1)}${T('',1,1)}</tr>`);
     }
     const par=RESUMO_E.map((n,i)=>`<tr>${c(e(n),'text-align:center;white-space:nowrap')}${c(e(pq2.ab[i]||''),'text-align:center')}${c(e(RESUMO_D[i]),'text-align:center;white-space:nowrap'+(RESUMO_D[i].length>22?';font-size:9pt':''))}${c(e(pq2.ab[i+8]||''),'text-align:center')}</tr>`).join('');
     const ctr='text-align:center';
@@ -4070,6 +4092,21 @@ function cardMil(p,i){
     h=h.replace('<b>15- UAE:</b>','<b>15 - UAE:</b>').replace('<b>17- ADRM CHEG:</b>','<b>17 - ADRM CHEG:</b>');
     h=h.replace(/<tr data-h="(437|680)">/g,(m,n)=>'<tr data-h="'+n+'" style="height:'+(n==='680'?45:29)+'px">');
     h=h.replace(/(<table data-grid="[\d,]+" style="width:90%;margin:0 auto;border-collapse:collapse;table-layout:fixed)(;line-height:1)?">/,'$1;line-height:1">');
+    // nomes que não cabem em uma linha: abrevia nomes do meio (nunca 1º, último nem nome de guerra)
+    h=h.replace(/(<td colspan="4" style="[^"]*text-align:left[^"]*">)((?:(?!<\/td>)[\s\S])*)(<\/td>)/g,(m,o,c,z)=>{
+      if(/&|<(?!\/?b>)/.test(c)) return m;
+      const partes=c.split(/(<\/?b>)/).filter(x=>x!==''); let neg=false; const ws=[], ng=[], seq=[];
+      let txt=''; partes.forEach(x=>{ if(x==='<b>') neg=true; else if(x==='</b>') neg=false; else for(const ch of x){ txt+=ch; seq.push(neg); } });
+      const palavras=[]; let i=0; txt.split(' ').forEach(w=>{ palavras.push([w,seq.slice(i,i+w.length).some(Boolean)]); i+=w.length+1; });
+      if(palavras.length<3||palavras.some(([w])=>!w)) return m;
+      const novo=abrevPalavrasPQ2(palavras.map(x=>x[0]),palavras.map(x=>x[1]),PQ2_NOME_LIM);
+      if(novo.join(' ')===txt) return m;
+      let out='', ab=false; novo.forEach((w,k)=>{ const bd=palavras[k][1];
+        if(bd){ if(ab) out+=' '; else { out+=(k?' ':'')+'<b>'; ab=true; } }
+        else { if(ab){ out+='</b>'; ab=false; } if(k) out+=' '; }
+        out+=w; });
+      if(ab) out+='</b>';
+      return o+out+z; });
     h=h.replace(/<tr style="font-size:10pt"( data-hx="(?:245|277)">)/g,'<tr style="font-size:10pt;line-height:.85"$1');
     h=h.replace(/data-hx="277"/g,'data-hx="245"').replace(/(<tr style="font-size:10pt") data-h="277">/g,'$1>');
     return h; };
