@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.1.0</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.1.1</div>
 </section>
 
 </main>
@@ -2289,7 +2289,7 @@ if(typeof document!=='undefined'){
     else if(escalaAtual&&escalaAtual.confirmada&&escalaAtual.resultado)
       h+='<div class="card small">Resultado da missão já registrado. Para alterar, use "Desfazer" na PQ-2.</div>';
     else if(escalaAtual&&escalaAtual.confirmada)
-      h+='<div class="card small" style="margin-top:12px;margin-bottom:0">Escala confirmada e reservada. Ninguém foi contabilizado ainda: salto e folga só valem depois de marcar "Missão saiu?" na PQ-2. Para trocar um militar, use "Impedir".</div><button class="primary" id="confirmar" disabled style="opacity:.55;margin-top:12px">Escala confirmada</button>'+cxBotaoEnviar()+'<div class="row" style="margin-top:8px"><button class="ghost" style="margin:0" id="refazer">Refazer escala</button><button class="ghost" style="margin:0" id="irPQ2">Abrir PQ-2</button></div>';
+      h+='<div class="card small" style="margin-top:12px;margin-bottom:0">Escala confirmada e reservada. Ninguém foi contabilizado ainda: salto e folga só valem depois de marcar "Missão saiu?" na PQ-2. Para trocar um militar, use "Impedir".</div><button class="primary" id="confirmar" disabled style="opacity:.55;margin-top:12px">Escala confirmada</button>'+cxBotaoEnviar()+'<div class="row" style="margin-top:8px"><button class="ghost" style="margin:0" id="refazer">Refazer escala</button><button class="ghost" style="margin:0" id="irPQ2">Ir para PQ-2</button></div>';
     if(!(escalaAtual&&escalaAtual.confirmada)&&ultimo.grupos.length+ultimo.normal.length) h+='<button class="primary" id="confirmar">Confirmar escala</button>';
     if(fila.length){
       const ds=[{d:ultimo.data,on:true},...fila.map(r=>({d:r.u.data}))].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
@@ -2445,7 +2445,7 @@ if(typeof document!=='undefined'){
     const ir=()=>{ const r=$('resultado'); if(!r||!r.firstElementChild) return; const y=r.getBoundingClientRect().top+(window.pageYOffset||0)-110; window.scrollTo(0,Math.max(0,y)); };
     ir(); setTimeout(ir,80); setTimeout(ir,350);
   }
-  // depois de confirmar: desce até o fim do resultado, onde estão Escala confirmada / Enviar / Refazer / Abrir PQ-2
+  // depois de confirmar: desce até o fim do resultado, onde estão Escala confirmada / Enviar / Refazer / Ir para PQ-2
   function descerResultado(){
     const ir=()=>{ const r=$('resultado'); if(!r||!r.firstElementChild) return; const y=r.getBoundingClientRect().bottom+(window.pageYOffset||0)-window.innerHeight+24; window.scrollTo(0,Math.max(0,y)); };
     ir(); setTimeout(ir,80); setTimeout(ir,350);
@@ -4014,12 +4014,12 @@ function cardMil(p,i){
     <tr>${T(lbl('1 - DATA:','dataFmt'),4,1)}${T(lbl('2 - NR MISSÃO:','nrMissao'),3,1)}${T(lbl('3 - TIPO/NR AV:','tipoAv'),4,1)}</tr>
     <tr>${T(lbl('4 - NR ORDEM:','nrOrdem'),4,1)}${T(lbl('5 - COD MIS:','codigo'),3,1)}${T(lbl('6 - ZL:','zl'),4,1)}</tr>
     <tr>${T(lbl('7 - ALTU LÇMT:','altu'),4,1)}${T(lbl('8 - TIPO LÇMT:','tipoLcmt'),3,1)}${T(lbl('9 - NR PSG:','nrPsg'),4,1)}</tr>
-    <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),5,2,'vertical-align:middle;text-align:left;white-space:nowrap;font-size:'+(String(pq2.msAv||'').length>20?'9pt':'10pt'))}${T('<b>HORA</b>',1,2,ctr+';font-size:9pt;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(lbl('11 - POUSO:','hPouso'),2,1)}${T('<span style="white-space:nowrap"><b>13 - TEMPO VÔO:</b> '+e(pq2.tempoVoo||'')+'</span>',3,2,'vertical-align:middle;text-align:left')}</tr>
+    <tr data-h="300">${T(lbl('10 - MS AV:','msAv'),5,2,'vertical-align:middle;text-align:left;white-space:nowrap;font-size:'+(String(pq2.msAv||'').length>20?'9pt':'10pt'))}${T('<b>HORA</b>',1,2,ctr+';font-size:9pt;white-space:nowrap;padding-left:1px;padding-right:1px')}${T(lbl('11 - POUSO:','hPouso'),2,1)}${T('<span style="white-space:nowrap"><b>13 - TEMPO VÔO:</b> <span class="tvoo">'+e(String(pq2.tempoVoo||'').replace(/\s+/g,''))+'</span></span>',3,2,'vertical-align:middle;text-align:left')}</tr>
     <tr data-h="300">${T(lbl('12 - DECOLAGEM:','hDecol'),2,1)}</tr>
-    <tr>${T('<b>14 - <span style="font-size:9pt">TRIPULAÇÃO:</span></b>',2,4,'padding:2px 1px;letter-spacing:-.3px;white-space:nowrap').replace('<td ','<td data-m0="1" ')}${T('1P- '+e(pq2.p1||''),4,1)}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>15 - UAE:</b></div>'+e(pq2.uae||''),2,4,'text-align:center;vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>16 - ADRM PART:</b></div>'+e(pq2.adrmPart||''),1,4,ctr+';vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>17 - ADRM CHEG:</b></div>'+e(pq2.adrmCheg||''),2,4,ctr+';vertical-align:middle;position:relative')}</tr>
-    <tr>${T('2P- '+e(pq2.p2||''),4,1)}</tr>
-    <tr>${T('MEC – '+e(pq2.mec||''),4,1)}</tr>
-    <tr>${T('LM – '+e(pq2.lm||''),4,1)}</tr>`;
+    <tr>${T('<b>14 - <span style="font-size:9pt">TRIPULAÇÃO:</span></b>',2,4,'padding:2px 1px;letter-spacing:-.3px;white-space:nowrap').replace('<td ','<td data-m0="1" ')}${T('<b>1P-</b> '+e(pq2.p1||''),4,1)}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>15 - UAE:</b></div>'+e(pq2.uae||''),2,4,'text-align:center;vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>16 - ADRM PART:</b></div>'+e(pq2.adrmPart||''),1,4,ctr+';vertical-align:middle;position:relative')}${T('<div style="position:absolute;left:4px;top:2px;text-align:left"><b>17 - ADRM CHEG:</b></div>'+e(pq2.adrmCheg||''),2,4,ctr+';vertical-align:middle;position:relative')}</tr>
+    <tr>${T('<b>2P-</b> '+e(pq2.p2||''),4,1)}</tr>
+    <tr>${T('<b>MEC –</b> '+e(pq2.mec||''),4,1)}</tr>
+    <tr>${T('<b>LM –</b> '+e(pq2.lm||''),4,1)}</tr>`;
     const TH=`    <tr>${H('18<br>ORD')}${H('19<br>OM')}${T('<b>20<br><span style="font-size:9pt">POSTO<br>GRAD</span></b>',1,2,'text-align:center;padding-left:0;padding-right:0')}${T('<b>21<br>Nº PQDT</b>',1,2,ctr)}${T('<b>22<br>NOME</b>',4,2,ctr)}${H('23<br>OBS')}${T('<b>PQD</b>',2,1,ctr)}</tr>
     <tr>${T('<b>24</b>',1,1,ctr)}${T('<b>25</b>',1,1,ctr)}</tr>`;
     const asn=fechar?assinMsAv():null;
@@ -4297,7 +4297,7 @@ function cardMil(p,i){
       cxRecSalvar(lg.filter(x=>x.envId!==pv.envId));
       await cxApagar(arq); avisar(full.de+' cancelou a escala. '+n+' nome(s) removido(s) da PQ-2.'); return;
     }
-    if(!pq2||!pq2.aer){ avisar('Abra a PQ-2 do avião (gere a escala do avião e toque em Abrir PQ-2) e depois toque em Receber.'); return; }
+    if(!pq2||!pq2.aer){ avisar('Abra a PQ-2 do avião (gere a escala do avião e toque em Ir para PQ-2) e depois toque em Receber.'); return; }
     if(pq2.data!==t.data||pq2.aer!==t.aer){ if(!(await perguntar('A PQ-2 aberta é '+pq2.aer+' de '+fmtCurto(pq2.data||'')+' e este envio é '+(t.aer||'')+' de '+fmtCurto(t.data||'')+'. Colocar essas pessoas nela mesmo assim?'))) return; }
     pq2.lista=Array.isArray(pq2.lista)?pq2.lista:[];
     const lg0=cxRecLog(), pv0=lg0.find(x=>x.envId===full.id);
@@ -4797,6 +4797,7 @@ function cardMil(p,i){
       B.innerHTML='<div id="pq2PrevPg" style="width:'+W+'px;background:#fff;letter-spacing:normal;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);transform-origin:top left">'+HH+'</div>';
       P.style.display='flex';
       B.querySelectorAll('tr[style*="font-size:10pt"]').forEach(tr=>{ tr.style.fontSize='9pt'; const o=tr.cells&&tr.cells[5]; if(o&&o.textContent.trim().length>8){ o.style.fontSize='8pt'; o.style.whiteSpace='nowrap'; } });   // só no Ver PQ-2: linhas dos saltadores em 9 pt (a tela é menor); PDF e Word continuam em 10 pt
+      B.querySelectorAll('.tvoo').forEach(sp=>{ const td=sp.closest('td'); if(td&&td.scrollWidth>td.clientWidth+1) { sp.textContent=sp.textContent.replace(/MIN$/,'Min'); if(td.scrollWidth>td.clientWidth+1) td.style.fontSize='8pt'; } });   // só se não couber: MIN → Min
       const pg=$('pq2PrevPg'), k=Math.min(1,(B.clientWidth-16)/(W+24));
       const h0=pg.offsetHeight; let ampl=false;
       const ajusta=()=>{ const kk=ampl?1:k; pg.style.transform='scale('+kk+')'; pg.style.marginBottom=(-(h0*(1-kk)))+'px'; pg.style.marginRight=ampl?'0':(-(W*(1-kk)))+'px'; };
