@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.2.4</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.2.5</div>
 </section>
 
 </main>
@@ -4011,7 +4011,7 @@ function cardMil(p,i){
     const CAP=44;                                  // aeronave grande: linhas que cabem na 1ª folha (altura padrão)
     const dois=grande && todos.length>21;           // poucos saltadores → folha única, como as aeronaves pequenas
     const total=dois?(todos.length>CAP?CAP+Math.max(25,todos.length-CAP+16):todos.length+25):todos.length+8;   // 8 em branco após o último saltador (menos só se a folha estiver cheia)   // 2ª folha: 8 em branco após o último nome; se tudo coube na 1ª, 17 em branco
-    const G=[108,220,144,154,92,136,389,177,290,145,145], GT=G.reduce((x,y)=>x+y,0);
+    const G=[108,220,144,154,92,136,443,123,290,145,145], GT=G.reduce((x,y)=>x+y,0);
     const cols='<colgroup>'+G.map(w=>`<col style="width:${(w*100/GT).toFixed(2)}%">`).join('')+'</colgroup>';
     const T=(t,span,rs,st)=>`<td${span>1?` colspan="${span}"`:''}${rs>1?` rowspan="${rs}"`:''} style="border:1px solid #000;padding:2px 4px;${st||''}">${t===''?'&nbsp;':t}</td>`;
     const H=t=>T('<b>'+t+'</b>',1,2,'text-align:center');
@@ -4840,6 +4840,7 @@ function cardMil(p,i){
       B.innerHTML='<div id="pq2PrevPg" style="width:'+W+'px;background:#fff;letter-spacing:normal;padding:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);transform-origin:top left">'+HH+'</div>';
       P.style.display='flex';
       B.querySelectorAll('tr[style*="font-size:10pt"]').forEach(tr=>{ tr.style.fontSize='9pt'; const o=tr.cells&&tr.cells[5]; if(o&&o.textContent.trim().length>8){ o.style.fontSize='8pt'; o.style.whiteSpace='nowrap'; } });   // só no Ver PQ-2: linhas dos saltadores em 9 pt (a tela é menor); PDF e Word continuam em 10 pt
+      B.querySelectorAll('td[data-m0]').forEach(td=>{ const sp=td.querySelector('span'); let f=10; td.style.letterSpacing='-.3px'; while(td.scrollWidth>td.clientWidth+0.5&&f>6){ f-=.5; td.style.fontSize=f+'pt'; if(sp) sp.style.fontSize=Math.min(9,f-1)+'pt'; } });   // só no Ver PQ-2: 14 - TRIPULAÇÃO cabe na célula
       B.querySelectorAll('.tvoo').forEach(sp=>{ const td=sp.closest('td'); if(td&&td.scrollWidth>td.clientWidth+1) td.style.fontSize='9pt'; });   // só no Ver PQ-2, e só se não couber
       const pg=$('pq2PrevPg'), k=Math.min(1,(B.clientWidth-16)/(W+24));
       const h0=pg.offsetHeight; let ampl=false;
