@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.8.4</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 4.8.5</div>
 </section>
 
 </main>
@@ -1690,7 +1690,7 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <p style="text-align:justify;text-indent:30px;${pdf?'margin:0;line-height:1.15':''}">Publico o número de saltos realizados e quotas incorporadas pelos Oficiais e Praças Paraquedistas pertencentes a este Comando, bem como à sua disposição, <b>${refere},</b> ${artigos} do Plano de Provas para a Atividade Especial de Salto com Paraquedas no Cumprimento de Missão Militar, e seu Anexo A, aprovado pela Port Cmt Ex Nr 2341, de 9 Out 24 (EB 10-P-01.003) 4ª Edição 2024:</p>
   ${pdf?'</div><div data-quebra="1" style="height:3px;background:rgb(254,254,253)"></div>':''}<table style="${pdf?`width:${Math.round(COLS.reduce((a,b)=>a+b,0)/15)}px;margin:0 auto;table-layout:fixed;border-collapse:collapse;font-size:${base78}pt;line-height:1.15`:'width:100%;border-collapse:collapse;font-size:9px;line-height:1.15'}">${pdf?'<colgroup>'+COLS.map(w=>`<col style="width:${Math.round(w/15)}px">`).join('')+'</colgroup>':''}<thead style="display:table-header-group">${cab}</thead><tbody>${rows}</tbody></table>
   ${pdf?`<div data-quebra="1" style="height:3px;background:rgb(254,254,253)"></div>
-  <div style="margin-top:6px;font-weight:bold;font-size:16px">LEGENDA${tipo==='pq7'?'S':''}:</div>
+  <div style="margin-top:6px;font-weight:bold;font-size:16px">LEGENDA:</div>
   <table style="width:100%;border-collapse:collapse;font-size:16px;line-height:1.2;margin-top:2px">${leg.map(([a,b])=>`<tr><td style="border:1px solid #000;padding:5px 4px;text-align:center;font-weight:bold;width:34px">${a}</td><td style="border:1px solid #000;padding:5px 4px">${esc(b)}</td></tr>`).join('')}</table>
   <div data-quebra="1" style="height:3px;background:rgb(254,254,253)"></div>
   <div style="margin-top:6px;font-weight:bold;font-size:16px">OBSERVAÇÃO:</div>
@@ -1701,7 +1701,7 @@ function docPQ78(tipo,ano,n,lista,triAberto,cfg,esc,pdf){
   <div data-keep style="margin-top:28px"><div style="text-align:center"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:462px">3ª PARTE - ASSUNTOS GERAIS E ADMINISTRATIVOS</span></div><div style="text-align:center;margin-top:8px">- Sem alteração</div>
   <div style="text-align:center;margin-top:24px"><span style="display:inline-block;border:1px solid #000;padding:3px 0;font-weight:bold;width:405px">4ª PARTE – JUSTIÇA E DISCIPLINA</span></div><div style="text-align:center;margin-top:8px">- Sem alteração.</div>
   <div style="text-align:center;margin-top:${cfg.sig?'12px':'40px'}">${sigHTML(cfg.sig)}<span style="display:inline-block">${cmtHTML(cfg.cmt,esc)}</span><br><span style="font-size:12pt;font-family:'Times New Roman',Times,serif">Comandante do ${esc(omDeste())}</span></div></div><div data-fim style="height:4px;background:rgb(254,254,253)"></div></div>`:`<div style="page-break-before:always"></div>
-  <div style="font-weight:bold;margin-top:6px">LEGENDA${tipo==='pq7'?'S':''}:</div>
+  <div style="font-weight:bold;margin-top:6px">LEGENDA:</div>
   ${leg.map(([a,b])=>`<div style="display:flex;gap:10px"><b style="flex:0 0 18px">${a}</b><span>${esc(b)}</span></div>`).join('')}
   <div style="font-weight:bold;margin-top:8px">OBSERVAÇÃO:</div>
   ${obsLista(ano,n).map((t,i)=>`<div style="display:flex;gap:6px"><span style="flex:0 0 22px;text-align:right">${i+1}.</span><span>${esc(t)}</span></div>`).join('')}
@@ -1890,7 +1890,7 @@ async function docxPQ78(tipo,ano,n,lista,triAberto,cfg){
     if(/^(LEGENDAS?|OBSERVAÇÃO):$/.test(txt(rows[0]))&&nTc(rows[0])===1){   // PQ-7: título dentro da 1ª linha da tabela
       const leg=/^LEGENDA/.test(txt(rows[0])), h2=leg?head.replace('<w:gridCol w:w="1134"/>','<w:gridCol w:w="496"/>').replace('<w:gridCol w:w="14317"/>','<w:gridCol w:w="14955"/>'):solta(head).replace('<w:tblW w:w="15379"','<w:tblW w:w="15451"').replace('<w:tblInd w:w="70"','<w:tblInd w:w="212"').replace('<w:gridCol w:w="14883"/>','<w:gridCol w:w="14955"/>');
       let corpo=rows.slice(1).join(''); if(!leg) corpo=corpo.replace(/<w:tcW w:w="14883"/g,'<w:tcW w:w="14955"'); else corpo=corpo.replace(/<w:tcW w:w="1134"/g,'<w:tcW w:w="496"').replace(/<w:tcW w:w="14317"/g,'<w:tcW w:w="14955"');   // coluna das letras (A, B, C…) estreita, igual à da PQ-8
-      novo=par(txt(rows[0]),leg||tipo==='pq7')+h2+corpo+fim;
+      novo=par(txt(rows[0]).replace('LEGENDAS:','LEGENDA:'),leg||tipo==='pq7')+h2+corpo+fim;
     } else {   // PQ-8: legendas e observações vêm numa tabela só: separa em duas, uma por folha
       const k=rows.findIndex(r=>/^OBSERVAÇÃO:$/.test(txt(r))&&nTc(r)===1); if(k<0) return;
       const leg=rows.slice(0,k).filter(r=>!(nTc(r)===1&&(!txt(r)||/^LEGENDAS?:?$/i.test(txt(r))))), obs=rows.slice(k+1), h2=solta(head).replace('<w:tblW w:w="15592"','<w:tblW w:w="15451"').replace('<w:gridCol w:w="15096"/>','<w:gridCol w:w="14955"/>').replace(/<w:tblInd w:w="\d+"/,'<w:tblInd w:w="212"'), ajl=q=>q.replace(/<w:tcW w:w="15096"/g,'<w:tcW w:w="14955"');   // mesma largura da PQ-7: a borda não fica colada na borda da folha
