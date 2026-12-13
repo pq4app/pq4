@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.2.1</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.2.2</div>
 </section>
 
 </main>
@@ -4009,7 +4009,7 @@ function cardMil(p,i){
     const CAP=44;                                  // aeronave grande: linhas que cabem na 1ª folha (altura padrão)
     const dois=grande && todos.length>21;           // poucos saltadores → folha única, como as aeronaves pequenas
     const total=dois?(todos.length>CAP?CAP+Math.max(25,todos.length-CAP+16):todos.length+25):todos.length+8;   // 8 em branco após o último saltador (menos só se a folha estiver cheia)   // 2ª folha: 8 em branco após o último nome; se tudo coube na 1ª, 17 em branco
-    const G=[108,220,144,154,92,136,266,300,290,145,145], GT=G.reduce((x,y)=>x+y,0);
+    const G=[108,220,144,154,92,136,389,177,290,145,145], GT=G.reduce((x,y)=>x+y,0);
     const cols='<colgroup>'+G.map(w=>`<col style="width:${(w*100/GT).toFixed(2)}%">`).join('')+'</colgroup>';
     const T=(t,span,rs,st)=>`<td${span>1?` colspan="${span}"`:''}${rs>1?` rowspan="${rs}"`:''} style="border:1px solid #000;padding:2px 4px;${st||''}">${t===''?'&nbsp;':t}</td>`;
     const H=t=>T('<b>'+t+'</b>',1,2,'text-align:center');
