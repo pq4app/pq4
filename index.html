@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.2.8</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.3.1</div>
 </section>
 
 </main>
@@ -2545,7 +2545,7 @@ if(typeof document!=='undefined'){
 }
 function cardMil(p,i){
     return `<div class="card" style="margin:6px 0 10px;box-shadow:inset 2px 2px 6px rgba(37,70,143,.12)">
-        <div class="small">Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}${triUltimo(p)}</div>
+        <div class="small"><div style="font-size:12px;letter-spacing:.4px;color:var(--text,#1c2a4a);margin-bottom:2px">${esc(fmtPosto(p.posto))} ${esc(String(p.nome||p.guerra||'').toUpperCase())}</div>Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}${triUltimo(p)}</div>
         ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impDura(x)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span data-impsp style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${im.apr?'apresenta em '+fmtLongo(im.apr):dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>`:'';})()}
         <div class="row" style="margin-bottom:0"><div style="flex:1"><label>Posto/Grad.<select data-i="${i}" data-c="posto">${(()=>{ const L=['Gen','Cel','TC','Maj','Cap','1º Ten','2º Ten','Asp','S Ten','1º Sgt','2º Sgt','3º Sgt','Cb EP','Cb NB','Cb CET','Sd EP','Sd EV','Aluno CFST']; const at=fmtPosto(p.posto||''); if(at&&!L.some(x=>fmtPosto(x)===at)) L.push(at); return L.map(x=>`<option ${fmtPosto(x)===at?'selected':''}>${esc(x)}</option>`).join(''); })()}</select></label></div>
         <div style="flex:1.2"><label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label></div></div>
@@ -3979,7 +3979,7 @@ function cardMil(p,i){
   document.addEventListener('click',ev=>{ if(ev.target.closest('#pq2EscTg')){ escOculta=!escOculta; try{ renderEscPQ2(); }catch(e){} } });
   function renderEscPQ2(){
     const vis=(escalaAtual&&escalaAtual.resultado&&!finMode)?[]:pq2.lista.map((r,i)=>[r,i]).filter(([r])=>r.auto||String(r.nome||'').trim());
-    $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b style="font-size:16px;font-weight:400;color:#2f3f63">${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small" style="font-size:14px;letter-spacing:1.2px;text-transform:uppercase;color:#4a6fb5">${esc(r.obs||'SALTADOR')}</div></div>${ehSaltFun(r)?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
+    $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b style="font-size:16px;font-weight:400;color:#2f3f63${(finMode&&pq2.remov&&pq2.remov[nsKey(r)])?';text-decoration:line-through;opacity:.5':''}">${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small" style="font-size:14px;letter-spacing:1.2px;text-transform:uppercase;color:#4a6fb5">${esc(r.obs||'SALTADOR')}${(finMode&&pq2.remov&&pq2.remov[nsKey(r)])?' · RETIRADO':''}</div></div>${(finMode&&r.auto&&ehSaltFun(r)&&pq2.remov&&pq2.remov[nsKey(r)])?`<span data-rm="${i}" role="button" style="font-size:13px;color:#0A3FA6;cursor:pointer;padding:6px 4px">Desfazer</span>`:`${ehSaltFun(r)?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}${(finMode&&r.auto&&ehSaltFun(r))?`<span data-rm="${i}" role="button" aria-label="Retirar da PQ-2" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:30px;cursor:pointer;flex:none"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></span>`:''}`}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
     if(escalaAtual&&!escalaAtual.resultado&&!finMode) $('pq2Esc').insertAdjacentHTML('beforeend','<button class="ghost danger" id="pq2CancEsc" style="margin:10px 0 0;width:100%;height:40px;padding:0 14px;font-size:15px">Cancelar escala</button>');
     $('pq2NEsc').textContent=vis.length;
     { const lg=$('pq2EscLeg'); if(lg){ const tx=pq2&&pq2.aer?(fmtCurto(pq2.data||'')+' · '+pq2.aer+' · '+(pq2.nrOrdem?pq2.nrOrdem+'º AV · ':'')+rotPer(pq2.periodo).replace(/^./,c=>c.toUpperCase())):''; lg.innerHTML=(tx&&vis.length)?'<div id="pq2EscTg" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:4px 0"><span>'+esc(tx)+'</span><span style="font-size:16px;font-weight:400;color:#1a3f8f">'+(escOculta?'▾':'▴')+'</span></div>':''; $('pq2Esc').style.display=escOculta?'none':''; } try{ cxEnvRender(); }catch(e){} }
@@ -4027,7 +4027,7 @@ function cardMil(p,i){
   function pq2HTML(){
     const e=v=>esc(String(v==null?'':v).toUpperCase()), c=(t,st)=>`<td style="border:1px solid #000;padding:2px 4px;${st||''}">${t===''?'&nbsp;':t}</td>`;
     const lbl=(n,k)=>`<b>${n}</b> ${k==='tipoAv'?e(String(pq2.tipoAv||'').replace(/\s*\(.*$/,''))+' ( <span style="display:inline-block;min-width:30px;text-align:center">'+(e(pq2.nrAer||'')||'&nbsp;'.repeat(5))+'</span> )':k==='altu'?esc(pq2[k]||''):k==='nrOrdem'?(/^\s*\d+\s*$/.test(String(pq2.nrOrdem||''))?parseInt(pq2.nrOrdem,10)+'º AV':e(pq2.nrOrdem||'')):k==='msAv'?msAvHTML():e(pq2[k]||'')}`;
-    const todos=ordenarLista(pq2.lista);   // a ordem final é montada só na saída; a edição mantém a posição
+    const todos=ordenarLista(pq2.lista.filter(r=>!(finMode&&r.auto&&pq2.remov&&pq2.remov[nsKey(r)])));   // a ordem final é montada só na saída; a edição mantém a posição
     const aerKey=String(pq2.aer||pq2.tipoAv||'').toUpperCase().replace(/\s*\(.*$/,'').trim();
     const grande=['KC-390','C-105'].includes(aerKey);          // aeronave grande: 2 folhas (17 linhas na 1ª; a 2ª começa no campo 18)
     const CAP=44;                                  // aeronave grande: linhas que cabem na 1ª folha (altura padrão)
@@ -4169,7 +4169,7 @@ function cardMil(p,i){
       try{ $('resultado').innerHTML=''; }catch(e){}
     }
     // a PQ-2 aberta desta missão também zera: escalados, equipe PREC e outros e quem veio de outra OM (precisa gerar nova escala)
-    { const zera=o=>{ o.lista=[]; o.origens=[]; o.ns={}; o.nsProc=[]; };
+    { const zera=o=>{ o.lista=[]; o.origens=[]; o.ns={}; o.nsProc=[]; o.manProc=[]; o.remov={}; o.remProc=[]; };
       let tocou=false;
       if(pq2&&pq2.aer===x.aer&&(!pq2.data||pq2.data===x.dt)){ zera(pq2); tocou=true; }
       if(pq2&&pq2.por) Object.keys(pq2.por).forEach(k=>{ const o=pq2.por[k]; if(o&&o.aer===x.aer&&(!o.data||o.data===x.dt)){ zera(o); tocou=true; } });
@@ -4518,7 +4518,7 @@ function cardMil(p,i){
       if(m.mi===curMi) st=semAux(pq2);
       else if(por[m.mi]) st=clonar(por[m.mi]);
       else st=estadoPadrao(m,esc,pad);
-      st.mi=m.mi; st.nsProc=nsJa||[];
+      st.mi=m.mi; st.nsProc=nsJa||[]; st.manProc=[]; st.remov={}; st.remProc=[];
       const num=String(st.nrMissao||'').trim(), ord=parseInt(String(st.nrOrdem||'').replace(/\D/g,''),10)||0;
       const it={id:esc.data+'|'+m.mi+'|'+m.aer,dt:esc.data,aer:m.aer,mi:m.mi,per:m.periodo,num,ord,st,esc:snapEsc};
       { const ex=pq2Fin.find(x=>x.id===it.id); it.pqNum=(ex&&ex.pqNum)||proxPq(String(esc.data).slice(0,4)); st.pqNum=it.pqNum; }
@@ -4607,6 +4607,27 @@ function cardMil(p,i){
       if(m&&corrigirNS(m,it)) ja.add(k);
     });
     pq2.nsProc=[...ja];
+    // saltador incluído à mão ou retirado (X) na finalização: o salto é lançado ou descontado; ao reabrir e desfazer, volta ao que era
+    try{
+      const dg=v=>String(v==null?'':v).replace(/\D/g,'');
+      const salM=((((it.esc&&it.esc.missoes)||[]).find(x=>x.mi===it.mi))||{}).salto||'SA';
+      const creditar=m=>{ m.hist=m.hist||[];
+        if(m.hist.some(h=>h.data===it.dt&&h.res==='saltou'&&(!h.aer||h.aer===it.aer))) return false;
+        const ant={c:'ms',f:m.folgaBase,d:m.baseData}; m.folgaBase=0; m.baseData=it.dt;
+        m.hist.push({data:it.dt,tipo:salM,aer:it.aer,fun:'SALTADOR',res:'saltou',cod:pq2.codigo||'',ua:m.ultimo||'',up:m.ultimoPosto||'',ant});
+        const tr=triParaData(it.dt,triJaTem(m,it.dt)); registrarSalto(m,salM,it.dt,tr);
+        if(!(tr.ano===triAtual.ano&&tr.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1);
+        return true; };
+      const jaM=new Set((it.st.manProc||[]).map(String)), naEsc=new Set(); ((it.esc&&it.esc.grupos)||[]).forEach(g=>g&&g.p&&naEsc.add(dg(g.p.nrPqdt))); ((it.esc&&it.esc.normal)||[]).forEach(p=>p&&naEsc.add(dg(p.nrPqdt)));
+      const agora=new Set(); pq2.lista.forEach(r=>{ if(r.auto||r.env||obsUp(r)!=='SALTADOR') return; const k=dg(r.nr); if(k&&!naEsc.has(k)&&!(pq2.ns&&pq2.ns[k])) agora.add(k); });
+      agora.forEach(k=>{ if(jaM.has(k)) return; const m=militares.find(p=>dg(p.nrPqdt)===k); if(m&&creditar(m)) jaM.add(k); });
+      [...jaM].forEach(k=>{ if(agora.has(k)) return; const m=militares.find(p=>dg(p.nrPqdt)===k); if(m) desfazerMissaoMil(m,it.dt,it.aer); jaM.delete(k); });
+      pq2.manProc=[...jaM];
+      const jaR=new Set((it.st.remProc||[]).map(String)), remAgora=new Set(Object.keys(pq2.remov||{}).filter(k=>pq2.remov[k]&&/^\d+$/.test(k)));
+      remAgora.forEach(k=>{ if(jaR.has(k)) return; const m=militares.find(p=>dg(p.nrPqdt)===k); if(m) desfazerMissaoMil(m,it.dt,it.aer); jaR.add(k); });
+      [...jaR].forEach(k=>{ if(remAgora.has(k)) return; const m=militares.find(p=>dg(p.nrPqdt)===k); if(m) creditar(m); jaR.delete(k); });
+      pq2.remProc=[...jaR];
+    }catch(er){}
     const num=String(pq2.nrMissao||'').trim(), ord=parseInt(String(pq2.nrOrdem||'').replace(/\D/g,''),10)||0;
     envFim(it.dt,it.aer,1);
     const reg={id:it.dt+'|'+num+'|'+ord+'|'+it.aer,dt:it.dt,num,ord,aer:it.aer,per:it.per||pq2.periodo||'',origens:(pq2.origens||[]).slice(),pqNum:it.pqNum||pq2.pqNum,fin:{id:it.id,dt:it.dt,aer:it.aer,mi:it.mi,per:it.per,st:semAux(pq2),esc:clonar(it.esc)},html:(()=>{ pq2Fechar=true; try{ return pq2Dados(); } finally{ pq2Fechar=false; } })()};
@@ -4621,7 +4642,7 @@ function cardMil(p,i){
         escalaAtual=null; ultimo=null; trocados.clear(); manuais=[];
         try{localStorage.removeItem(KEY_ESC);}catch(e){}
         try{ $('resultado').innerHTML=''; }catch(e){}
-        const zera=o=>{ o.lista=[]; o.origens=[]; o.ns={}; o.nsProc=[]; o.prec={}; PREC_CAMPOS.forEach(([k])=>{ o.prec[k]=pessoaVazia(k); }); };
+        const zera=o=>{ o.lista=[]; o.origens=[]; o.ns={}; o.nsProc=[]; o.manProc=[]; o.remov={}; o.remProc=[]; o.prec={}; PREC_CAMPOS.forEach(([k])=>{ o.prec[k]=pessoaVazia(k); }); };
         if(pq2&&pq2.aer===it.aer&&(!pq2.data||pq2.data===it.dt)) zera(pq2);
         if(pq2&&pq2.por) Object.keys(pq2.por).forEach(k=>{ const o=pq2.por[k]; if(o&&o.aer===it.aer&&(!o.data||o.data===it.dt)) zera(o); });
         salvarPQ2(); renderLista(); renderSaiu(); renderEscalasPQ2(); renderPQ2();
@@ -4643,6 +4664,7 @@ function cardMil(p,i){
       if(b.id==='finVoltar') sairFin();
       if(b.id==='finOk'){ (async()=>{ if(await perguntar('Salvar e arquivar esta PQ-2? Confira cabeçalho, tripulação, horários, GDH e N/S. Para alterar depois, use a seta ↩ na PQ-2 arquivada.')) finalizarPQ2(); })(); }
     });
+    $('pq2Esc').addEventListener('click',ev=>{ const x=ev.target.closest('[data-rm]'); if(!x||!finMode) return; const r=pq2.lista[+x.dataset.rm]; if(!r) return; pq2.remov=pq2.remov||{}; const k=nsKey(r); if(pq2.remov[k]) delete pq2.remov[k]; else { pq2.remov[k]=true; if(pq2.ns) delete pq2.ns[k]; } salvarPQ2(); renderListaPQ2(); });
     $('pq2Esc').addEventListener('click',async ev=>{
       if(!ev.target.closest('#pq2CancEsc')) return;
       if(!(await perguntar('Cancelar a escala? Os militares voltam a ficar livres e nada é contabilizado.'))) return;
