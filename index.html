@@ -257,7 +257,7 @@ button[data-impcok],button[data-impok]{align-self:center}
 #pq2Esc .nsb input{width:14px!important;height:14px!important;min-height:0!important;margin:0!important}
 #tab-vagas button#gerar,#tab-vagas button#confirmar,#tab-vagas button#refazer,#tab-vagas button#irPQ2,#tab-pq2 button#pq2Gerar,#tab-salto button#svOk,#tab-pq2 button#pq2Pdf,#tab-pq2 button#pq2Doc{box-sizing:border-box;height:44px;min-height:0;padding:0 14px;font-size:16px;margin:0;display:flex;align-items:center;justify-content:center;width:100%}
 #tab-pq2:not(.hide){display:flex;flex-direction:column;gap:12px}
-#tab-pq2.finmode #pq2Saiu,#tab-pq2.finmode #pq2Arq,#tab-pq2.finmode #pq2Escalas,#tab-pq2.finmode #pq2Cx,#tab-pq2.finmode #pq2Env,#tab-pq2.finmode #pq2EquipeCard{display:none!important}
+#tab-pq2.finmode #pq2Saiu,#tab-pq2.finmode #pq2Arq,#tab-pq2.finmode #pq2Escalas,#tab-pq2.finmode #pq2Cx,#tab-pq2.finmode #pq2Env{display:none!important}
 /* finalizando: ordem de cima para baixo dentro da própria tela */
 #tab-pq2.finmode #pq2Fin{order:1}
 #tab-pq2.finmode #pq2Aviso{order:2}
@@ -335,7 +335,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   <div class="card" id="pq2EquipeCard">
     <details class="res"><summary>Equipe PREC e Outros · <span id="pq2NLista">0</span></summary>
     <div class="small" style="margin-top:6px">Toque em + Adicionar para incluir mais alguém e escolha a função.</div>
-    <button type="button" class="chip" id="pq2AddLinha" style="margin-top:11px;padding:4px 10px;font-size:13px">+ Adicionar</button><button type="button" class="chip" id="pq2ColaBtn" style="margin:11px 0 0 6px;padding:4px 10px;font-size:13px">Colar lista</button><div id="pq2Cola" style="display:none;margin-top:8px;position:relative;border:1px solid var(--line);border-radius:12px;padding:8px"><button type="button" id="pq2ColaX" aria-label="Fechar" style="position:absolute;top:2px;right:2px;width:30px;height:30px;min-height:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></button><div class="small" style="margin:0 0 4px;padding-right:30px">Cole a lista aqui ou toque em 📎 para carregar um documento</div><textarea id="pq2ColaTx" rows="2" placeholder="OM, posto, nº Pqdt e nome" style="width:100%;box-sizing:border-box;height:56px;font-size:14px;border-radius:10px;padding:8px;resize:none"></textarea><div style="display:flex;justify-content:space-between;gap:8px;margin:6px 0 0"><button type="button" class="ghost" id="pq2ColaArq" style="margin:0;height:30px;min-height:0;padding:0 12px;font-size:13px">📎 Documento</button><button type="button" class="ghost" id="pq2ColaLer" style="margin:0;height:30px;min-height:0;padding:0 14px;font-size:13px">Adicionar</button></div><input type="file" id="pq2ColaFile" accept=".xlsx,.csv,.tsv,.txt" style="display:none"><div id="pq2ColaPrev" style="margin-top:6px"></div></div><div style="height:8px"></div>
+    <button type="button" class="chip" id="pq2AddLinha" style="margin-top:11px;padding:4px 10px;font-size:13px">+ Adicionar</button><button type="button" class="chip" id="pq2ColaBtn" style="margin:11px 0 0 6px;padding:4px 10px;font-size:13px">Colar lista</button><div id="pq2Cola" style="display:none;margin-top:8px;position:relative;border:1px solid var(--line);border-radius:12px;padding:8px"><button type="button" id="pq2ColaX" aria-label="Fechar" style="position:absolute;top:2px;right:2px;width:30px;height:30px;min-height:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></button><div class="small" style="margin:0 0 4px;padding-right:30px">Cole a lista aqui ou toque em 📎 para carregar um documento</div><textarea id="pq2ColaTx" rows="2" placeholder="OM, posto, nº Pqdt e nome" style="width:100%;box-sizing:border-box;height:56px;font-size:14px;border-radius:10px;padding:8px;resize:none"></textarea><div style="display:flex;justify-content:space-between;gap:8px;margin:6px 0 0"><button type="button" class="ghost" id="pq2ColaArq" style="margin:0;height:30px;min-height:0;padding:0 12px;font-size:13px">📎 Documento</button><button type="button" class="ghost" id="pq2ColaLer" style="margin:0;height:30px;min-height:0;padding:0 14px;font-size:13px">Adicionar</button></div><input type="file" id="pq2ColaFile" accept=".xlsx,.docx,.csv,.tsv,.txt" style="display:none"><div id="pq2ColaPrev" style="margin-top:6px"></div></div><div style="height:8px"></div>
     <div id="pq2Salt"></div>
     <div id="pq2Lista"></div>
     </details>
@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.3.4</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.3.8</div>
 </section>
 
 </main>
@@ -854,6 +854,26 @@ async function lerZip(buf){
   }
   out.__ler=async nome=>{ const f=out[nome]; if(!f) return null; const d=f.met===0?f.dados:await inflarRaw(f.dados); return new TextDecoder().decode(d); };
   return out;
+}
+async function docxParaTexto(buf){
+  const z=await lerZip(buf), x=await z.__ler('word/document.xml'); if(!x) throw new Error('docx');
+  const d=new DOMParser().parseFromString(x,'application/xml'), W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const tx=p=>{ let t=''; const w=n=>{ for(const c of n.childNodes){ if(c.nodeType!==1) continue; const ln=c.localName; if(ln==='t') t+=c.textContent; else if(ln==='tab') t+=' '; else if(ln==='br') t+=' '; else if(ln!=='tbl') w(c); } }; w(p); return t.replace(/\s+/g,' ').trim(); };
+  const L=[], corpo=d.getElementsByTagNameNS(W,'body')[0]; if(!corpo) throw new Error('docx');
+  const proc=n=>{ for(const c of n.childNodes){ if(c.nodeType!==1) continue;
+    if(c.localName==='p'){ const t=tx(c); if(t) L.push(t); }
+    else if(c.localName==='tbl'){ for(const tr of c.childNodes){ if(tr.localName!=='tr') continue; const cel=[]; for(const tc of tr.childNodes){ if(tc.localName!=='tc') continue; const ps=[...tc.childNodes].filter(p=>p.localName==='p').map(tx).filter(Boolean); cel.push(ps.join(' ')); } if(cel.some(v=>v)) L.push(cel.join('\t')); } }
+    else if(c.localName==='sdt'||c.localName==='sdtContent') proc(c); } };
+  const T=[]; const colhe=n=>{ for(const c of n.childNodes){ if(c.nodeType!==1) continue; if(c.localName==='tbl'){ const rows=[]; for(const tr of c.childNodes){ if(tr.localName!=='tr') continue; const cel=[]; for(const tc of tr.childNodes){ if(tc.localName!=='tc') continue; cel.push([...tc.childNodes].filter(p=>p.localName==='p').map(tx).filter(Boolean).join(' ')); } rows.push(cel); } T.push(rows); } else colhe(c); } };
+  colhe(corpo);
+  for(const rows of T){
+    const hi=rows.findIndex(r=>r.some(v=>/nome/i.test(v))&&r.some(v=>/pqdt/i.test(v))); if(hi<0) continue;
+    const h=rows[hi], ix=re=>h.findIndex(v=>re.test(v)), iO=ix(/\bom\b/i), iP=ix(/posto|grad/i), iN=ix(/pqdt/i), iM=ix(/nome/i), iB=ix(/obs/i);
+    const out=['OM\tPOSTO\tNº PQDT\tNOME\tOBS'];
+    rows.slice(hi+1).forEach(r=>{ const g=i=>i>=0?(r[i]||''):''; const nome=g(iM), nr=g(iN).replace(/\D/g,''); if(!nome||!/[A-Za-zÀ-ÿ]{2}/.test(nome)||/^\d+$/.test(nome)||/rec pqd|ms av/i.test(nome)) return; out.push([g(iO),g(iP),nr,nome,g(iB)].join('\t')); });
+    if(out.length>1) return out.join('\n');
+  }
+  proc(corpo); return L.join('\n');
 }
 async function xlsxParaCSV(buf){
   const z=await lerZip(buf), dp=new DOMParser();
@@ -3992,10 +4012,13 @@ function cardMil(p,i){
   }
   let escOculta=false;
   document.addEventListener('click',ev=>{ if(ev.target.closest('#pq2EscTg')){ escOculta=!escOculta; try{ renderEscPQ2(); }catch(e){} } });
+  let escAddAberto=false, escSel=null;
   function renderEscPQ2(){
     const vis=(escalaAtual&&escalaAtual.resultado&&!finMode)?[]:pq2.lista.map((r,i)=>[r,i]).filter(([r])=>r.auto||String(r.nome||'').trim());
-    $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b style="font-size:16px;font-weight:400;color:#2f3f63${(finMode&&pq2.remov&&pq2.remov[nsKey(r)])?';text-decoration:line-through;opacity:.5':''}">${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small" style="font-size:14px;letter-spacing:1.2px;text-transform:uppercase;color:#4a6fb5">${esc(r.obs||'SALTADOR')}${(finMode&&pq2.remov&&pq2.remov[nsKey(r)])?' · RETIRADO':''}</div></div>${(finMode&&r.auto&&ehSaltFun(r)&&pq2.remov&&pq2.remov[nsKey(r)])?`<span data-rm="${i}" role="button" style="font-size:13px;color:#0A3FA6;cursor:pointer;padding:6px 4px">Desfazer</span>`:`${ehSaltFun(r)?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}${(finMode&&r.auto&&ehSaltFun(r))?`<span data-rm="${i}" role="button" aria-label="Retirar da PQ-2" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:30px;cursor:pointer;flex:none"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></span>`:''}`}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
+    $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b style="font-size:16px;font-weight:400;color:#2f3f63${(finMode&&pq2.remov&&pq2.remov[nsKey(r)])?';text-decoration:line-through;opacity:.5':''}">${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small" style="font-size:14px;letter-spacing:1.2px;text-transform:uppercase;color:#4a6fb5">${esc(r.obs||'SALTADOR')}${(finMode&&pq2.remov&&pq2.remov[nsKey(r)])?' · RETIRADO':''}</div></div>${(finMode&&r.auto&&pq2.remov&&pq2.remov[nsKey(r)])?`<span data-rm="${i}" role="button" style="font-size:13px;color:#0A3FA6;cursor:pointer;padding:6px 4px">Desfazer</span>`:`${ehSaltFun(r)?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}${(finMode&&r.auto)?`<span data-rm="${i}" role="button" aria-label="Retirar da PQ-2" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:30px;cursor:pointer;flex:none"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></span>`:''}`}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
     if(escalaAtual&&!escalaAtual.resultado&&!finMode) $('pq2Esc').insertAdjacentHTML('beforeend','<button class="ghost danger" id="pq2CancEsc" style="margin:10px 0 0;width:100%;height:40px;padding:0 14px;font-size:15px">Cancelar escala</button>');
+    if(finMode){ const ops=['SALTADOR'].concat(Object.keys(FUNCOES)).map(f=>`<option value="${f}">${f}</option>`).join('');
+      $('pq2Esc').insertAdjacentHTML('beforeend',escAddAberto?`<div id="pq2EscPn" style="margin-top:11px;padding:10px;border:1px solid rgba(37,70,143,.25);border-radius:14px"><input type="text" id="pq2EscQ" placeholder="nome de guerra ou nº pqdt" autocomplete="off" style="margin:0 0 6px"><div id="pq2EscRes" class="small"></div><div style="display:flex;gap:6px;margin-top:8px"><select id="pq2EscF" style="flex:1;margin:0;height:40px">${ops}</select><button type="button" class="chip" id="pq2EscOk" style="margin:0;padding:4px 12px;font-size:13px">Escalar</button><button type="button" class="chip" id="pq2EscNo" style="margin:0;padding:4px 12px;font-size:13px">Cancelar</button></div></div>`:'<button type="button" class="chip" id="pq2EscAdd" style="margin:11px 0 0;padding:4px 10px;font-size:13px">+ Escalar</button>'); }
     $('pq2NEsc').textContent=vis.length;
     { const lg=$('pq2EscLeg'); if(lg){ const tx=pq2&&pq2.aer?(fmtCurto(pq2.data||'')+' · '+pq2.aer+' · '+(pq2.nrOrdem?pq2.nrOrdem+'º AV · ':'')+rotPer(pq2.periodo).replace(/^./,c=>c.toUpperCase())):''; lg.innerHTML=(tx&&vis.length)?'<div id="pq2EscTg" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:4px 0"><span>'+esc(tx)+'</span><span style="font-size:16px;font-weight:400;color:#1a3f8f">'+(escOculta?'▾':'▴')+'</span></div>':''; $('pq2Esc').style.display=escOculta?'none':''; } try{ cxEnvRender(); }catch(e){} }
   }
@@ -4184,7 +4207,7 @@ function cardMil(p,i){
       try{ $('resultado').innerHTML=''; }catch(e){}
     }
     // a PQ-2 aberta desta missão também zera: escalados, equipe PREC e outros e quem veio de outra OM (precisa gerar nova escala)
-    { const zera=o=>{ o.lista=[]; o.origens=[]; o.ns={}; o.nsProc=[]; o.manProc=[]; o.remov={}; o.remProc=[]; };
+    { const zera=o=>{ o.lista=[]; o.origens=[]; o.ns={}; o.nsProc=[]; o.manProc=[]; o.remov={}; o.remProc=[]; o.removFun={}; };
       let tocou=false;
       if(pq2&&pq2.aer===x.aer&&(!pq2.data||pq2.data===x.dt)){ zera(pq2); tocou=true; }
       if(pq2&&pq2.por) Object.keys(pq2.por).forEach(k=>{ const o=pq2.por[k]; if(o&&o.aer===x.aer&&(!o.data||o.data===x.dt)){ zera(o); tocou=true; } });
@@ -4533,7 +4556,7 @@ function cardMil(p,i){
       if(m.mi===curMi) st=semAux(pq2);
       else if(por[m.mi]) st=clonar(por[m.mi]);
       else st=estadoPadrao(m,esc,pad);
-      st.mi=m.mi; st.nsProc=nsJa||[]; st.manProc=[]; st.remov={}; st.remProc=[];
+      st.mi=m.mi; st.nsProc=nsJa||[]; st.manProc=[]; st.remov={}; st.remProc=[]; st.removFun={};
       const num=String(st.nrMissao||'').trim(), ord=parseInt(String(st.nrOrdem||'').replace(/\D/g,''),10)||0;
       const it={id:esc.data+'|'+m.mi+'|'+m.aer,dt:esc.data,aer:m.aer,mi:m.mi,per:m.periodo,num,ord,st,esc:snapEsc};
       { const ex=pq2Fin.find(x=>x.id===it.id); it.pqNum=(ex&&ex.pqNum)||proxPq(String(esc.data).slice(0,4)); st.pqNum=it.pqNum; }
@@ -4626,21 +4649,24 @@ function cardMil(p,i){
     try{
       const dg=v=>String(v==null?'':v).replace(/\D/g,'');
       const salM=((((it.esc&&it.esc.missoes)||[]).find(x=>x.mi===it.mi))||{}).salto||'SA';
-      const creditar=m=>{ m.hist=m.hist||[];
+      const creditar=(m,fun)=>{ m.hist=m.hist||[]; fun=fun||'SALTADOR';
+        if(FUNCOES[fun]&&!FUNCOES[fun].salta){
+          if(m.hist.some(h=>h.data===it.dt&&h.res==='aux'&&(!h.aer||h.aer===it.aer))) return false;
+          m.hist.push({data:it.dt,tipo:'',aer:it.aer,fun,res:'aux',cod:pq2.codigo||'',ant:{c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}}); m.folgaBaseAux=0; m.baseDataAux=it.dt; return true; }
         if(m.hist.some(h=>h.data===it.dt&&h.res==='saltou'&&(!h.aer||h.aer===it.aer))) return false;
         const ant={c:'ms',f:m.folgaBase,d:m.baseData}; m.folgaBase=0; m.baseData=it.dt;
-        m.hist.push({data:it.dt,tipo:salM,aer:it.aer,fun:'SALTADOR',res:'saltou',cod:pq2.codigo||'',ua:m.ultimo||'',up:m.ultimoPosto||'',ant});
+        m.hist.push({data:it.dt,tipo:salM,aer:it.aer,fun,res:'saltou',cod:pq2.codigo||'',ua:m.ultimo||'',up:m.ultimoPosto||'',ant});
         const tr=triParaData(it.dt,triJaTem(m,it.dt)); registrarSalto(m,salM,it.dt,tr);
         if(!(tr.ano===triAtual.ano&&tr.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1);
         return true; };
       const jaM=new Set((it.st.manProc||[]).map(String)), naEsc=new Set(); ((it.esc&&it.esc.grupos)||[]).forEach(g=>g&&g.p&&naEsc.add(dg(g.p.nrPqdt))); ((it.esc&&it.esc.normal)||[]).forEach(p=>p&&naEsc.add(dg(p.nrPqdt)));
-      const agora=new Set(); pq2.lista.forEach(r=>{ if(r.auto||r.env||obsUp(r)!=='SALTADOR') return; const k=dg(r.nr); if(k&&!naEsc.has(k)&&!(pq2.ns&&pq2.ns[k])) agora.add(k); });
-      agora.forEach(k=>{ if(jaM.has(k)) return; const m=militares.find(p=>dg(p.nrPqdt)===k); if(m&&creditar(m)) jaM.add(k); });
+      const agora=new Set(), funM={}; pq2.lista.forEach(r=>{ if(r.auto||r.env) return; const f=obsUp(r); if(!(f==='SALTADOR'||(f in FUNCOES))) return; const k=dg(r.nr); if(k&&!naEsc.has(k)&&!(pq2.ns&&pq2.ns[k])){ agora.add(k); funM[k]=f; } });
+      agora.forEach(k=>{ if(jaM.has(k)) return; const m=militares.find(p=>dg(p.nrPqdt)===k); if(m&&creditar(m,funM[k])) jaM.add(k); });
       [...jaM].forEach(k=>{ if(agora.has(k)) return; const m=militares.find(p=>dg(p.nrPqdt)===k); if(m) desfazerMissaoMil(m,it.dt,it.aer); jaM.delete(k); });
       pq2.manProc=[...jaM];
       const jaR=new Set((it.st.remProc||[]).map(String)), remAgora=new Set(Object.keys(pq2.remov||{}).filter(k=>pq2.remov[k]&&/^\d+$/.test(k)));
       remAgora.forEach(k=>{ if(jaR.has(k)) return; const m=militares.find(p=>dg(p.nrPqdt)===k); if(m) desfazerMissaoMil(m,it.dt,it.aer); jaR.add(k); });
-      [...jaR].forEach(k=>{ if(remAgora.has(k)) return; const m=militares.find(p=>dg(p.nrPqdt)===k); if(m) creditar(m); jaR.delete(k); });
+      [...jaR].forEach(k=>{ if(remAgora.has(k)) return; const m=militares.find(p=>dg(p.nrPqdt)===k); if(m) creditar(m,typeof pq2.removFun==='object'&&pq2.removFun&&pq2.removFun[k]); jaR.delete(k); });
       pq2.remProc=[...jaR];
     }catch(er){}
     const num=String(pq2.nrMissao||'').trim(), ord=parseInt(String(pq2.nrOrdem||'').replace(/\D/g,''),10)||0;
@@ -4657,7 +4683,7 @@ function cardMil(p,i){
         escalaAtual=null; ultimo=null; trocados.clear(); manuais=[];
         try{localStorage.removeItem(KEY_ESC);}catch(e){}
         try{ $('resultado').innerHTML=''; }catch(e){}
-        const zera=o=>{ o.lista=[]; o.origens=[]; o.ns={}; o.nsProc=[]; o.manProc=[]; o.remov={}; o.remProc=[]; o.prec={}; PREC_CAMPOS.forEach(([k])=>{ o.prec[k]=pessoaVazia(k); }); };
+        const zera=o=>{ o.lista=[]; o.origens=[]; o.ns={}; o.nsProc=[]; o.manProc=[]; o.remov={}; o.remProc=[]; o.removFun={}; o.prec={}; PREC_CAMPOS.forEach(([k])=>{ o.prec[k]=pessoaVazia(k); }); };
         if(pq2&&pq2.aer===it.aer&&(!pq2.data||pq2.data===it.dt)) zera(pq2);
         if(pq2&&pq2.por) Object.keys(pq2.por).forEach(k=>{ const o=pq2.por[k]; if(o&&o.aer===it.aer&&(!o.data||o.data===it.dt)) zera(o); });
         salvarPQ2(); renderLista(); renderSaiu(); renderEscalasPQ2(); renderPQ2();
@@ -4679,7 +4705,20 @@ function cardMil(p,i){
       if(b.id==='finVoltar') sairFin();
       if(b.id==='finOk'){ (async()=>{ if(await perguntar('Salvar e arquivar esta PQ-2? Confira cabeçalho, tripulação, horários, GDH e N/S. Para alterar depois, use a seta ↩ na PQ-2 arquivada.')) finalizarPQ2(); })(); }
     });
-    $('pq2Esc').addEventListener('click',ev=>{ const x=ev.target.closest('[data-rm]'); if(!x||!finMode) return; const r=pq2.lista[+x.dataset.rm]; if(!r) return; pq2.remov=pq2.remov||{}; const k=nsKey(r); if(pq2.remov[k]) delete pq2.remov[k]; else { pq2.remov[k]=true; if(pq2.ns) delete pq2.ns[k]; } salvarPQ2(); renderListaPQ2(); });
+    const escBusca=()=>{ const q=($('pq2EscQ').value||'').trim().toUpperCase(), r=$('pq2EscRes'); if(!r) return; escSel=null;
+      if(!q){ r.innerHTML=''; return; }
+      const dg=v=>String(v||'').replace(/\D/g,''), ja=new Set(pq2.lista.map(x=>dg(x.nr)).filter(Boolean));
+      const ach=militares.filter(m=>!ja.has(dg(m.nrPqdt))&&((String(m.guerra||'').toUpperCase().includes(q))||(String(m.nome||'').toUpperCase().includes(q))||dg(m.nrPqdt).includes(q.replace(/\D/g,'')||'§'))).slice(0,6);
+      r.innerHTML=ach.length?ach.map(m=>`<button type="button" class="chip" data-esc="${esc(m.nrPqdt)}" style="margin:3px 4px 0 0;padding:4px 10px;font-size:13px">${esc(fmtPosto(m.posto))} ${esc(nomeG(m))} · ${esc(m.nrPqdt)}</button>`).join(''):'Nenhum militar encontrado (ou já está na PQ-2).'; };
+    $('pq2Esc').addEventListener('input',ev=>{ if(ev.target.id==='pq2EscQ') escBusca(); });
+    $('pq2Esc').addEventListener('click',ev=>{ if(!finMode) return;
+      if(ev.target.closest('#pq2EscAdd')){ escAddAberto=true; escSel=null; renderEscPQ2(); const q=$('pq2EscQ'); if(q){ q.focus(); q.scrollIntoView({block:'center'}); } return; }
+      if(ev.target.closest('#pq2EscNo')){ escAddAberto=false; escSel=null; renderEscPQ2(); return; }
+      const b=ev.target.closest('[data-esc]'); if(b){ escSel=b.dataset.esc; $('pq2EscRes').querySelectorAll('[data-esc]').forEach(x=>{ x.style.background=x===b?'#d6e2fa':''; x.style.fontWeight=x===b?'600':''; }); return; }
+      if(ev.target.closest('#pq2EscOk')){ if(!escSel){ $('pq2EscRes').innerHTML='Toque no militar para escolher.'; return; }
+        const m=militares.find(p=>String(p.nrPqdt)===String(escSel)); if(!m) return;
+        pq2.lista.push(Object.assign(linhaDe(m,$('pq2EscF').value),{obs:$('pq2EscF').value})); escAddAberto=false; escSel=null; salvarPQ2(); renderListaPQ2(); } });
+    $('pq2Esc').addEventListener('click',ev=>{ const x=ev.target.closest('[data-rm]'); if(!x||!finMode) return; const r=pq2.lista[+x.dataset.rm]; if(!r) return; pq2.remov=pq2.remov||{}; const k=nsKey(r); if(pq2.remov[k]) delete pq2.remov[k]; else { pq2.remov[k]=true; pq2.removFun=pq2.removFun||{}; pq2.removFun[k]=obsUp(r)||'SALTADOR'; if(pq2.ns) delete pq2.ns[k]; } salvarPQ2(); renderListaPQ2(); });
     $('pq2Esc').addEventListener('click',async ev=>{
       if(!ev.target.closest('#pq2CancEsc')) return;
       if(!(await perguntar('Cancelar a escala? Os militares voltam a ficar livres e nada é contabilizado.'))) return;
@@ -4775,7 +4814,7 @@ function cardMil(p,i){
       const f=e.target.files[0]; if(!f) return;
       try{
         let t;
-        if(/\.xlsx$/i.test(f.name)) t=await xlsxParaCSV(await f.arrayBuffer()); else t=await f.text();
+        if(/\.xlsx$/i.test(f.name)) t=await xlsxParaCSV(await f.arrayBuffer()); else if(/\.docx$/i.test(f.name)) t=await docxParaTexto(await f.arrayBuffer()); else t=await f.text();
         $('pq2ColaTx').value=t; $('pq2ColaPrev').innerHTML='<div class="small">Confira e edite o texto se precisar, depois toque em Adicionar.</div>';
       }catch(x){ prev.innerHTML='<div class="small">Não consegui ler o arquivo. Abra no Word ou Excel, copie e cole no campo.</div>'; }
       e.target.value='';
