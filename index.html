@@ -446,7 +446,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div id="pq9Sel" class="small" style="margin-top:8px"></div>
   </div>
   <div class="card" id="pq9Form" style="display:none">
-    <div class="grid" style="grid-template-columns:1fr"><label>Arma / quadro (opcional)<input type="text" id="pq9Arma" placeholder="Inf"></label>
+    <div class="grid" style="grid-template-columns:1fr"><label>Quadro/Arma/Serviço (opcional)<input type="text" id="pq9Arma" placeholder="Inf"></label>
     <label>Comandante (nome - posto)<input type="text" id="pq9Cmt" placeholder="NOME COMPLETO - Posto"></label></div>
   </div>
   <div class="card" id="pq9Prev" style="display:none"></div>
@@ -611,7 +611,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.3.2</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.3.4</div>
 </section>
 
 </main>
@@ -714,7 +714,21 @@ function normPosto(s){
   if(/^cb/.test(t)) return 'cb';
   if(/^sd/.test(t)) return 'sd';
   if(/^al/.test(t)) return 'cb';
-  return ALIAS[t]||t;
+  if(ALIAS[t]) return ALIAS[t];
+  if(POSTOS.includes(t)) return t;
+  if(/^(general|gen)/.test(t)) return 'gen';
+  if(/^(coronel|cel)/.test(t)) return 'cel';
+  if(/^(tenentecoronel|tencel|tc)/.test(t)) return 'tc';
+  if(/^(major|maj)/.test(t)) return 'maj';
+  if(/^(capitao|cap)/.test(t)) return 'cap';
+  if(/^1(ten|t)/.test(t)) return '1ten';
+  if(/^2(ten|t)/.test(t)) return '2ten';
+  if(/^(aspirante|asp)/.test(t)) return 'asp';
+  if(/^(subtenente|st$|sten)/.test(t)) return 'subten';
+  if(/^1(sgt|sargento)/.test(t)) return '1sgt';
+  if(/^2(sgt|sargento)/.test(t)) return '2sgt';
+  if(/^3(sgt|sargento)/.test(t)) return '3sgt';
+  return t;
 }
 function rankPosto(p){
   const i=POSTOS.indexOf(normPosto(p.posto));
@@ -1976,8 +1990,9 @@ function textoPQ9(m,hoje,cmt,tri){
   const dataUlt=ult?ult.data:(m.ultimo||'');
   const tipoUlt=ult?ult.tipo:'SA';
   const triN=ult?ult.tri:tri.n, triAno=ult?ult.ano:(dataUlt?Number(dataUlt.slice(0,4)):tri.ano);
-  const gradKey=normPosto(m.ultimoPosto||m.posto);
+  let gradKey=normPosto(m.ultimoPosto||m.posto); if(!POSTOS.includes(gradKey)) gradKey=normPosto(m.posto);
   const grad=POSTO_NOME[gradKey]||(m.ultimoPosto||m.posto);
+  const pg=(['gen','cel','tc','maj','cap','1ten','2ten','asp'].includes(gradKey))?'no posto':'na graduação';
   const pk=normPosto(m.posto); const ab=(pk==='cb'||pk==='sd')?m.posto:(POSTO_ABREV[pk]||m.posto);
   const q=Number(m.quotas)||0, jus=Math.min(q,20);
   const arma=m.arma?' '+m.arma:'';
@@ -1986,8 +2001,8 @@ function textoPQ9(m,hoje,cmt,tri){
     cab:['MINISTÉRIO DA DEFESA','EXÉRCITO BRASILEIRO','BRIGADA DE INFANTARIA PÁRA-QUEDISTA',getOM()].concat(getOMLinha()?['('+(getOMLinha()===OM_LINHA_PAD?'Escola de Pára-Quedistas / 1945':getOMLinha())+')']:[]),
     titulo:'DECLARAÇÃO DE SALTOS (PQ-9)',
     itens:[
-      `1. Declaro, para os devidos fins, que o ${ab}${arma} ${nomeMk(m)}, Pqdt nº ${fmtNrPqdt(m.nrPqdt)}, deste ${omDeste()}, realizou até a presente data, ${pad(m.total)} (${numExt(m.total)}) saltos de aeronave militar em voo, sendo ${pad(m.sa)} (${numExt(m.sa)}) saltos semiautomáticos e ${pad(m.sl)} (${numExt(m.sl)}) saltos livres.`+(dataUlt?` O último salto (${tipoUlt==='SL'?'livre':'semiautomático/SLOp'}), cumprindo o Plano de Provas para a Atividade Especial de Salto com Paraquedas por este Comando, foi realizado no dia ${dataExtensa(dataUlt)}, computado para o ${triN}º trimestre de ${triAno}, na graduação de ${grad}.`:''),
-      `2. Desta forma, o referido militar faz jus a ${jus}/20 (${numExt(jus)}, vinte avos) do adicional de compensação orgânica, na graduação de ${grad}.`,
+      `1. Declaro, para os devidos fins, que o ${ab}${arma} ${nomeMk(m)}, Pqdt nº ${fmtNrPqdt(m.nrPqdt)}, deste ${omDeste()}, realizou até a presente data, ${pad(m.total)} (${numExt(m.total)}) saltos de aeronave militar em voo, sendo ${pad(m.sa)} (${numExt(m.sa)}) saltos semiautomáticos e ${pad(m.sl)} (${numExt(m.sl)}) saltos livres.`+(dataUlt?` O último salto (${tipoUlt==='SL'?'livre':'semiautomático/SLOp'}), cumprindo o Plano de Provas para a Atividade Especial de Salto com Paraquedas por este Comando, foi realizado no dia ${dataExtensa(dataUlt)}, computado para o ${triN}º trimestre de ${triAno}, ${pg} de ${grad}.`:''),
+      `2. Desta forma, o referido militar faz jus a ${jus}/20 (${numExt(jus)}, vinte avos) do adicional de compensação orgânica, ${pg} de ${grad}.`,
       `3. Para fins de contagem de quotas para o Troféu Aeroterrestre, o ${ab} \u0001${String(guerra).toUpperCase()}\u0002 possui ${q} (${numExt(q,true)}) quotas.`,
       '4. Para fins de pagamento, deverá ser observado o disposto nos artigos 17, 18 e 19 do Plano de Provas para a Atividade Especial de Salto com Paraquedas no Cumprimento de Missão Militar, aprovado pela Portaria - C Ex Nº 2.341, de 9 de outubro de 2024 (EB 10-P-01.003), 4ª Edição, 2024.',
       '5. Esta declaração se ampara nos Art 29 e 37 do Plano de Provas para a Atividade Especial de Salto com Paraquedas no Cumprimento de Missão Militar, aprovado pela Portaria - C Ex Nº 2.341, de 9 de outubro de 2024 (EB 10-P-01.003), 4ª Edição, 2024.'
