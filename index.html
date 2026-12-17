@@ -613,7 +613,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.4.4</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.4.5</div>
 </section>
 
 </main>
@@ -4720,7 +4720,7 @@ function cardMil(p,i){
     const num=String(pq2.nrMissao||'').trim(), ord=parseInt(String(pq2.nrOrdem||'').replace(/\D/g,''),10)||0;
     envFim(it.dt,it.aer,1);
     const reg={id:it.dt+'|'+num+'|'+ord+'|'+it.aer,dt:it.dt,num,ord,aer:it.aer,per:it.per||pq2.periodo||'',origens:(pq2.origens||[]).slice(),pqNum:it.pqNum||pq2.pqNum,fin:{id:it.id,dt:it.dt,aer:it.aer,mi:it.mi,per:it.per,st:semAux(pq2),esc:clonar(it.esc)},html:(()=>{ pq2Fechar=true; try{ return pq2Dados(); } finally{ pq2Fechar=false; } })()};
-    pq2Arq=pq2Arq.filter(x=>x.id!==reg.id&&x.id!==it.arqId); pq2Arq.push(reg); salvarArq();
+    pq2Arq=pq2Arq.filter(x=>x.id!==reg.id&&x.id!==it.arqId); pq2Arq.push(reg); salvarArq(); try{ completaHistArq(); }catch(e){}
     pq2Fin=pq2Fin.filter(x=>x.id!==it.id); salvarFin();
     salvar(); try{ renderLista(); }catch(e){}
     sairFin(); avisar('PQ-2 finalizada e arquivada.');
