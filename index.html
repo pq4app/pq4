@@ -613,7 +613,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.4.1</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.4.2</div>
 </section>
 
 </main>
@@ -2892,7 +2892,7 @@ function cardMil(p,i){
     const L=[];
     (m.saltos||[]).forEach(sv=>{
       const si=(m.saltos||[]).indexOf(sv), k=hs.find(h=>!h._u&&(!h.res||h.res==='saltou')&&h.data===sv.data&&(h.tipo||'SA')===sv.tipo);
-      if(k){ k._u=true; L.push({data:sv.data,tipo:sv.tipo,aer:k.aer||'',fun:k.fun||'',cod:k.cod||'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'saltou',pq2:true,_s:si,_h:k._h}); }
+      if(k){ k._u=true; L.push({data:sv.data,tipo:sv.tipo,aer:k.aer||'',fun:k.fun||'',cod:k.cod||'',nr:k.nr||'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'saltou',pq2:true,_s:si,_h:k._h}); }
       else L.push({data:sv.data,tipo:sv.tipo,aer:'',fun:'',cod:'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'mao',pq2:false,_s:si});
     });
     hs.filter(h=>h.res&&h.res!=='saltou').forEach(h=>{ let tt=null; try{ const cs=trisDaData(h.data); tt=cs.slice().reverse().find(t=>(m.saltos||[]).some(x=>x.ano===t.ano&&x.tri===t.n))||triParaData(h.data,triJaTem(m,h.data)); }catch(e){} L.push({data:h.data,tipo:'',aer:h.aer||'',fun:h.fun||'',cod:h.cod||'',res:h.res,qtd:1,pq2:true,_h:h._h,tri:tt?tt.n:undefined,ano:tt?tt.ano:undefined}); });
@@ -2922,7 +2922,7 @@ function cardMil(p,i){
     return s+(s===1?' salto':' saltos')+(c?' · cota contada':'')+(o?' · '+o+(o===1?' missão sem salto':' missões sem salto'):'')+(u?' · último salto '+dataBR(u):' · último salto —');
   }
   function histLinhaHTML(l){
-    return `<div class="item" style="align-items:center;border-bottom:0!important"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><div style="display:flex;gap:4px;align-items:center;flex:none"><span style="font-size:11px;font-weight:600;line-height:1;background:rgba(170,197,244,.45);color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap">${esc(histTag(l))}</span><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer">×</button></div></div>`;
+    return `<div class="item" style="align-items:center;border-bottom:0!important"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}${l.nr||l.cod?' · Missão '+esc(l.nr||'—')+(l.cod?' · '+esc(l.cod):''):''}</div></div><div style="display:flex;gap:4px;align-items:center;flex:none"><span style="font-size:11px;font-weight:600;line-height:1;background:rgba(170,197,244,.45);color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap">${esc(histTag(l))}</span><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer">×</button></div></div>`;
   }
   function histLinhaAnoHTML(l){
     const r=l.res==='saltou'?'saltou '+l.tipo:(l.res==='mao'?'lançado à mão '+l.tipo:HI_RES[l.res][1].toLowerCase());
@@ -2968,8 +2968,8 @@ function cardMil(p,i){
       <p style="margin:2px 0 12px;text-align:center;font-size:14px;font-weight:700">HISTÓRICO DE SALTOS E FUNÇÕES</p>
       <p style="margin:0 0 10px;font-size:13px">${esc(fmtPosto(m.posto))} ${esc(nomeG(m))} · Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl})</p>
       ${histGrupos(L).map(G=>`<p style="margin:12px 0 4px;font-size:13px;font-weight:700">${G.n}º Trimestre de ${G.ano} <span style="font-weight:400;font-size:12px">· ${esc(histResumo(G))}</span></p>
-      <table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr style="background:#e6e6e6"><th style="${td};text-align:left;width:16%">Data</th><th style="${td};text-align:left;width:18%">Aeronave</th><th style="${td};text-align:left;width:20%">Função</th><th style="${td};text-align:left">Resultado</th></tr>
-      ${G.linhas.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(histFun(l))}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td}">${esc(histTxt(l))}</td></tr>`).join('')}</table>`).join('')}
+      <table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr style="background:#e6e6e6"><th style="${td};text-align:left;width:11%">Data</th><th style="${td};text-align:left;width:11%">Aeronave</th><th style="${td};text-align:left;width:11%">Nr Missão</th><th style="${td};text-align:left;width:19%">Cód Missão</th><th style="${td};text-align:left;width:17%">Função</th><th style="${td};text-align:left">Resultado</th></tr>
+      ${G.linhas.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(l.nr||'—')}</td><td style="${td}">${esc(l.cod||'—')}</td><td style="${td}">${esc(histFun(l))}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td}">${esc(histTxt(l))}</td></tr>`).join('')}</table>`).join('')}
       <p style="margin:12px 0 0;font-size:11px;color:#444">Gerado em ${dataBR(hojeISO())} pelo PQ4 · Controle de Saltos</p></div>`;
   }
   function setD(inp,v){ inp.value=v; const t=inp.parentElement.querySelector('input[type=text]'); if(t) t.value=(inp.dataset.ferx!==undefined||inp.dataset.fer!==undefined)?fmtLongo(v):fmtCurto(v); }
@@ -3738,9 +3738,9 @@ function cardMil(p,i){
     const alvo=nr=>militares.find(m=>m.nrPqdt===nr);
     const zerar=(m,fun)=>{ if(fun&&!FUNCOES[fun].salta){ m._ant={c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}; m.folgaBaseAux=0; m.baseDataAux=esc.data; } else { m._ant={c:'ms',f:m.folgaBase,d:m.baseData}; m.folgaBase=0; m.baseData=esc.data; } };
     const anexa=m=>{ const h=m.hist[m.hist.length-1]; if(m._ant){ h.ant=m._ant; delete m._ant; } };
-    const log=(m,aer,fun,res)=>{ m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:'',aer:aer||'',fun:fun||'',res,cod:pq2.codigo||''}); anexa(m); };
+    const log=(m,aer,fun,res)=>{ m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:'',aer:aer||'',fun:fun||'',res,cod:pq2.codigo||'',nr:String(pq2.nrMissao||'')}); anexa(m); };
     const resNao=o.briefing?'nbrief':(o.rodov?'nrodov':'ncancel');
-    const reg=(m,aer,fun,mi)=>{ const sal=((esc.missoes.find(x=>x.mi===mi)||{}).salto)||o.salto; m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:sal,aer,fun,res:'saltou',cod:pq2.codigo||'',ua:m.ultimo||'',up:m.ultimoPosto||''}); anexa(m); { const t=triParaData(esc.data,triJaTem(m,esc.data)); registrarSalto(m,sal,esc.data,t); if(!(t.ano===triAtual.ano&&t.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1); } };
+    const reg=(m,aer,fun,mi)=>{ const sal=((esc.missoes.find(x=>x.mi===mi)||{}).salto)||o.salto; m.hist=m.hist||[]; m.hist.push({data:esc.data,tipo:sal,aer,fun,res:'saltou',cod:pq2.codigo||'',nr:String(pq2.nrMissao||''),ua:m.ultimo||'',up:m.ultimoPosto||''}); anexa(m); { const t=triParaData(esc.data,triJaTem(m,esc.data)); registrarSalto(m,sal,esc.data,t); if(!(t.ano===triAtual.ano&&t.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1); } };
     const escalados=new Set();
     const nsNr=new Set(Object.keys(pq2.ns||{}).filter(k=>/^\d+$/.test(k)));
     const nsHit=new Set();
@@ -4152,6 +4152,27 @@ function cardMil(p,i){
     h=h.replace(/data-hx="277"/g,'data-hx="245"').replace(/(<tr style="font-size:10pt") data-h="277">/g,'$1>');
     return h; };
   try{ pq2Arq.forEach(r=>{ r.html=atualizaHtmlPQ2(r.html); }); }catch(e){}
+  // completa o histórico dos militares (Nr e Cód da missão) com base nas PQ-2 arquivadas
+  function completaHistArq(){
+    let alt=false; const dg=v=>String(v==null?'':v).replace(/\D/g,'');
+    try{
+      const info=pq2Arq.map(r=>{ const st=(r.fin&&r.fin.st)||{}; let cod=String(st.codigo||'').trim(); const h=String(r.html||'');
+        if(!cod){ const mm=h.replace(/<[^>]+>/g,' ').match(/COD\s*MIS[^:]*:\s*([A-Z0-9][A-Z0-9\-\/ ]{3,30})/i); if(mm) cod=mm[1].trim(); }
+        const nrs=new Set(); (st.lista||[]).forEach(x=>{ const k=dg(x&&x.nr); if(k) nrs.add(k); });
+        ((r.fin&&r.fin.esc&&r.fin.esc.grupos)||[]).forEach(g=>g&&g.p&&nrs.add(dg(g.p.nrPqdt))); ((r.fin&&r.fin.esc&&r.fin.esc.normal)||[]).forEach(p=>p&&nrs.add(dg(p.nrPqdt)));
+        return {r,cod,num:String(r.num||st.nrMissao||'').trim(),nrs,txt:h.replace(/<[^>]+>/g,' ')}; });
+      militares.forEach(m=>{ (m.hist||[]).forEach(h=>{
+        if(!h||(h.nr&&h.cod)) return;
+        let c=info.filter(x=>x.r.dt===h.data&&(!h.aer||x.r.aer===h.aer));
+        if(c.length>1){ const k=dg(m.nrPqdt), c2=c.filter(x=>x.nrs.has(k)||(x.nrs.size===0&&k&&x.txt.indexOf(m.nrPqdt)>=0)); if(c2.length) c=c2; }
+        if(c.length!==1) return;
+        const x=c[0]; if(!h.nr&&x.num&&x.num!=='—'){ h.nr=x.num; alt=true; } if(!h.cod&&x.cod){ h.cod=x.cod; alt=true; }
+        if(!h.aer&&x.r.aer){ h.aer=x.r.aer; alt=true; }
+      }); });
+    }catch(e){}
+    if(alt){ try{ salvar(); }catch(e){} }
+    return alt;
+  }
   const salvarArq=()=>{ try{localStorage.setItem(KEY_ARQ,JSON.stringify(pq2Arq));}catch(e){} };
   let arqAberta=null, arqLapis=null, arqVolta=null;
   function arquivarPQ2(){
@@ -4678,10 +4699,10 @@ function cardMil(p,i){
       const creditar=(m,fun)=>{ m.hist=m.hist||[]; fun=fun||'SALTADOR';
         if(FUNCOES[fun]&&!FUNCOES[fun].salta){
           if(m.hist.some(h=>h.data===it.dt&&h.res==='aux'&&(!h.aer||h.aer===it.aer))) return false;
-          m.hist.push({data:it.dt,tipo:'',aer:it.aer,fun,res:'aux',cod:pq2.codigo||'',ant:{c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}}); m.folgaBaseAux=0; m.baseDataAux=it.dt; return true; }
+          m.hist.push({data:it.dt,tipo:'',aer:it.aer,fun,res:'aux',cod:pq2.codigo||'',nr:String(pq2.nrMissao||''),ant:{c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}}); m.folgaBaseAux=0; m.baseDataAux=it.dt; return true; }
         if(m.hist.some(h=>h.data===it.dt&&h.res==='saltou'&&(!h.aer||h.aer===it.aer))) return false;
         const ant={c:'ms',f:m.folgaBase,d:m.baseData}; m.folgaBase=0; m.baseData=it.dt;
-        m.hist.push({data:it.dt,tipo:salM,aer:it.aer,fun,res:'saltou',cod:pq2.codigo||'',ua:m.ultimo||'',up:m.ultimoPosto||'',ant});
+        m.hist.push({data:it.dt,tipo:salM,aer:it.aer,fun,res:'saltou',cod:pq2.codigo||'',nr:String(pq2.nrMissao||''),ua:m.ultimo||'',up:m.ultimoPosto||'',ant});
         const tr=triParaData(it.dt,triJaTem(m,it.dt)); registrarSalto(m,salM,it.dt,tr);
         if(!(tr.ano===triAtual.ano&&tr.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1);
         return true; };
@@ -5142,7 +5163,7 @@ function cardMil(p,i){
     almCarregar();
   }
 
-  militares=carregar();
+  militares=carregar(); try{ completaHistArq(); }catch(e){}
   carregarTrCfg(); carregarTri(); carregarSit(); renderHomeResumo();
   // seletores com "escolha…": a opção vazia some da lista quando o seletor abre
   document.addEventListener('change',e=>{ const t=e.target; if(!t||t.tagName!=='SELECT') return; if(e.isTrusted&&t._disp!==undefined&&t._disp===t.value){ e.stopImmediatePropagation(); return; } t._chg=true; },true);
