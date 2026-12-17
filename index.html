@@ -613,7 +613,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.4.3</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.4.4</div>
 </section>
 
 </main>
@@ -2895,7 +2895,7 @@ function cardMil(p,i){
       if(k){ k._u=true; L.push({data:sv.data,tipo:sv.tipo,aer:k.aer||'',fun:k.fun||'',cod:k.cod||'',nr:k.nr||'',ord:k.ord||'',zl:k.zl||'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'saltou',pq2:true,_s:si,_h:k._h}); }
       else L.push({data:sv.data,tipo:sv.tipo,aer:'',fun:'',cod:'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'mao',pq2:false,_s:si});
     });
-    hs.filter(h=>h.res&&h.res!=='saltou').forEach(h=>{ let tt=null; try{ const cs=trisDaData(h.data); tt=cs.slice().reverse().find(t=>(m.saltos||[]).some(x=>x.ano===t.ano&&x.tri===t.n))||triParaData(h.data,triJaTem(m,h.data)); }catch(e){} L.push({data:h.data,tipo:'',aer:h.aer||'',fun:h.fun||'',cod:h.cod||'',nr:h.nr||'',ord:h.ord||'',zl:h.zl||'',res:h.res,qtd:1,pq2:true,_h:h._h,tri:tt?tt.n:undefined,ano:tt?tt.ano:undefined}); });
+    const auxT=new Set(); hs.filter(h=>h.res&&h.res!=='saltou').sort((p,q)=>p.data<q.data?-1:p.data>q.data?1:p._h-q._h).forEach(h=>{ let tt=null; try{ const cs=trisDaData(h.data); tt=cs.slice().reverse().find(t=>(m.saltos||[]).some(x=>x.ano===t.ano&&x.tri===t.n))||triParaData(h.data,k=>triJaTem(m,h.data)(k)||auxT.has(k)); if(tt&&h.res==='aux') auxT.add(tt.ano+'-'+tt.n); }catch(e){} L.push({data:h.data,tipo:'',aer:h.aer||'',fun:h.fun||'',cod:h.cod||'',nr:h.nr||'',ord:h.ord||'',zl:h.zl||'',res:h.res,qtd:1,pq2:true,_h:h._h,tri:tt?tt.n:undefined,ano:tt?tt.ano:undefined}); });
     L.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0); L.forEach((l,i)=>{ l._k=i; }); return L;
   }
   function histGrupos(L){
