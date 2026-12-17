@@ -613,7 +613,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.4.5</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.4.6</div>
 </section>
 
 </main>
@@ -2962,13 +2962,13 @@ function cardMil(p,i){
   }
   function histPdfHTML(m){
     const L=histLinhas(m), om=getOM()||getSigla()||'';
-    const td='border:1px solid #444;padding:4px 6px;font-size:12px';
+    const td='border:1px solid #444;padding:4px 6px;font-size:12px';const th=td+';text-align:left;white-space:nowrap;font-size:11px;padding:4px 4px';
     return `<div style="font-family:'Times New Roman',Times,serif;color:#000">
       <p style="margin:0;text-align:center;font-size:14px;font-weight:700">${esc(String(om).toUpperCase())}</p>
       <p style="margin:2px 0 12px;text-align:center;font-size:14px;font-weight:700">HISTÓRICO DE SALTOS E FUNÇÕES</p>
       <p style="margin:0 0 10px;font-size:13px">${esc(fmtPosto(m.posto))} ${esc(nomeG(m))} · Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl})</p>
       ${histGrupos(L).map(G=>`<p style="margin:12px 0 4px;font-size:13px;font-weight:700">${G.n}º Trimestre de ${G.ano} <span style="font-weight:400;font-size:12px">· ${esc(histResumo(G))}</span></p>
-      <table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr style="background:#e6e6e6"><th style="${td};text-align:left;width:9%">Data</th><th style="${td};text-align:left;width:10%">Nr Missão</th><th style="${td};text-align:left;width:9%">Aeronave</th><th style="${td};text-align:left;width:9%">Nr Ordem</th><th style="${td};text-align:left;width:14%">Cód Missão</th><th style="${td};text-align:left;width:13%">ZL</th><th style="${td};text-align:left;width:13%">Função</th><th style="${td};text-align:left">Resultado</th></tr>
+      <table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr style="background:#e6e6e6"><th style="${th};width:9%">Data</th><th style="${th};width:11%">Nr Missão</th><th style="${th};width:10%">Aeronave</th><th style="${th};width:11%">Nr Ordem</th><th style="${th};width:14%">Cód Missão</th><th style="${th};width:12%">ZL</th><th style="${th};width:12%">Função</th><th style="${th}">Resultado</th></tr>
       ${G.linhas.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.nr||'—')}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(l.ord||'—')}</td><td style="${td}">${esc(l.cod||'—')}</td><td style="${td}">${esc(l.zl||'—')}</td><td style="${td}">${esc(histFun(l))}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td}">${esc(histTxt(l))}</td></tr>`).join('')}</table>`).join('')}
       <p style="margin:12px 0 0;font-size:11px;color:#444">Gerado em ${dataBR(hojeISO())} pelo PQ4 · Controle de Saltos</p></div>`;
   }
@@ -4165,6 +4165,10 @@ function cardMil(p,i){
         if(!h) return;
         let c=info.filter(x=>x.r.dt===h.data&&(!h.aer||x.r.aer===h.aer));
         if(c.length>1){ const k=dg(m.nrPqdt), c2=c.filter(x=>x.nrs.has(k)||(x.nrs.size===0&&k&&x.txt.indexOf(m.nrPqdt)>=0)); if(c2.length) c=c2; }
+        if(c.length>1){ const k=String(m.nrPqdt||''), fn=String(h.fun||'').toUpperCase().trim(), eh=x=>x.replace(/&/g,'&amp;');
+          const c3=c.filter(x=>{ const rows=String(x.r.html||'').split(/<tr/i).filter(t=>t.replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').split(/\s+/).indexOf(k)>=0).map(t=>t.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').toUpperCase());
+            return rows.some(t=>fn&&fn!=='SALTADOR'?t.indexOf(fn)>=0:!/(MS AV|MS EQ|AUX|SACA|PREC|DOMPSA|MÉDICO)/.test(t)); });
+          if(c3.length) c=c3; }
         if(c.length!==1) return;
         const x=c[0];
         [['nr',x.num],['ord',x.ord],['cod',x.cod],['zl',x.zl]].forEach(([k,v])=>{ if(v&&h[k]!==v){ h[k]=v; alt=true; } });
