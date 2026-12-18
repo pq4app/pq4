@@ -613,7 +613,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.4.7</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.4.9</div>
 </section>
 
 </main>
@@ -1159,8 +1159,10 @@ function parseCSV(texto){
 /* ===== Saltos, trimestre e cotas ===== */
 // Trimestre aberto: {ano,n}. Cota: 1 por trimestre com pelo menos 1 salto (automática no primeiro).
 function proxTri(t){ return t.n>=4?{ano:t.ano+1,n:1}:{ano:t.ano,n:t.n+1}; }
+// último salto: o semi-automático (SA) tem preferência; só sem nenhum SA vale o salto livre (SL)
+function ultSalto(L){ const v=(L||[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.data||'')).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0), sa=v.filter(x=>x.tipo!=='SL'); return (sa.length?sa:v).pop()||null; }
 function recalcUltimo(m){
-  const l=(m.saltos||[]).filter(x=>x&&/^\d{4}-\d\d-\d\d$/.test(x.data||'')).sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0).pop();
+  const l=ultSalto(m.saltos);
   if(l&&m.ultimo!==l.data){ m.ultimo=l.data; m.ultimoPosto=postoEm(m,l.data); }
 }
 function qtdSalto(x){ return Math.max(1,Math.trunc(Number(x&&x.qtd))||1); }
@@ -1192,7 +1194,7 @@ function removerSalto(m,idx,tri){
   else if(sv.pa!==undefined){ const o=m.saltos.find(x=>x.ano===sv.ano&&x.tri===sv.tri); if(o&&o.pa===undefined) o.pa=sv.pa; }
   recalcUltimo(m);
   // sem outro salto datado e o último era o removido: volta ao último que valia antes dele
-  if(!(m.saltos||[]).some(x=>x&&x.data===sv.data)&&(m.ultimo===sv.data||sv.ua!==undefined)){ const rm=(m.saltos||[]).map(x=>x&&x.data).filter(Boolean).sort().pop()||''; if(sv.ua!==undefined&&sv.ua>rm){ m.ultimo=sv.ua; m.ultimoPosto=sv.up||m.ultimoPosto; } else if(rm){ m.ultimo=rm; m.ultimoPosto=postoEm(m,rm); } else if(m.ultimo===sv.data) m.ultimo=''; }
+  if(!(m.saltos||[]).some(x=>x&&x.data===sv.data)&&(m.ultimo===sv.data||sv.ua!==undefined)){ const rm=(ultSalto(m.saltos)||{}).data||''; if(sv.ua!==undefined&&sv.ua>rm){ m.ultimo=sv.ua; m.ultimoPosto=sv.up||m.ultimoPosto; } else if(rm){ m.ultimo=rm; m.ultimoPosto=postoEm(m,rm); } else if(m.ultimo===sv.data) m.ultimo=''; }
 }
 
 /* ===== Períodos dos trimestres (calendário padrão + avisos do escalão superior) ===== */
@@ -2881,7 +2883,7 @@ function cardMil(p,i){
     el.onclick=ev=>{ const b=ev.target.closest('[data-pick]'); if(!b) return; el.innerHTML=''; onPick(+b.dataset.pick); };
   }
   const dataBR=iso=>{ if(!iso) return '—'; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y.slice(2); };
-  function triUltSalto(m){ const L=(m.saltos||[]).slice().sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0); return L.length?` (${L[0].tri}º tri/${L[0].ano})`:''; }
+  function triUltSalto(m){ const u=ultSalto(m.saltos); return u?` (${u.tri}º tri/${u.ano})`:''; }
   function resumoMil(m){
     return `<b>${esc(fmtPosto(m.posto))} ${esc(nomeG(m))}</b> · Pqdt ${esc(m.nrPqdt)}<br>Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}${triUltSalto(m)}`;
   }
@@ -2910,7 +2912,7 @@ function cardMil(p,i){
   }
   const histArqAb=new Set();
   function histUltG(m,G){
-    const d=G.linhas.filter(l=>l.res==='saltou'||l.res==='mao').map(l=>l.data).sort().pop();
+    const js=G.linhas.filter(l=>l.res==='saltou'||l.res==='mao'), sa=js.filter(l=>l.tipo!=='SL'), d=(sa.length?sa:js).map(l=>l.data).sort().pop();
     if(d) return d;
     if(m.ultimo&&/^\d{4}-\d\d-\d\d$/.test(m.ultimo)&&trisDaData(m.ultimo).some(t=>t.ano===G.ano&&t.n===G.n)&&!G.linhas.length) return m.ultimo;
     return '';
@@ -2921,6 +2923,9 @@ function cardMil(p,i){
     const s=G.linhas.reduce((t,l)=>t+((l.res==='saltou'||l.res==='mao')?(l.qtd||1):0),0), o=G.linhas.filter(l=>l.res!=='saltou'&&l.res!=='mao').length, u=histUltG(m,G), c=!!(m.triCota&&m.triCota[G.ano+'-'+G.n]);
     return s+(s===1?' salto':' saltos')+(c?' · cota contada':'')+(o?' · '+o+(o===1?' missão sem salto':' missões sem salto'):'')+(u?' · último salto '+dataBR(u):' · último salto —');
   }
+  // cotas e saltos do trimestre (cota primeiro); salto lançado no trimestre = cota somada
+  function histTotG(m,G){ const js=G.linhas.filter(l=>l.res==='saltou'||l.res==='mao'), q=t=>js.filter(l=>(t==='SL')===(l.tipo==='SL')).reduce((a,l)=>a+(l.qtd||1),0), sa=q('SA'), sl=q('SL'); return {c:(m.triCota&&m.triCota[G.ano+'-'+G.n])?1:0,sa,sl,s:sa+sl}; }
+  function histRodapeG(m,G){ const t=histTotG(m,G); return `<div class="small" style="padding:6px 0 2px;font-weight:600;color:var(--ink,inherit)">Cotas no trimestre: ${t.c} · Saltos no trimestre: ${t.s} (SA ${t.sa} · SL ${t.sl})</div>`; }
   function histLinhaHTML(l){
     return `<div class="item" style="align-items:center;border-bottom:0!important"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><div style="display:flex;gap:4px;align-items:center;flex:none"><span style="font-size:11px;font-weight:600;line-height:1;background:rgba(170,197,244,.45);color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap">${esc(histTag(l))}</span><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer">×</button></div></div>`;
   }
@@ -2931,11 +2936,11 @@ function cardMil(p,i){
   function histGruposHTML(m,L){
     const GS=histGruposM(m,L); if(!GS.length) return '<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>';
     const vg=GS[0];
-    let h=`<div style="margin-top:10px;padding-bottom:8px;border-bottom:1px solid var(--line)"><div style="font-weight:700;font-size:14px">${vg.n}º Trimestre de ${vg.ano}</div><div class="small">em vigor · ${esc(histResG(m,vg))}</div></div>`+vg.linhas.map(histLinhaHTML).join('');
+    let h=`<div style="margin-top:10px;padding-bottom:8px;border-bottom:1px solid var(--line)"><div style="font-weight:700;font-size:14px">${vg.n}º Trimestre de ${vg.ano}</div><div class="small">em vigor · ${esc(histResG(m,vg))}</div></div>`+vg.linhas.map(histLinhaHTML).join('')+histRodapeG(m,vg);
     const arqT=(G,i)=>{
       const k=m.nrPqdt+'|'+G.ano+'-'+G.n, ab=histArqAb.has(k);
       let t=`<div data-arqt="${esc(k)}" style="margin-top:${i?0:8}px;${i?'':'border-top:2px solid var(--line);'}padding:12px 0 ${ab?'8px':'4px'};font-weight:700;font-size:14px;cursor:pointer;${ab?'border-bottom:1px solid var(--line);':''}">${G.n}º Trimestre de ${G.ano} <span style="color:var(--accent);font-size:12px;margin-left:2px">${ab?'▴':'▾'}</span></div>`;
-      if(ab) t+=`<div class="small" style="padding:6px 0">${esc(histResG(m,G))}${G.linhas.length?'':'<br>Resumo da planilha, sem detalhamento no app.'}</div>`+G.linhas.map(histLinhaHTML).join('');
+      if(ab) t+=`<div class="small" style="padding:6px 0">${esc(histResG(m,G))}${G.linhas.length?'':'<br>Resumo da planilha, sem detalhamento no app.'}</div>`+G.linhas.map(histLinhaHTML).join('')+histRodapeG(m,G);
       return t;
     };
     // anos já encerrados (anterior ao do trimestre em vigor) ficam numa linha só; o ano em andamento segue por trimestre
@@ -2946,7 +2951,7 @@ function cardMil(p,i){
       const k=m.nrPqdt+'|A|'+Y.ano, ab=histArqAb.has(k), ls=[].concat(...Y.gs.map(g=>g.linhas)).filter(l=>l.res==='saltou'||l.res==='mao');
       const sa=ls.filter(l=>l.tipo==='SA').reduce((t,l)=>t+(l.qtd||1),0), sl=ls.filter(l=>l.tipo==='SL').reduce((t,l)=>t+(l.qtd||1),0);
       h+=`<div data-arqt="${esc(k)}" style="margin-top:${(i||resto.some(G=>G.ano>=vg.ano))?0:8}px;${(i||resto.some(G=>G.ano>=vg.ano))?'':'border-top:2px solid var(--line);'}padding:12px 0 ${ab?'8px':'4px'};font-weight:700;font-size:14px;cursor:pointer;${ab?'border-bottom:1px solid var(--line);':''}">${Y.ano} <span style="font-weight:400;font-size:12px">· ${sa+sl} ${sa+sl===1?'salto':'saltos'} (SA ${sa} · SL ${sl})</span> <span style="color:var(--accent);font-size:12px;margin-left:2px">${ab?'▴':'▾'}</span></div>`;
-      if(ab) h+=Y.gs.map((G,j)=>`<div style="${j?'border-top:2px solid var(--line);margin-top:6px;':''}padding:12px 0 4px;font-weight:700;font-size:14px">${G.n}º Trimestre de ${G.ano}</div>`+(G.linhas.length?G.linhas.map(histLinhaAnoHTML).join(''):'<div class="small" style="padding:3px 0">Resumo da planilha, sem detalhamento no app.</div>')).join('');
+      if(ab) h+=Y.gs.map((G,j)=>`<div style="${j?'border-top:2px solid var(--line);margin-top:6px;':''}padding:12px 0 4px;font-weight:700;font-size:14px">${G.n}º Trimestre de ${G.ano}</div>`+(G.linhas.length?G.linhas.map(histLinhaAnoHTML).join(''):'<div class="small" style="padding:3px 0">Resumo da planilha, sem detalhamento no app.</div>')+histRodapeG(m,G)).join('');
     });
     return h;
   }
@@ -2969,7 +2974,7 @@ function cardMil(p,i){
       <p style="margin:0 0 10px;font-size:13px">${esc(fmtPosto(m.posto))} ${esc(nomeG(m))} · Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl})</p>
       ${histGrupos(L).map(G=>`<p style="margin:12px 0 4px;font-size:13px;font-weight:700">${G.n}º Trimestre de ${G.ano} <span style="font-weight:400;font-size:12px">· ${esc(histResumo(G))}</span></p>
       <table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr style="background:#e6e6e6"><th style="${th};width:9%">Data</th><th style="${th};width:11%">Nr Missão</th><th style="${th};width:10%">Aeronave</th><th style="${th};width:11%">Nr Ordem</th><th style="${th};width:14%">Cód Missão</th><th style="${th};width:12%">ZL</th><th style="${th};width:12%">Função</th><th style="${th}">Resultado</th></tr>
-      ${G.linhas.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.nr||'—')}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(l.ord||'—')}</td><td style="${td}">${esc(l.cod||'—')}</td><td style="${td}">${esc(l.zl||'—')}</td><td style="${td}">${esc(histFun(l))}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td}">${esc(histTxt(l))}</td></tr>`).join('')}</table>`).join('')}
+      ${G.linhas.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.nr||'—')}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(l.ord||'—')}</td><td style="${td}">${esc(l.cod||'—')}</td><td style="${td}">${esc(l.zl||'—')}</td><td style="${td}">${esc(histFun(l))}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td}">${esc(histTxt(l))}</td></tr>`).join('')}</table><p style="margin:4px 0 0;font-size:12px;font-weight:700">Cotas no trimestre: ${histTotG(m,G).c} · Saltos no trimestre: ${histTotG(m,G).s} (SA ${histTotG(m,G).sa} · SL ${histTotG(m,G).sl})</p>`).join('')}
       <p style="margin:12px 0 0;font-size:11px;color:#444">Gerado em ${dataBR(hojeISO())} pelo PQ4 · Controle de Saltos</p></div>`;
   }
   function setD(inp,v){ inp.value=v; const t=inp.parentElement.querySelector('input[type=text]'); if(t) t.value=(inp.dataset.ferx!==undefined||inp.dataset.fer!==undefined)?fmtLongo(v):fmtCurto(v); }
