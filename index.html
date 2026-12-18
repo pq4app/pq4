@@ -613,7 +613,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.4.9</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.5.0</div>
 </section>
 
 </main>
@@ -3306,6 +3306,13 @@ function cardMil(p,i){
     const BG=[{m:10,d:[11,14]},{m:17,d:[18,24]},{m:27,d:[28,34]},{m:37,d:[38,44]}], BL=[{m:6,d:[7,8]},{m:12,d:[13,14]},{m:17,d:[18,19]},{m:22,d:[23,24]}];
     const ok=(sh,bl)=>bl.every(b=>/TRIMESTRE/i.test(texto(getc(sh.linhas['4'],b.m))));
     if(!ok(A.G,BG)||!ok(A.L,BL)) return null;
+    /* ano do plano = ano do título da planilha ("Plano de Saltos ... 2027"); a base "até 31 Dez do ano anterior" passa a ser o total até o fim do ano anterior */
+    { let ap=0; for(const r of ['1','2','3']){ const row=A.G.linhas[r]; if(!row) continue; for(const x of row.children){ const t=texto(x); if(/plano de saltos/i.test(t)){ const mm=t.match(/(20\d\d)/); if(mm) ap=+mm[1]; } } } if(ap) ano=ap; }
+    const colBase=(sh,lim)=>{ const o={sa:-1,sl:-1,co:-1}; for(const r of ['2','3','4','5']){ const row=sh.linhas[r]; if(!row) continue; for(const x of row.children){ const c=colN(x.getAttribute('r')), t=texto(x).trim(); if(c>=lim) continue; if(t==='SA') o.sa=c; else if(t==='SL') o.sl=c; else if(/cota/i.test(t)&&/total/i.test(t)) o.co=c; else if(/saltos\s+livre/i.test(t)&&/total/i.test(t)&&o.sl<0) o.sl=c; } } return o; };
+    const CB={G:colBase(A.G,BG[0].m),L:colBase(A.L,BL[0].m)};
+    const antes=m=>{ const S=(m.saltos||[]).filter(x=>+(x.ano||String(x.data).slice(0,4))>=ano), q=t=>S.filter(x=>x.tipo===t).reduce((a,x)=>a+qtdSalto(x),0), ck=Object.keys(m.triCota||{}).filter(k=>+k.split('-')[0]>=ano).length; return {sa:Math.max(0,(Number(m.sa)||0)-q('SA')),sl:Math.max(0,(Number(m.sl)||0)-q('SL')),co:Math.max(0,(Number(m.quotas)||0)-ck)}; };
+    const setBase=(sh,row,m,cb)=>{ const v=antes(m); [['sa',v.sa],['sl',v.sl],['co',v.co]].forEach(([k,val])=>{ if(cb[k]<0) return; const el=getc(row,cb[k]); if(el&&el.getElementsByTagName('f').length) return; setNum(sh,row,cb[k],val); }); };
+    for(const sh of [A.G,A.L]) for(const r of ['1','2','3','4','5']){ const row=sh.linhas[r]; if(!row) continue; for(const x of [...row.children]){ const t=texto(x); if(/anterior/i.test(t)&&/20\d\d/.test(t)&&!/^\d+$/.test(t.trim())){ const nt=t.replace(/20\d\d/g,String(ano-1)); if(nt!==t) setStr(sh,row,colN(x.getAttribute('r')),nt); } } }
     const mp={}; mil.forEach(m=>{ mp[nrp(m.nrPqdt)]=m; });
     const notas=[]; // anotações dos saltos ("Saltou junto com...") para virar comentário da célula da data
     const vistos=new Set(); let atualizados=0;
@@ -3330,12 +3337,14 @@ function cardMil(p,i){
       if(m.posto&&(normPosto(texto(getc(row,1)))!==normPosto(m.posto)||nbEP(texto(getc(row,1)))!==texto(getc(row,1)))) setStr(A.G,row,1,m.posto);   // também troca "Cb NB" por "Cb EP" na planilha
       if(/^\d{4}-\d{2}-\d{2}$/.test(m.ultimo||'')) setNum(A.G,row,9,serial(m.ultimo));
       blocos(A.G,row,m,BG,'SA');
+      setBase(A.G,row,m,CB.G);
     }
     for(const r of Object.keys(A.L.linhas)){
       if(+r<6) continue; const row=A.L.linhas[r], nr=nrp(texto(getc(row,2))), m=nr&&mp[nr]; if(!m) continue;
       if(m.posto&&nbEP(texto(getc(row,1)))!==texto(getc(row,1))) setStr(A.L,row,1,m.posto);   // "Cb NB" → "Cb EP" também na aba do Salto Livre
       const ls=(m.saltos||[]).filter(x=>x.tipo==='SL').map(x=>x.data).sort(); if(ls.length) setNum(A.L,row,5,serial(ls[ls.length-1]));
       blocos(A.L,row,m,BL,'SL');
+      setBase(A.L,row,m,CB.L);
     }
     /* nas linhas alteradas, apaga o valor guardado das fórmulas para o Excel recalcular */
     sujas.forEach(row=>{ for(const x of row.children){ if(x.getElementsByTagName('f').length){ const v=x.getElementsByTagName('v')[0]; if(v) x.removeChild(v); x.removeAttribute('t'); } } });
