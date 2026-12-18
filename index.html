@@ -337,7 +337,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   <div class="card" id="pq2EquipeCard">
     <details class="res"><summary>Equipe PREC e Outros · <span id="pq2NLista">0</span></summary>
     <div class="small" style="margin-top:6px">Toque em + Adicionar para incluir mais alguém e escolha a função.</div>
-    <button type="button" class="chip" id="pq2AddLinha" style="margin-top:11px;padding:4px 10px;font-size:13px">+ Adicionar</button><button type="button" class="chip" id="pq2ColaBtn" style="margin:11px 0 0 6px;padding:4px 10px;font-size:13px">Colar lista</button><div id="pq2Cola" style="display:none;margin-top:8px;position:relative;border:1px solid var(--line);border-radius:12px;padding:8px"><button type="button" id="pq2ColaX" aria-label="Fechar" style="position:absolute;top:2px;right:2px;width:30px;height:30px;min-height:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></button><div class="small" style="margin:0 0 4px;padding-right:30px">Cole a lista aqui ou toque em 📎 para carregar um documento</div><textarea id="pq2ColaTx" rows="2" placeholder="OM, posto, nº Pqdt e nome" style="width:100%;box-sizing:border-box;height:56px;font-size:14px;border-radius:10px;padding:8px;resize:none"></textarea><div style="display:flex;justify-content:space-between;gap:8px;margin:6px 0 0"><button type="button" class="ghost" id="pq2ColaArq" style="margin:0;height:30px;min-height:0;padding:0 12px;font-size:13px">📎 Documento</button><button type="button" class="ghost" id="pq2ColaLer" style="margin:0;height:30px;min-height:0;padding:0 14px;font-size:13px">Adicionar</button></div><input type="file" id="pq2ColaFile" accept=".xlsx,.docx,.csv,.tsv,.txt" style="display:none"><div id="pq2ColaPrev" style="margin-top:6px"></div></div><div style="height:8px"></div>
+    <button type="button" class="chip" id="pq2AddLinha" style="margin-top:11px;padding:4px 10px;font-size:13px">+ Adicionar</button><button type="button" class="chip" id="pq2ColaBtn" style="margin:11px 0 0 6px;padding:4px 10px;font-size:13px">Colar lista</button><div id="pq2Cola" style="display:none;margin-top:8px;position:relative;border:1px solid var(--line);border-radius:12px;padding:8px"><button type="button" id="pq2ColaX" aria-label="Fechar" style="position:absolute;top:2px;right:2px;width:30px;height:30px;min-height:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;margin:auto;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></button><div class="small" style="margin:0 0 4px;padding-right:30px">Cole a lista aqui ou toque em 📎 para carregar um documento</div><textarea id="pq2ColaTx" rows="2" placeholder="OM, posto, nº Pqdt e nome" style="width:100%;box-sizing:border-box;height:56px;font-size:14px;border-radius:10px;padding:8px;resize:none"></textarea><div style="display:flex;justify-content:space-between;gap:8px;margin:6px 0 0"><button type="button" class="ghost" id="pq2ColaArq" style="margin:0;height:30px;min-height:0;padding:0 12px;font-size:13px">📎 Documento</button><button type="button" class="ghost" id="pq2ColaLer" style="margin:0;height:30px;min-height:0;padding:0 14px;font-size:13px">Adicionar</button></div><input type="file" id="pq2ColaFile" accept=".xlsx,.docx,.pdf,.csv,.tsv,.txt" style="display:none"><div id="pq2ColaPrev" style="margin-top:6px"></div></div><div style="height:8px"></div>
     <div id="pq2Salt"></div>
     <div id="pq2Lista"></div>
     </details>
@@ -613,7 +613,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.5.0</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.5.2</div>
 </section>
 
 </main>
@@ -749,6 +749,14 @@ function cmpAntiguidade(a,b){
 }
 // Situação MS: entra nas listas de MS (AV e EQ) e de auxiliares, com folga 1000
 // RTMS / RTBS-RTMS: é mestre de salto em readaptação. Tem as funções de MS, mas fica fora da escala e sem folga.
+// oficiais e sargentos em Formação Básica e nos cursos PREC, DOMPSA e Salto Livre já são MS: têm o campo de funções
+const SIT_CURSO=['formação básica','curso prec','curso dompsa','curso salto livre'];
+const FUN_CURSO={'curso prec':['CH EQ PREC','PREC'],'curso dompsa':['DOMPSA'],'curso salto livre':['MSL AV','AUX MSL']};
+const CURSO_FUNS=new Set([].concat(...Object.values(FUN_CURSO)));
+const ehCursoMS=p=>SIT_CURSO.includes(String(p&&p.situacao||'').trim().toLowerCase())&&/^(gen|cel|tc|maj|cap|[12][º°o]?\s*ten|asp|s\s*ten|sten|subten|[123][º°o]?\s*sgt)/i.test(String(p&&p.posto||'').trim());
+const ehFBMS=ehCursoMS;
+// funções que o militar em curso pode ter ao ser escalado (as do curso; Formação Básica: as de MS)
+function funcoesSit(p){ if(!ehCursoMS(p)) return []; const s=String(p.situacao||'').trim().toLowerCase(); return s==='formação básica'?Object.keys(FUNCOES):(FUN_CURSO[s]||[]); }
 const ehRTMS=p=>['rtms','rtbs/rtms'].includes(String(p&&p.situacao||'').trim().toLowerCase());
 function funcoesRTMS(p){ const f=new Set(Array.isArray(p.funcoes)?p.funcoes:[]); ['MS AV','MS EQ','A1','A2','A3','AUX MS','OP INTER'].forEach(x=>f.add(x)); p.funcoes=[...f]; }
 function promoverMS(p){
@@ -876,6 +884,73 @@ async function docxParaTexto(buf){
     if(out.length>1) return out.join('\n');
   }
   proc(corpo); return L.join('\n');
+}
+/* ===== Leitura de PDF (PQ-2 de outra OM): extrai o texto e monta OM / posto / nº Pqdt / nome / obs ===== */
+async function pdfParaTexto(buf){
+  const u=new Uint8Array(buf); let lat=''; for(let i=0;i<u.length;i+=8192) lat+=String.fromCharCode.apply(null,u.subarray(i,i+8192));
+  const bytes=t=>{ const b=new Uint8Array(t.length); for(let i=0;i<t.length;i++) b[i]=t.charCodeAt(i)&255; return b; };
+  const infl=async b=>{ const ds=new DecompressionStream('deflate'), w=ds.writable.getWriter(); w.write(b).catch(()=>{}); w.close().catch(()=>{}); return new Uint8Array(await new Response(ds.readable).arrayBuffer()); };
+  const str=b=>{ let t=''; for(let i=0;i<b.length;i+=8192) t+=String.fromCharCode.apply(null,b.subarray(i,i+8192)); return t; };
+  const O={}; const rx=/(\d+)\s+(\d+)\s+obj\b/g; let mt; const ini=[];
+  while((mt=rx.exec(lat))) ini.push({n:+mt[1],i:mt.index+mt[0].length});
+  const dado=async(d,i0)=>{ // stream do objeto (decodificado)
+    let j=lat.indexOf('stream',i0); if(j<0) return null; j+=6; if(lat[j]==='\r') j++; if(lat[j]==='\n') j++;
+    const ml=d.match(/\/Length\s+(\d+)(?!\s+\d+\s+R)/); let fim=ml?j+ +ml[1]:lat.indexOf('endstream',j); let raw=bytes(lat.slice(j,fim)); 
+    if(/\/FlateDecode|\/Fl\b/.test(d)){ try{ return str(await infl(raw)); }catch(e){ try{ return str(await infl(raw.subarray(0,Math.max(0,raw.length-2)))); }catch(e2){ return null; } } }
+    return str(raw); };
+  for(const o of ini){ const f=lat.indexOf('endobj',o.i), corpo=lat.slice(o.i,f<0?undefined:f), k=corpo.indexOf('stream'); const d=k<0?corpo:corpo.slice(0,k); O[o.n]={d,i:o.i,st:k>=0}; }
+  for(const n of Object.keys(O)){ const o=O[n]; if(o.st&&/\/ObjStm/.test(o.d)){ const t=await dado(o.d,o.i); if(!t) continue; const N=+(o.d.match(/\/N\s+(\d+)/)||[])[1], F=+(o.d.match(/\/First\s+(\d+)/)||[])[1]; const h=t.slice(0,F).trim().split(/\s+/).map(Number); for(let q=0;q<N;q++){ const num=h[q*2], off=h[q*2+1], fim=q+1<N?h[q*2+3]:t.length-F; if(!O[num]||!O[num].st) O[num]={d:t.slice(F+off,F+fim),i:-1,st:false}; } } }
+  const bal=(t,i)=>{ let p=0,j=i; for(;j<t.length;j++){ if(t.startsWith('<<',j)){ p++; j++; } else if(t.startsWith('>>',j)){ p--; j++; if(p===0) return t.slice(i,j+1); } } return t.slice(i); };
+  const sub=(d,key)=>{ const m=new RegExp('/'+key+'(?![A-Za-z])\\s*').exec(d); if(!m) return ''; const r=d.slice(m.index+m[0].length); if(r.startsWith('<<')) return bal(r,0); const rf=r.match(/^(\d+)\s+0\s+R/); if(rf&&O[+rf[1]]) return O[+rf[1]].d; return ''; };
+  const refs=t=>[...String(t).matchAll(/(\d+)\s+0\s+R/g)].map(x=>+x[1]);
+  const pgs=[]; const desce=n=>{ const o=O[n]; if(!o) return; if(/\/Type\s*\/Pages\b/.test(o.d)){ const m=o.d.match(/\/Kids\s*\[([^\]]*)\]/); if(m) refs(m[1]).forEach(desce); } else if(/\/Type\s*\/Page\b(?!s)/.test(o.d)) pgs.push(n); };
+  const raiz=Object.keys(O).find(n=>/\/Type\s*\/Pages\b/.test(O[n].d)&&!/\/Parent/.test(O[n].d)); if(raiz) desce(+raiz); if(!pgs.length) Object.keys(O).forEach(n=>{ if(/\/Type\s*\/Page\b(?!s)/.test(O[n].d)) pgs.push(+n); });
+  const fontes={}; const fonte=async n=>{ if(fontes[n]) return fontes[n]; const o=O[n]||{d:''}, F={map:new Map(),dois:/Identity-H/.test(o.d)}; const tu=(o.d.match(/\/ToUnicode\s+(\d+)\s+0\s+R/)||[])[1]; if(tu&&O[tu]){ const t=await dado(O[tu].d,O[tu].i);
+      if(t){ const hx=h=>{ let r=''; for(let i=0;i+3<h.length+1;i+=4) r+=String.fromCharCode(parseInt(h.slice(i,i+4),16)); return r; };
+        const cs=t.match(/begincodespacerange\s*<([0-9A-Fa-f]+)>/); if(cs) F.dois=cs[1].length>=4;
+        for(const b of t.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) for(const p of b[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) F.map.set(parseInt(p[1],16),hx(p[2]));
+        for(const b of t.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) for(const p of b[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(?:<([0-9A-Fa-f]+)>|\[([^\]]*)\])/g)){ const lo=parseInt(p[1],16), hi=parseInt(p[2],16); if(p[3]){ const b0=hx(p[3]); for(let c=lo;c<=hi;c++) F.map.set(c,b0.slice(0,-1)+String.fromCharCode(b0.charCodeAt(b0.length-1)+c-lo)); } else { const l=[...p[4].matchAll(/<([0-9A-Fa-f]+)>/g)].map(x=>hx(x[1])); for(let c=lo;c<=hi&&c-lo<l.length;c++) F.map.set(c,l[c-lo]); } } } }
+    return fontes[n]=F; };
+  const mul=(a,b)=>[a[0]*b[0]+a[1]*b[2],a[0]*b[1]+a[1]*b[3],a[2]*b[0]+a[3]*b[2],a[2]*b[1]+a[3]*b[3],a[4]*b[0]+a[5]*b[2]+b[4],a[4]*b[1]+a[5]*b[3]+b[5]];
+  const dec=(F,s)=>{ let r=''; if(F&&F.dois){ for(let i=0;i+1<s.length;i+=2){ const c=s.charCodeAt(i)*256+s.charCodeAt(i+1); r+=F.map.has(c)?F.map.get(c):''; } } else for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); r+=(F&&F.map.has(c))?F.map.get(c):String.fromCharCode(c); } return r; };
+  const lerStr=t=>t.replace(/\\([0-7]{1,3}|[\s\S])/g,(m,c)=>/^[0-7]/.test(c)?String.fromCharCode(parseInt(c,8)&255):({n:'\n',r:'\r',t:'\t',b:'\b',f:'\f'}[c]||c));
+  const linhas=[];
+  for(const pn of pgs){ const pd=O[pn].d; let res=sub(pd,'Resources'); if(!res){ const pr=(pd.match(/\/Parent\s+(\d+)\s+0\s+R/)||[])[1]; if(pr&&O[pr]) res=sub(O[pr].d,'Resources'); }
+    const fd=sub(res,'Font'), FM={}; for(const m of fd.matchAll(/\/([^\s\/\[\]<>()]+)\s+(\d+)\s+0\s+R/g)) FM[m[1]]=await fonte(+m[2]);
+    let ct=''; const cm=pd.match(/\/Contents\s*(\[[^\]]*\]|\d+\s+0\s+R)/); if(cm) for(const r of refs(cm[1])){ const o=O[r]; if(o&&o.st) ct+=(await dado(o.d,o.i)||'')+'\n'; }
+    const IT=[]; let ctm=[1,0,0,1,0,0], pil=[], tm=[1,0,0,1,0,0], tlm=tm, F=null, sz=10, ld=0, ops=[];
+    const tk=/\((?:\\[\s\S]|[^\\)])*\)|<[0-9A-Fa-f\s]*>|\[|\]|\/[^\s\/\[\]<>()]*|[-+]?\d*\.?\d+|[A-Za-z'"*]+/g; let t2;
+    const lg=tx=>{ let w=0; for(const ch of tx) w+=/[ilIjtfr.,:;'|!() ]/.test(ch)?0.3:/[mwMW]/.test(ch)?0.85:/[A-Z]/.test(ch)?0.68:0.52; return w; };
+    const mostra=s=>{ const tx=dec(F,s); if(!tx) return; const p=mul([1,0,0,1,0,0],mul(tm,ctm)), eh=Math.abs(sz*tm[3]*ctm[3])||Math.abs(sz)||10; IT.push({x:p[4],y:p[5],s:tx,sz:eh,w:lg(tx)*eh}); tm=mul([1,0,0,1,lg(tx)*sz,0],tm); };
+    const td=(a,b)=>{ tlm=mul([1,0,0,1,a,b],tlm); tm=tlm; };
+    let arr=null;
+    while((t2=tk.exec(ct))){ const w=t2[0];
+      if(w==='[') { arr=[]; continue; } if(w===']'){ ops.push(arr); arr=null; continue; }
+      const val=w[0]==='('?{s:lerStr(w.slice(1,-1))}:(w[0]==='<'&&w[1]!=='<'?{s:(()=>{ const h=w.slice(1,-1).replace(/\s+/g,''); let r=''; for(let i=0;i<h.length;i+=2) r+=String.fromCharCode(parseInt((h.slice(i,i+2)+'0').slice(0,2),16)); return r; })()}:(/^[-+]?\d*\.?\d+$/.test(w)?+w:(w[0]==='/'?w:null)));
+      if(val!==null&&!/^[A-Za-z'"*]+$/.test(w)){ if(arr) arr.push(val); else ops.push(val); continue; }
+      const op=w, a=ops; ops=[];
+      if(op==='q') pil.push(ctm.slice()); else if(op==='Q'){ if(pil.length) ctm=pil.pop(); }
+      else if(op==='cm'&&a.length>=6) ctm=mul(a.slice(-6),ctm);
+      else if(op==='BT'){ tm=[1,0,0,1,0,0]; tlm=tm; } 
+      else if(op==='Tf'){ F=FM[String(a[a.length-2]||'').slice(1)]||null; sz=+a[a.length-1]||sz; }
+      else if(op==='Tm'&&a.length>=6){ tm=a.slice(-6); tlm=tm; }
+      else if(op==='Td'&&a.length>=2) td(a[a.length-2],a[a.length-1]);
+      else if(op==='TD'&&a.length>=2){ ld=-a[a.length-1]; td(a[a.length-2],a[a.length-1]); }
+      else if(op==='TL') ld=+a[a.length-1]||0;
+      else if(op==='T*') td(0,-ld);
+      else if(op==='Tj'&&a.length&&a[a.length-1].s!==undefined) mostra(a[a.length-1].s);
+      else if(op==="'"&&a.length){ td(0,-ld); if(a[a.length-1].s!==undefined) mostra(a[a.length-1].s); }
+      else if(op==='TJ'&&a.length&&Array.isArray(a[a.length-1])){ for(const e of a[a.length-1]){ if(e&&e.s!==undefined) mostra(e.s); else if(typeof e==='number') tm=mul([1,0,0,1,-e/1000*sz,0],tm); } }
+    }
+    IT.sort((p,q)=>q.y-p.y||p.x-q.x); const L=[]; IT.forEach(it=>{ const l=L.find(x=>Math.abs(x.y-it.y)<=Math.max(1.5,it.sz*0.45)); if(l) l.it.push(it); else L.push({y:it.y,it:[it]}); });
+    L.sort((a,b)=>b.y-a.y).forEach(l=>{ l.it.sort((a,b)=>a.x-b.x); let tx='',pr=null; l.it.forEach(it=>{ if(pr&&it.s===pr.s&&it.x-pr.x<it.sz*0.35) return; if(pr){ const gap=it.x-(pr.x+pr.w); tx+=gap>it.sz*1.0?'\t':(gap>it.sz*0.3&&!/\s$/.test(tx)&&!/^\s/.test(it.s)?' ':''); } tx+=it.s; pr=it; }); linhas.push(tx.replace(/[ \u00a0]+/g,' ').replace(/ ?\t ?/g,'\t').trim()); });
+  }
+  const out=['OM\tPOSTO\tNº PQDT\tNOME\tOBS'], RXF=/^(MS\s?(EQ|AV)|AUX.*|A[123]|OP INTER|SACA.?PINO|M[ÉE]DICO|PREC|DOMPSA|CH EQ PREC|SALTADOR)$/i;
+  linhas.forEach(l=>{ const m=l.match(/^(.*?)\b(\d{5,6})\b\s*(.*)$/); if(!m) return; const ant=m[1].split('\t').map(x=>x.trim()).filter(Boolean), dep=m[3].split('\t').map(x=>x.trim()).filter(Boolean); if(!ant.length||!dep.length) return;
+    const posto=ant[ant.length-1].replace(/\bSg t\b/,'Sgt'), om=ant.length>1&&!/^\d{1,3}$/.test(ant[ant.length-2])?ant[ant.length-2]:''; const nm=[], ob=[]; dep.forEach(x=>{ (RXF.test(x)?ob:nm).push(x); });
+    const nome=nm.join(' ').replace(/\s+/g,' ').trim(); if(!/[A-Za-zÀ-ÿ]{2}/.test(nome)||/rec pqd/i.test(nome)||!/^(CEL|TC|MAJ|CAP|1|2|3|ASP|S\s?TEN|STEN|SUBTEN|CB|SD|GEN)/i.test(posto)) return; let nf=nome; try{ const k=String(m[2]), mm=(typeof militares!=='undefined'&&militares.find(p=>String(p.nrPqdt||'').replace(/\D/g,'')===k))||(typeof almAchar==='function'&&almAchar(k)); if(mm&&mm.nome&&String(mm.nome).replace(/\s+/g,'').toUpperCase()===nome.replace(/\s+/g,'').toUpperCase()) nf=String(mm.nome).toUpperCase(); }catch(e){} out.push([om,posto,m[2],nf,ob.join(' ')].join('\t')); });
+  if(out.length>1) return out.join('\n');
+  return linhas.filter(Boolean).join('\n');
 }
 async function xlsxParaCSV(buf){
   const z=await lerZip(buf), dp=new DOMParser();
@@ -1513,6 +1588,8 @@ async function pdfBlob(frag,paisagem,mg){
   let softH=[...host.querySelectorAll('[data-quebra]')].map((e,i,a)=>e.getAttribute('data-quebra')==='junta'&&a[i+1]?quebras[i+1]-quebras[i]:0);   // legenda: altura do bloco; se couber inteira na folha dos últimos saltadores, não força folha nova
   const keepE=host.querySelector('[data-keep]'); let keepT=-1,keepB=-1; if(keepE){ const kr=keepE.getBoundingClientRect(); keepT=kr.top-hT; keepB=kr.bottom-hT; bordas=bordas.filter(b=>b<=keepT+1||b>=keepB-1); bordas.push(keepT); }   // 3ª/4ª parte + assinatura do Cmt: nunca separados
   const thE=host.querySelector('thead'), tbE=host.querySelector('table'), thR=thE?thE.getBoundingClientRect():null; let thTop=thR?thR.top-hT:0, thH=thR?thR.height:0, tbBot=tbE?tbE.getBoundingClientRect().bottom-hT:0; const hL=host.getBoundingClientRect().left, tbls=[...host.querySelectorAll('table')].map(t=>{ const r=t.getBoundingClientRect(); return {l:r.left-hL,r:r.right-hL,t:r.top-hT,b:r.bottom-hT}; });   // cabeçalho da tabela: repete nas páginas seguintes
+  // texto invisível com a lista de pessoas (OM, posto, nº Pqdt, nome, obs): permite importar este PDF de volta em outro PQ4
+  const ocr=[]; try{ host.querySelectorAll('tr').forEach(tr=>{ const c=[...tr.children].map(x=>(x.textContent||'').replace(/\s+/g,' ').trim()); const i=c.findIndex(x=>/^\d{5,6}$/.test(x)); if(i<1||i+1>=c.length) return; ocr.push({om:(c[i-2]&&!/^\d{1,3}$/.test(c[i-2]))?c[i-2]:'',posto:c[i-1],nr:c[i],nome:c[i+1],obs:c[i+2]||''}); }); }catch(e){}
   host.style.position='static'; host.style.left='0';
   const xml=new XMLSerializer().serializeToString(host);
   host.remove();
@@ -1615,11 +1692,14 @@ async function pdfBlob(frag,paisagem,mg){
   obj(2,['<< /Type /Pages /Count '+jpgs.length+' /Kids ['+jpgs.map((_,i)=>(3+i*3)+' 0 R').join(' ')+'] >>']);
   jpgs.forEach((j,i)=>{
     const pg=3+i*3, ct=pg+1, im=pg+2, cont=`q ${ptW} 0 0 ${ptH} 0 0 cm /Im0 Do Q`;
-    obj(pg,[`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`]);
-    obj(ct,[`<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`]);
+    const oc=(i===0&&ocr.length)?(()=>{ const L=['BT /F1 6 Tf 3 Tr']; const q=t=>String(t||'').replace(/[\\()]/g,'\\$&').replace(/[^\x20-\xff]/g,'?'); ocr.slice(0,400).forEach((r,k)=>{ const y=ptH-12-k*7; if(y<4) return; [[r.om,20],[r.posto,80],[r.nr,140],[r.nome,200],[r.obs,470]].forEach(([t,x])=>{ if(t) L.push('1 0 0 1 '+x+' '+y.toFixed(1)+' Tm ('+q(t)+') Tj'); }); }); L.push('ET'); const t=L.join('\n'), b=new Uint8Array(t.length); for(let z=0;z<t.length;z++) b[z]=t.charCodeAt(z)&255; return b; })():null;
+    const fo=oc?(3+jpgs.length*3):0;
+    obj(pg,[`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Im0 ${im} 0 R >>${oc?' /Font << /F1 '+fo+' 0 R >>':''} >> /Contents ${ct} 0 R >>`]);
+    if(oc){ const c1=enc.encode(cont+'\n'); obj(ct,['<< /Length '+(c1.length+oc.length)+' >>\nstream\n',c1,oc,'\nendstream']); } else obj(ct,[`<< /Length ${cont.length} >>\nstream\n${cont}\nendstream`]);
     obj(im,[`<< /Type /XObject /Subtype /Image /Width ${j.w} /Height ${j.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${j.u.length} >>\nstream\n`,j.u,'\nendstream']);
   });
-  const n=3+jpgs.length*3, xr=pos;
+  if(ocr.length) obj(3+jpgs.length*3,['<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>']);
+  const n=3+jpgs.length*3+(ocr.length?1:0), xr=pos;
   add('xref\n0 '+n+'\n0000000000 65535 f \n'); for(let i=1;i<n;i++) add(String(off[i]).padStart(10,'0')+' 00000 n \n');
   add('trailer\n<< /Size '+n+' /Root 1 0 R >>\nstartxref\n'+xr+'\n%%EOF');
   return new Blob(out,{type:'application/pdf'});
@@ -2597,7 +2677,7 @@ function cardMil(p,i){
         <div style="flex:.8"><label>Saltos SA<input type="number" min="0" data-i="${i}" data-c="sa" value="${esc(p.sa)}"></label></div>
         <div style="flex:.8"><label>Saltos SL<input type="number" min="0" data-i="${i}" data-c="sl" value="${esc(p.sl)}"></label></div></div>
         ${getSubs().length?`<label>Subunidade<select data-i="${i}" data-c="subunidade"><option value="">Sem subunidade</option>${[...new Set([...getSubs(),...(p.subunidade&&!getSubs().includes(p.subunidade)?[p.subunidade]:[])])].map(x=>`<option ${x===p.subunidade?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`:''}
-        ${(String(p.situacao||'').toLowerCase()==='ms'||ehRTMS(p))?`<details class="res" style="margin-top:12px"><summary>Mais dados</summary>
+        ${(String(p.situacao||'').toLowerCase()==='ms'||ehRTMS(p)||ehFBMS(p))?`<details class="res" style="margin-top:12px"><summary>Mais dados</summary>
         ${ehRTMS(p)?'':`<div class="grid">
           <label>Folga MS (dias)<input type="number" min="0" data-i="${i}" data-c="folga" value="${folgaAtual(p)}"></label>
           <label>Folga Aux (dias)<input type="number" min="0" data-i="${i}" data-c="folgaAux" value="${folgaAtual(p,null,true)}"></label>
@@ -2894,10 +2974,10 @@ function cardMil(p,i){
     const L=[];
     (m.saltos||[]).forEach(sv=>{
       const si=(m.saltos||[]).indexOf(sv), k=hs.find(h=>!h._u&&(!h.res||h.res==='saltou')&&h.data===sv.data&&(h.tipo||'SA')===sv.tipo);
-      if(k){ k._u=true; L.push({data:sv.data,tipo:sv.tipo,aer:k.aer||'',fun:k.fun||'',cod:k.cod||'',nr:k.nr||'',ord:k.ord||'',zl:k.zl||'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'saltou',pq2:true,_s:si,_h:k._h}); }
+      if(k){ k._u=true; L.push({data:sv.data,tipo:sv.tipo,aer:k.aer||'',fun:k.fun||'',cod:k.cod||'',nr:k.nr||'',ord:k.ord||'',zl:k.zl||'',mao:k.mao||0,tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'saltou',pq2:true,_s:si,_h:k._h}); }
       else L.push({data:sv.data,tipo:sv.tipo,aer:'',fun:'',cod:'',tri:sv.tri,ano:sv.ano,qtd:sv.qtd||1,res:'mao',pq2:false,_s:si});
     });
-    const auxT=new Set(); hs.filter(h=>h.res&&h.res!=='saltou').sort((p,q)=>p.data<q.data?-1:p.data>q.data?1:p._h-q._h).forEach(h=>{ let tt=null; try{ const cs=trisDaData(h.data); tt=cs.slice().reverse().find(t=>(m.saltos||[]).some(x=>x.ano===t.ano&&x.tri===t.n))||triParaData(h.data,k=>triJaTem(m,h.data)(k)||auxT.has(k)); if(tt&&h.res==='aux') auxT.add(tt.ano+'-'+tt.n); }catch(e){} L.push({data:h.data,tipo:'',aer:h.aer||'',fun:h.fun||'',cod:h.cod||'',nr:h.nr||'',ord:h.ord||'',zl:h.zl||'',res:h.res,qtd:1,pq2:true,_h:h._h,tri:tt?tt.n:undefined,ano:tt?tt.ano:undefined}); });
+    const auxT=new Set(); hs.filter(h=>h.res&&h.res!=='saltou').sort((p,q)=>p.data<q.data?-1:p.data>q.data?1:p._h-q._h).forEach(h=>{ let tt=null; try{ const cs=trisDaData(h.data); tt=cs.slice().reverse().find(t=>(m.saltos||[]).some(x=>x.ano===t.ano&&x.tri===t.n))||triParaData(h.data,k=>triJaTem(m,h.data)(k)||auxT.has(k)); if(tt&&h.res==='aux') auxT.add(tt.ano+'-'+tt.n); }catch(e){} L.push({data:h.data,tipo:'',aer:h.aer||'',fun:h.fun||'',cod:h.cod||'',mao:h.mao||0,nr:h.nr||'',ord:h.ord||'',zl:h.zl||'',res:h.res,qtd:1,pq2:true,_h:h._h,tri:tt?tt.n:undefined,ano:tt?tt.ano:undefined}); });
     L.sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0); L.forEach((l,i)=>{ l._k=i; }); return L;
   }
   function histGrupos(L){
@@ -2927,11 +3007,11 @@ function cardMil(p,i){
   function histTotG(m,G){ const js=G.linhas.filter(l=>l.res==='saltou'||l.res==='mao'), q=t=>js.filter(l=>(t==='SL')===(l.tipo==='SL')).reduce((a,l)=>a+(l.qtd||1),0), sa=q('SA'), sl=q('SL'); return {c:(m.triCota&&m.triCota[G.ano+'-'+G.n])?1:0,sa,sl,s:sa+sl}; }
   function histRodapeG(m,G){ const t=histTotG(m,G); return `<div class="small" style="padding:6px 0 2px;font-weight:600;color:var(--ink,inherit)">Cotas no trimestre: ${t.c} · Saltos no trimestre: ${t.s} (SA ${t.sa} · SL ${t.sl})</div>`; }
   function histLinhaHTML(l){
-    return `<div class="item" style="align-items:center;border-bottom:0!important"><div><b>${dataBR(l.data)}</b> · ${l.qtd>1?l.qtd+' saltos · ':''}${esc(l.aer?l.aer+' · ':'')}${esc(histFun(l))}<div class="small">${esc(histTxt(l))}</div></div><div style="display:flex;gap:4px;align-items:center;flex:none"><span style="font-size:11px;font-weight:600;line-height:1;background:rgba(170,197,244,.45);color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap">${esc(histTag(l))}</span><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer">×</button></div></div>`;
+    return `<div class="item" style="align-items:center;border-bottom:0!important"><div><b>${dataBR(l.data)}</b>${l.qtd>1?' · '+l.qtd+' saltos':''}${l.aer?' · '+esc(l.aer):''}${histFun(l)?' · '+esc(histFun(l)):''}<div class="small">${esc(histTxt(l))}</div></div><div style="display:flex;gap:4px;align-items:center;flex:none"><span style="font-size:11px;font-weight:600;line-height:1;background:rgba(170,197,244,.45);color:var(--accent);padding:4px 8px;border-radius:999px;white-space:nowrap">${esc(histTag(l))}</span><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer">×</button></div></div>`;
   }
   function histLinhaAnoHTML(l){
     const r=l.res==='saltou'?'saltou '+l.tipo:(l.res==='mao'?'lançado à mão '+l.tipo:HI_RES[l.res][1].toLowerCase());
-    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 0;font-size:14px"><div>${dataBR(l.data)} • ${l.qtd>1?l.qtd+' saltos • ':''}${esc(l.aer?l.aer+' • ':'')}${esc(histFun(l))} (${esc(r)})</div><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer;flex:none">×</button></div>`;
+    return `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 0;font-size:14px"><div>${dataBR(l.data)} • ${l.qtd>1?l.qtd+' saltos • ':''}${esc(l.aer?l.aer+' • ':'')}${esc(histFun(l)?histFun(l)+' ':'')}(${esc(r)})</div><button type="button" data-hdel="${l._k}" aria-label="Excluir registro" style="margin:0;width:26px;height:30px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:30px;cursor:pointer;flex:none">×</button></div>`;
   }
   function histGruposHTML(m,L){
     const GS=histGruposM(m,L); if(!GS.length) return '<div class="small" style="padding:8px 0">Nenhuma atividade registrada no app para este militar.</div>';
@@ -2956,10 +3036,10 @@ function cardMil(p,i){
     return h;
   }
   const histResumo=G=>{ if(histSoAux(G)){ const n=G.linhas.length; return n+(n===1?' missão':' missões'); } const s=G.linhas.reduce((t,l)=>t+((l.res==='saltou'||l.res==='mao')?(l.qtd||1):0),0), o=G.linhas.filter(l=>l.res!=='saltou'&&l.res!=='mao').length; return s+(s===1?' salto':' saltos')+(o?' · '+o+(o===1?' missão sem salto':' missões sem salto'):''); };
-  const histFun=l=>l.res==='mao'?'Lançado à mão':(!l.fun||l.fun==='SALTADOR'?'Saltador':l.fun);
+  const histFun=l=>l.res==='mao'?((l.fun&&l.fun!=='SALTADOR')?l.fun:''):(!l.fun||l.fun==='SALTADOR'?'Saltador':l.fun);
   const HI_RES={aux:['Saiu','Missão saiu'],nbrief:['Não saiu','Missão não saiu · briefing feito'],nrodov:['Não saiu','Missão não saiu · rodoviária, sem briefing'],ncancel:['Cancelada','Cancelada antes da rodoviária'],ns:['N/S','Não se apresentou']};
   const histTag=l=>l.res==='saltou'||l.res==='mao'?l.tipo:HI_RES[l.res][0];
-  const histTxt=l=>l.res==='saltou'?'Saltou ('+l.tipo+')':(l.res==='mao'?'Salto ('+l.tipo+')':HI_RES[l.res][1]);
+  const histTxt=l=>(l.res==='saltou'||l.res==='mao')?'Saltou ('+l.tipo+')'+((l.res==='mao'||l.mao)?' · Lançado à mão':''):HI_RES[l.res][1]+(l.mao?' · Lançado à mão':'');
   function histCorpo(m){
     const L=histLinhas(m);
     return `<div style="position:relative;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)"><div style="margin-bottom:6px;padding-right:28px"><div><b>${esc(fmtPosto(m.posto))} ${esc(nomeG(m))}</b> <span class="small">· Pqdt ${esc(m.nrPqdt)}</span></div><div class="small" style="font-size:11px;margin:2px -28px 0 0"><span>Cotas ${m.quotas} · Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Último ${dataBR(m.ultimo)}${(()=>{ const u=(m.saltos||[]).find(x=>x.data===m.ultimo); return u?' ('+u.tri+'º tri '+String(u.ano).slice(2)+')':''; })()}</span></div><button type="button" data-hix aria-label="Fechar histórico" style="position:absolute;top:0;right:0;margin:0;width:32px;height:32px;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;color:#9b1c1c;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button></div>`
@@ -2974,7 +3054,7 @@ function cardMil(p,i){
       <p style="margin:0 0 10px;font-size:13px">${esc(fmtPosto(m.posto))} ${esc(nomeG(m))} · Pqdt ${esc(m.nrPqdt)} · Total ${m.total} (SA ${m.sa} · SL ${m.sl})</p>
       ${histGrupos(L).map(G=>`<p style="margin:12px 0 4px;font-size:13px;font-weight:700">${G.n}º Trimestre de ${G.ano} <span style="font-weight:400;font-size:12px">· ${esc(histResumo(G))}</span></p>
       <table style="width:100%;border-collapse:collapse;table-layout:fixed"><tr style="background:#e6e6e6"><th style="${th};width:9%">Data</th><th style="${th};width:11%">Nr Missão</th><th style="${th};width:10%">Aeronave</th><th style="${th};width:11%">Nr Ordem</th><th style="${th};width:14%">Cód Missão</th><th style="${th};width:12%">ZL</th><th style="${th};width:12%">Função</th><th style="${th}">Resultado</th></tr>
-      ${G.linhas.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.nr||'—')}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(l.ord||'—')}</td><td style="${td}">${esc(l.cod||'—')}</td><td style="${td}">${esc(l.zl||'—')}</td><td style="${td}">${esc(histFun(l))}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td}">${esc(histTxt(l))}</td></tr>`).join('')}</table><p style="margin:4px 0 0;font-size:12px;font-weight:700">Cotas no trimestre: ${histTotG(m,G).c} · Saltos no trimestre: ${histTotG(m,G).s} (SA ${histTotG(m,G).sa} · SL ${histTotG(m,G).sl})</p>`).join('')}
+      ${G.linhas.map(l=>`<tr><td style="${td}">${dataBR(l.data)}</td><td style="${td}">${esc(l.nr||'—')}</td><td style="${td}">${esc(l.aer||'—')}</td><td style="${td}">${esc(l.ord||'—')}</td><td style="${td}">${esc(l.cod||'—')}</td><td style="${td}">${esc(l.zl||'—')}</td><td style="${td}">${esc(histFun(l)||'—')}${l.qtd>1?' ('+l.qtd+' saltos)':''}</td><td style="${td}">${esc(histTxt(l))}</td></tr>`).join('')}</table><p style="margin:4px 0 0;font-size:12px;font-weight:700">Cotas no trimestre: ${histTotG(m,G).c} · Saltos no trimestre: ${histTotG(m,G).s} (SA ${histTotG(m,G).sa} · SL ${histTotG(m,G).sl})</p>`).join('')}
       <p style="margin:12px 0 0;font-size:11px;color:#444">Gerado em ${dataBR(hojeISO())} pelo PQ4 · Controle de Saltos</p></div>`;
   }
   function setD(inp,v){ inp.value=v; const t=inp.parentElement.querySelector('input[type=text]'); if(t) t.value=(inp.dataset.ferx!==undefined||inp.dataset.fer!==undefined)?fmtLongo(v):fmtCurto(v); }
@@ -3059,7 +3139,7 @@ function cardMil(p,i){
     const m=militares[svIdx]; if(!m){ return; }
     { if(svIdx!==svUlt){ svUlt=svIdx; $('svTri').dataset.alt=''; } const sel=$('svTri').value, man=$('svTri').dataset.man==='1'; svTriOpcoes(); if(man&&[...$('svTri').options].some(o=>o.value===sel)) $('svTri').value=sel; else svAplicaSug(); svCotaVis(); svDica(); }
     $('svSel').innerHTML=resumoMil(m); $('svForm').style.display='block';
-    { const fs=funcoesDe(m), w=$('svFunW'); w.style.display=fs.length?'':'none'; $('svFun').innerHTML='<option value="" selected>escolher</option>'+fs.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join(''); phSync($('svFun')); }
+    { const cs=funcoesSit(m), fs=[...new Set([...funcoesDe(m),...cs])], w=$('svFunW'); w.style.display=fs.length?'':'none'; $('svFun').innerHTML='<option value="" selected>escolher</option>'+(cs.length?'<option value="SALTADOR">Saltador</option>':'')+fs.map(f=>`<option value="${esc(f)}">${esc(f)}</option>`).join(''); phSync($('svFun')); }
     const h=(m.saltos||[]).map((x,i)=>({x,i})).sort((a,b)=>a.x.data<b.x.data?1:a.x.data>b.x.data?-1:0).slice(0,8);
     $('svHist').style.display='block';
     $('svHist').innerHTML='<div class="sec">Últimos saltos registrados</div>'+(h.length?h.map(({x,i})=>`<div class="item"><span>${dataBR(x.data)} · ${x.qtd>1?x.qtd+' saltos ':''}${x.tipo} · ${x.tri}º tri/${x.ano}${x.obs?'<br><span class="small">'+esc(x.obs)+'</span>':''}</span><button class="mini" style="margin:0" data-rs="${i}">✕</button></div>`).join(''):'<div class="small">Nenhum salto registrado.</div>');
@@ -3123,18 +3203,19 @@ function cardMil(p,i){
     $('svAutoAlt').onclick=e=>{ e.preventDefault(); $('svTri').dataset.alt='1'; svCotaVis(); svCotaPadrao(); svDica(); };
     $('svTri').addEventListener('change',()=>{ $('svTri').dataset.man='1'; svCotaPadrao(); svDica(); });
     $('svQtd').addEventListener('input',svDica);
-    $('svFun').addEventListener('change',()=>{ const f=$('svFun').value; phSync($('svFun')); $('svQtd').value=(f&&FUNCOES[f]&&!FUNCOES[f].salta)?0:1; svDica(); });
+    $('svFun').addEventListener('change',()=>{ const f=$('svFun').value; phSync($('svFun')); $('svQtd').value=(f&&((FUNCOES[f]&&!FUNCOES[f].salta)||f==='AUX MSL'))?0:1; svDica(); });
     $('svCotaBox').addEventListener('change',e=>{ const t=e.target; if(t.checked) document.querySelectorAll('#svCotaBox input').forEach(c=>{ if(c!==t) c.checked=false; }); });
     $('svOk').onclick=()=>{
       const m=militares[svIdx]; if(!m) return;
       const d=$('svData').value; if(!d){ $('svMsg').textContent='Escolha a data do salto.'; return; }
       const fun=$('svFun').value, qtd=Math.trunc(Number($('svQtd').value));
+      if(ehCursoMS(m)&&!fun){ $('svMsg').textContent='Escolha a função desse salto (ou Saltador).'; return; }
       if(fun&&qtd===0){
         // só a função: não conta salto nem cota; zera a folga naquela função e lança no Histórico
-        const aux=!FUNCOES[fun].salta, ant=aux?{c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}:{c:'ms',f:m.folgaBase,d:m.baseData};
-        if(aux){ m.folgaBaseAux=0; m.baseDataAux=d; } else { m.folgaBase=0; m.baseData=d; }
-        m.hist=m.hist||[]; m.hist.push({data:d,tipo:'',aer:'',fun,res:'aux',cod:'',ant});
-        salvar(); svRender(); svCotaPadrao(); $('svQtd').value=1; $('svMsg').textContent='Função '+fun+' registrada, sem salto. Folga dele zerada.';
+        const fd=FUNCOES[fun], aux=fd?!fd.salta:false, ant=fd?(aux?{c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}:{c:'ms',f:m.folgaBase,d:m.baseData}):undefined;
+        if(fd){ if(aux){ m.folgaBaseAux=0; m.baseDataAux=d; } else { m.folgaBase=0; m.baseData=d; } }
+        m.hist=m.hist||[]; m.hist.push(Object.assign({data:d,tipo:'',aer:'',fun,res:'aux',cod:'',mao:1},ant?{ant}:{}));
+        salvar(); svRender(); svCotaPadrao(); $('svQtd').value=1; $('svMsg').textContent='Função '+fun+' registrada, sem salto.'+(fd?' Folga dele zerada.':'');
         { const b=$('svOk'); b.disabled=true; b.style.opacity='.45'; b.textContent='Registrado ✓'; setTimeout(()=>{ b.disabled=false; b.style.opacity=''; b.textContent='Registrar salto'; },3000); }
         return;
       }
@@ -3155,10 +3236,10 @@ function cardMil(p,i){
         aviso=(qtd>1?qtd+' saltos registrados':'Salto registrado')+' no '+tn+'º trimestre de '+ta+'.'+(r.cota?' Cota do '+tn+'º trimestre computada.':'');
       }
       if(fun){
-        const aux=!FUNCOES[fun].salta, ant=aux?{c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}:{c:'ms',f:m.folgaBase,d:m.baseData};
-        if(aux){ m.folgaBaseAux=0; m.baseDataAux=d; } else { m.folgaBase=0; m.baseData=d; }
-        m.hist=m.hist||[]; m.hist.push({data:d,tipo:$('svTipo').value,aer:'',fun,res:'saltou',cod:'',ant});
-        aviso+=' Função '+fun+' registrada: folga zerada.';
+        const fd=FUNCOES[fun], aux=fd?!fd.salta:false, ant=fd?(aux?{c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}:{c:'ms',f:m.folgaBase,d:m.baseData}):undefined;
+        if(fd){ if(aux){ m.folgaBaseAux=0; m.baseDataAux=d; } else { m.folgaBase=0; m.baseData=d; } }
+        m.hist=m.hist||[]; m.hist.push(Object.assign({data:d,tipo:$('svTipo').value,aer:'',fun,res:'saltou',cod:'',mao:1},ant?{ant}:{}));
+        aviso+=' Função '+fun+' registrada'+(fd?': folga zerada.':'.');
       }
       $('svTri').dataset.man=''; $('svTri').dataset.alt=''; salvar(); svRender(); svCotaPadrao();
       $('svQtd').value=1; $('svMsg').textContent=aviso;
@@ -4676,7 +4757,7 @@ function cardMil(p,i){
     rem.forEach(k=>{ if(!jaR.has(k)) sai(k,(pq2.removFun||{})[k]); });
     jaR.forEach(k=>{ if(!rem.has(k)) L.push(['#1a6b34',nm(k)+' volta à PQ-2 e recupera o registro']); });
     const naEsc=new Set(); ((it.esc&&it.esc.grupos)||[]).forEach(g=>g&&g.p&&naEsc.add(dg(g.p.nrPqdt))); ((it.esc&&it.esc.normal)||[]).forEach(p=>p&&naEsc.add(dg(p.nrPqdt)));
-    const agora={}; pq2.lista.forEach(r=>{ if(r.auto||r.env) return; const f=obsUp(r); if(!(f==='SALTADOR'||(f in FUNCOES))) return; const k=dg(r.nr); if(k&&!naEsc.has(k)&&militares.some(p=>dg(p.nrPqdt)===k)) agora[k]=f; });
+    const agora={}; pq2.lista.forEach(r=>{ if(r.auto||r.env) return; const f=obsUp(r); if(!(f==='SALTADOR'||(f in FUNCOES)||CURSO_FUNS.has(f))) return; const k=dg(r.nr); if(k&&!naEsc.has(k)&&militares.some(p=>dg(p.nrPqdt)===k)) agora[k]=f; });
     Object.keys(agora).forEach(k=>{ if(!jaM.has(k)) L.push(['#1a6b34',nm(k)+' entra na PQ-2 como '+agora[k]+((agora[k]==='SALTADOR'||FUNCOES[agora[k]]&&FUNCOES[agora[k]].salta)?' e ganha 1 salto':' e ganha o registro da missão')]); });
     jaM.forEach(k=>{ if(!(k in agora)) sai(k,'SALTADOR'); });
     Object.keys(pq2.ns||{}).filter(k=>pq2.ns[k]&&/^\d+$/.test(k)&&!jaN.has(k)).forEach(k=>L.push(['#7a5200',nm(k)+' marcado N/S: continua na PQ-2 e perde o salto']));
@@ -4716,6 +4797,7 @@ function cardMil(p,i){
       const dg=v=>String(v==null?'':v).replace(/\D/g,'');
       const salM=((((it.esc&&it.esc.missoes)||[]).find(x=>x.mi===it.mi))||{}).salto||'SA';
       const creditar=(m,fun)=>{ m.hist=m.hist||[]; fun=fun||'SALTADOR';
+        if(fun==='AUX MSL'){ if(m.hist.some(h=>h.data===it.dt&&h.res==='aux'&&h.fun==='AUX MSL'&&(!h.aer||h.aer===it.aer))) return false; m.hist.push({data:it.dt,tipo:'',aer:it.aer,fun,res:'aux',cod:pq2.codigo||'',nr:String(pq2.nrMissao||''),ord:String(pq2.nrOrdem||''),zl:String(pq2.zl||'')}); return true; }
         if(FUNCOES[fun]&&!FUNCOES[fun].salta){
           if(m.hist.some(h=>h.data===it.dt&&h.res==='aux'&&(!h.aer||h.aer===it.aer))) return false;
           m.hist.push({data:it.dt,tipo:'',aer:it.aer,fun,res:'aux',cod:pq2.codigo||'',nr:String(pq2.nrMissao||''),ord:String(pq2.nrOrdem||''),zl:String(pq2.zl||''),ant:{c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}}); m.folgaBaseAux=0; m.baseDataAux=it.dt; return true; }
@@ -4726,7 +4808,7 @@ function cardMil(p,i){
         if(!(tr.ano===triAtual.ano&&tr.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1);
         return true; };
       const jaM=new Set((it.st.manProc||[]).map(String)), naEsc=new Set(); ((it.esc&&it.esc.grupos)||[]).forEach(g=>g&&g.p&&naEsc.add(dg(g.p.nrPqdt))); ((it.esc&&it.esc.normal)||[]).forEach(p=>p&&naEsc.add(dg(p.nrPqdt)));
-      const agora=new Set(), funM={}; pq2.lista.forEach(r=>{ if(r.auto||r.env) return; const f=obsUp(r); if(!(f==='SALTADOR'||(f in FUNCOES))) return; const k=dg(r.nr); if(k&&!naEsc.has(k)&&!(pq2.ns&&pq2.ns[k])){ agora.add(k); funM[k]=f; } });
+      const agora=new Set(), funM={}; pq2.lista.forEach(r=>{ if(r.auto||r.env) return; const f=obsUp(r); if(!(f==='SALTADOR'||(f in FUNCOES)||CURSO_FUNS.has(f))) return; const k=dg(r.nr); if(k&&!naEsc.has(k)&&!(pq2.ns&&pq2.ns[k])){ agora.add(k); funM[k]=f; } });
       agora.forEach(k=>{ if(jaM.has(k)) return; const m=militares.find(p=>dg(p.nrPqdt)===k); if(m&&creditar(m,funM[k])) jaM.add(k); });
       [...jaM].forEach(k=>{ if(agora.has(k)) return; const m=militares.find(p=>dg(p.nrPqdt)===k); if(m) desfazerMissaoMil(m,it.dt,it.aer); jaM.delete(k); });
       pq2.manProc=[...jaM];
@@ -4780,7 +4862,7 @@ function cardMil(p,i){
     $('pq2Esc').addEventListener('click',ev=>{ if(!finMode) return;
       if(ev.target.closest('#pq2EscAdd')){ escAddAberto=true; escSel=null; renderEscPQ2(); const q=$('pq2EscQ'); if(q){ q.focus(); q.scrollIntoView({block:'center'}); } return; }
       if(ev.target.closest('#pq2EscNo')){ escAddAberto=false; escSel=null; renderEscPQ2(); return; }
-      const b=ev.target.closest('[data-esc]'); if(b){ escSel=b.dataset.esc; $('pq2EscRes').querySelectorAll('[data-esc]').forEach(x=>{ x.style.background=x===b?'#d6e2fa':''; x.style.fontWeight=x===b?'600':''; }); return; }
+      const b=ev.target.closest('[data-esc]'); if(b){ escSel=b.dataset.esc; { const mm=militares.find(p=>String(p.nrPqdt)===String(escSel)), fs=mm?funcoesSit(mm):[], sf=$('pq2EscF'); if(sf) sf.innerHTML=(fs.length?['SALTADOR'].concat(fs):['SALTADOR'].concat(Object.keys(FUNCOES))).map(f=>`<option value="${f}">${f}</option>`).join(''); } $('pq2EscRes').querySelectorAll('[data-esc]').forEach(x=>{ x.style.background=x===b?'#d6e2fa':''; x.style.fontWeight=x===b?'600':''; }); return; }
       if(ev.target.closest('#pq2EscOk')){ if(!escSel){ $('pq2EscRes').innerHTML='Toque no militar para escolher.'; return; }
         const m=militares.find(p=>String(p.nrPqdt)===String(escSel)); if(!m) return;
         pq2.lista.push(Object.assign(linhaDe(m,$('pq2EscF').value),{obs:$('pq2EscF').value})); escAddAberto=false; escSel=null; salvarPQ2(); renderListaPQ2(); } });
@@ -4880,7 +4962,7 @@ function cardMil(p,i){
       const f=e.target.files[0]; if(!f) return;
       try{
         let t;
-        if(/\.xlsx$/i.test(f.name)) t=await xlsxParaCSV(await f.arrayBuffer()); else if(/\.docx$/i.test(f.name)) t=await docxParaTexto(await f.arrayBuffer()); else t=await f.text();
+        if(/\.xlsx$/i.test(f.name)) t=await xlsxParaCSV(await f.arrayBuffer()); else if(/\.docx$/i.test(f.name)) t=await docxParaTexto(await f.arrayBuffer()); else if(/\.pdf$/i.test(f.name)||f.type==='application/pdf') t=await pdfParaTexto(await f.arrayBuffer()); else t=await f.text();
         $('pq2ColaTx').value=t; $('pq2ColaPrev').innerHTML='<div class="small">Confira e edite o texto se precisar, depois toque em Adicionar.</div>';
       }catch(x){ prev.innerHTML='<div class="small">Não consegui ler o arquivo. Abra no Word ou Excel, copie e cole no campo.</div>'; }
       e.target.value='';
