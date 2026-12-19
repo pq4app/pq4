@@ -515,6 +515,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
 <section id="tab-lista" class="hide">
   <div class="card">
     <input type="text" id="mlBusca" placeholder="nome de guerra ou nº pqdt" autocomplete="off">
+    <select id="mlSit" aria-label="Filtrar por situação" style="margin-top:8px"></select>
     <div id="mlAchados"></div>
   </div>
   <div id="lista"></div>
@@ -555,6 +556,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <label style="margin:6px 0 2px;font-size:13px">Sigla OM<input type="text" id="dSigla"></label>
     <label style="margin:6px 0 2px;font-size:13px">Sigla OM Pqdt<input type="text" id="dPqdt"></label>
     <label style="margin:6px 0 2px;font-size:13px">Subunidades (separe por vírgula)<input type="text" id="dSubs" placeholder="1ª Cia, 2ª Cia, 3ª Cia, Base, CCAP"></label>
+    <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:14px;line-height:1.35"><input type="checkbox" id="dCursos" style="width:20px;height:20px;flex:none;margin:1px 0 0"><span>Esta OM tem seção de ensino (cursos)<br><span class="small">Libera as situações e funções de curso e o botão de buscar saltos dos cursos. Deixe desligado se a sua OM não tem cursos.</span></span></label>
     </details>
   </div>
   <div class="card" style="padding:10px 14px">
@@ -567,6 +569,8 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <label style="display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;font-size:14px;line-height:1.35"><input type="checkbox" id="impManter" checked style="width:20px;height:20px;flex:none;margin:1px 0 0"><span>Manter histórico, assinaturas e impedimentos dos militares que já estão no app</span></label>
     <div>
     <button class="ghost pill" id="exportarXlsx">Baixar planilha (Excel)</button>
+    <div id="cursosBox" style="display:none;margin-top:10px"><button class="ghost pill" id="cursosBuscar">Buscar saltos dos cursos</button>
+    <div class="small" id="cursosMsg" style="margin-top:6px;line-height:1.4">Traz os saltos enviados pelos apps dos cursos. Precisa de internet e da sincronização ligada (Dados &gt; Sincronizar aparelhos).</div></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="arqBtn">Arquivados</button></div>
     <div id="arqAnos" style="display:none;margin-top:6px"></div>
     </div>
@@ -594,7 +598,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
       <div class="row" style="margin-top:8px;gap:8px"><button class="ghost danger pill" id="syncDesl">Desligar</button></div>
     </div>
     <details class="res" style="margin-top:10px"><summary>Passo a passo (uma vez por operador)</summary>
-    <div class="small" style="margin:6px 0;line-height:1.5">1. Entre em script.google.com com o seu Gmail e crie um projeto novo.<br>2. Apague o código que vier e cole o script abaixo.<br>3. Implantar &gt; Nova implantação &gt; Aplicativo da Web. Executar como: Eu. Quem tem acesso: Qualquer pessoa. Autorize quando pedir.<br>4. Copie o link terminado em /exec e cole acima.<br>5. Toque em Ligar. Nos outros aparelhos, use o mesmo link e o código.<br>Se alterar o script depois, use Implantar &gt; Gerenciar implantações &gt; Nova versão.</div>
+    <div class="small" style="margin:6px 0;line-height:1.5">1. Entre em script.google.com com o seu Gmail e crie um projeto novo.<br>2. Apague o código que vier e cole o script abaixo.<br>3. Implantar &gt; Nova implantação &gt; Aplicativo da Web. Executar como: Eu. Quem tem acesso: Qualquer pessoa. Autorize quando pedir.<br>4. Copie o link terminado em /exec e cole acima.<br>5. Toque em Ligar. Nos outros aparelhos, use o mesmo link e o código.<br>Se alterar o script depois, use Implantar &gt; Gerenciar implantações &gt; Nova versão. Quem criou o script antes da versão 5.5.3 e vai usar a busca de saltos dos cursos precisa colar o script novo e criar a nova versão.</div>
     <button class="ghost" id="syncCopiar" style="margin:0;width:100%;height:40px;padding:0 14px;font-size:15px">Copiar script</button>
     </details>
     <details class="res" style="margin-top:10px"><summary>Cópia em arquivo</summary>
@@ -613,7 +617,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.5.2</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.5.4</div>
 </section>
 
 </main>
@@ -753,7 +757,9 @@ function cmpAntiguidade(a,b){
 const SIT_CURSO=['formação básica','curso prec','curso dompsa','curso salto livre'];
 const FUN_CURSO={'curso prec':['CH EQ PREC','PREC'],'curso dompsa':['DOMPSA'],'curso salto livre':['MSL AV','AUX MSL']};
 const CURSO_FUNS=new Set([].concat(...Object.values(FUN_CURSO)));
-const ehCursoMS=p=>SIT_CURSO.includes(String(p&&p.situacao||'').trim().toLowerCase())&&/^(gen|cel|tc|maj|cap|[12][º°o]?\s*ten|asp|s\s*ten|sten|subten|[123][º°o]?\s*sgt)/i.test(String(p&&p.posto||'').trim());
+function cursosOM(){ try{ return localStorage.getItem('pq4_cursos')==='1'; }catch(e){ return false; } }
+const sitVis=()=>cursosOM()?SITUACOES:SITUACOES.filter(x=>!SIT_CURSO.includes(String(x[0]).toLowerCase()));
+const ehCursoMS=p=>cursosOM()&&SIT_CURSO.includes(String(p&&p.situacao||'').trim().toLowerCase())&&/^(gen|cel|tc|maj|cap|[12][º°o]?\s*ten|asp|s\s*ten|sten|subten|[123][º°o]?\s*sgt)/i.test(String(p&&p.posto||'').trim());
 const ehFBMS=ehCursoMS;
 // funções que o militar em curso pode ter ao ser escalado (as do curso; Formação Básica: as de MS)
 function funcoesSit(p){ if(!ehCursoMS(p)) return []; const s=String(p.situacao||'').trim().toLowerCase(); return s==='formação básica'?Object.keys(FUNCOES):(FUN_CURSO[s]||[]); }
@@ -2654,7 +2660,7 @@ if(typeof document!=='undefined'){
       <button class="ghost" data-iadd="${i}">Adicionar impedimento</button>
     </details>`;
   }
-  let mlSel=null, mlFiltro='';
+  let mlSel=null, mlFiltro='', mlSit='';
   function triUltimo(p){
     const x=(p.saltos||[]).filter(s=>s.data===p.ultimo).pop();
     return x&&x.tri&&x.ano?' · '+x.tri+'º tri '+x.ano:'';
@@ -2670,7 +2676,7 @@ function cardMil(p,i){
         <div style="flex:1.2"><label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label></div></div>
         <div class="row" style="margin-bottom:0"><div style="flex:2"><label>Nome completo<input type="text" data-i="${i}" data-c="nome" value="${esc(p.nome||'')}" autocapitalize="characters"></label></div>
         <div style="flex:1"><label>Nº PQDT<input type="text" inputmode="numeric" data-i="${i}" data-c="nrPqdt" value="${esc(p.nrPqdt||'')}"></label></div></div>
-        <div class="row"><div style="flex:1.5"><label>Situação<select data-i="${i}" data-c="situacao">${SITUACOES.map(([n,d])=>`<option ${n.toLowerCase()===String(p.situacao||'Pronto').toLowerCase()?'selected':''}>${esc(n)}</option>`).join('')}</select></label></div>
+        <div class="row"><div style="flex:1.5"><label>Situação<select data-i="${i}" data-c="situacao">${(()=>{ const L=sitVis().slice(), at=String(p.situacao||'Pronto').toLowerCase(); if(!L.some(x=>x[0].toLowerCase()===at)){ const o=SITUACOES.find(x=>x[0].toLowerCase()===at); if(o) L.push(o); } return L.map(([n,d])=>`<option ${n.toLowerCase()===at?'selected':''}>${esc(n)}</option>`).join(''); })()}</select></label></div>
         <div style="flex:.8"><label>Prioridade<select data-i="${i}" data-c="prioridade">${[1,2,3,4,5].map(n=>`<option ${n===(Number(p.prioridade)||5)?'selected':''}>${n}</option>`).join('')}</select></label></div>
         <div style="flex:.9"><label>Saltos tri.<input type="number" min="0" data-i="${i}" data-c="saltosTri" value="${esc(p.saltosTri)}"></label></div></div>
         <div class="row"><div style="flex:1.3"><label>Último salto</label><div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(/^\d{4}-\d\d-\d\d$/.test(p.ultimo||'')?fmtCurto(p.ultimo):'')}"><input type="date" class="dp" data-i="${i}" data-c="ultimo" ${(p.saltos||[]).some(x=>x&&x.data)?'disabled title="Calculado pelos saltos registrados"':''} value="${esc(/^\d{4}-\d\d-\d\d$/.test(p.ultimo||'')?p.ultimo:'')}" aria-label="Último salto"></div></div>
@@ -2703,8 +2709,13 @@ function cardMil(p,i){
     if(!militares.length){ el.innerHTML='<div class="card small">Nenhum militar cadastrado. Importe um CSV na aba Dados.</div>'; return; }
     if(mlSel&&militares.indexOf(mlSel)<0) mlSel=null;
     const q=norm(mlFiltro).trim();
-    const ls=militares.map((m,i)=>({m,i})).filter(({m})=>!q||norm(m.nome+' '+(m.guerra||'')+' '+m.nrPqdt).includes(q));
-    const abre=listaAberta||!!q||!!mlSel;
+    { const sitDe=m=>String(m.situacao||'Pronto').trim(), cont=new Map(); militares.forEach(m=>{ const k=sitDe(m).toLowerCase(); cont.set(k,(cont.get(k)||0)+1); });
+      const nomes=[...sitVis().map(x=>x[0]),...[...cont.keys()].filter(k=>!SITUACOES.some(x=>x[0].toLowerCase()===k))];
+      const op=nomes.filter(n=>cont.get(n.toLowerCase())).map(n=>`<option value="${esc(n.toLowerCase())}">${esc(n)} (${cont.get(n.toLowerCase())})</option>`);
+      if(mlSit&&!cont.has(mlSit)) mlSit='';
+      const sel=$('mlSit'); if(sel){ sel.innerHTML=`<option value="">Todas as situações (${militares.length})</option>`+op.join(''); sel.value=mlSit; } }
+    const ls=militares.map((m,i)=>({m,i})).filter(({m})=>(!q||norm(m.nome+' '+(m.guerra||'')+' '+m.nrPqdt).includes(q))&&(!mlSit||String(m.situacao||'Pronto').trim().toLowerCase()===mlSit));
+    const abre=listaAberta||!!q||!!mlSel||!!mlSit;
     el.innerHTML=`<div class="card"><details class="res" id="listaDet" ${abre?'open':''}><summary class="lsum">Lista de militares (${ls.length})</summary>`+(ls.length?ls.map(({m,i})=>{
       const aberto=m===mlSel, ativo=impedimentoEm(m,hojeISO());
       return `<div class="mil"><button type="button" data-open="${i}" style="all:unset;display:flex;width:100%;align-items:center;gap:8px;cursor:pointer;padding:4px 0">
@@ -2724,8 +2735,8 @@ function cardMil(p,i){
       ov.style.cssText='position:fixed;inset:0;z-index:99;background:rgba(15,25,55,.45);display:flex;align-items:center;justify-content:center;padding:24px';
       const bx=document.createElement('div');
       bx.className='card'; bx.style.cssText='max-width:360px;width:100%;margin:0;background:rgba(255,255,255,.95)';
-      const t=document.createElement('div'); t.style.cssText='font-size:15px;line-height:1.4;margin-bottom:14px'; t.textContent=msg; bx.appendChild(t);
-      const row=document.createElement('div'); row.style.cssText='display:flex;gap:10px;justify-content:center'; bx.appendChild(row);
+      const t=document.createElement('div'); t.style.cssText='font-size:15px;line-height:1.4;margin-bottom:14px;white-space:pre-line'; t.textContent=msg; bx.appendChild(t);
+      const row=document.createElement('div'); row.style.cssText='display:flex;gap:10px;justify-content:center;flex-wrap:wrap'; bx.appendChild(row);
       // padrão: pílula pequena. Azul = confirmar / OK; vermelho clarinho = cancelar / não / ação perigosa
       const temPerigo=botoes.some(x=>/danger/.test(x[2]||''));
       botoes.forEach(([rot,val,cls])=>{ cls=cls||'';
@@ -2818,7 +2829,7 @@ function cardMil(p,i){
   }
   function renderFiltro(){
     const ss=filtroSit().map(x=>x.toLowerCase()), pp=filtroPrio();
-    $('fltSitP').innerHTML=SITUACOES.map(([n])=>`<label class="fopt"><input type="checkbox" data-fs="${esc(n)}" ${ss.includes(n.toLowerCase())?'checked':''}><span>${esc(n)}</span></label>`).join('');
+    $('fltSitP').innerHTML=sitVis().map(([n])=>`<label class="fopt"><input type="checkbox" data-fs="${esc(n)}" ${ss.includes(n.toLowerCase())?'checked':''}><span>${esc(n)}</span></label>`).join('');
     $('fltPriP').innerHTML=PRIORIDADES.map(([n,r])=>`<label class="fopt"><input type="checkbox" data-fp="${n}" ${pp.includes(n)?'checked':''}><span>${n} · ${esc(r)}</span></label>`).join('');
     renderFiltroResumo(); renderSubs();
   }
@@ -3145,7 +3156,7 @@ function cardMil(p,i){
     $('svHist').innerHTML='<div class="sec">Últimos saltos registrados</div>'+(h.length?h.map(({x,i})=>`<div class="item"><span>${dataBR(x.data)} · ${x.qtd>1?x.qtd+' saltos ':''}${x.tipo} · ${x.tri}º tri/${x.ano}${x.obs?'<br><span class="small">'+esc(x.obs)+'</span>':''}</span><button class="mini" style="margin:0" data-rs="${i}">✕</button></div>`).join(''):'<div class="small">Nenhum salto registrado.</div>');
   }
   function renderSit(){
-    $('sitLista').innerHTML=SITUACOES.map(([n,d],i)=>`<label><input type="checkbox" data-sit="${i}" ${d?'checked':''}>${esc(n)}</label>`).join('');
+    { const vis=new Set(sitVis().map(x=>x[0])); $('sitLista').innerHTML=SITUACOES.map(([n,d],i)=>vis.has(n)?`<label><input type="checkbox" data-sit="${i}" ${d?'checked':''}>${esc(n)}</label>`:'').join(''); }
   }
   function bindSit(){
     carregarSit(); renderSit();
@@ -3156,11 +3167,12 @@ function cardMil(p,i){
       const n=inp.value.trim(); if(!n){ inp.style.display='none'; btn.textContent='+ Adicionar'; btn.style.color=''; btn.style.borderColor=''; return; }
       if(SITUACOES.some(x=>x[0].toLowerCase()===n.toLowerCase())){ avisar('Essa situação já existe.'); return; }
       SITUACOES.push([n,1]); salvarSit(); renderSit(); inp.value=''; inp.style.display='none'; btn.textContent='+ Adicionar'; btn.style.color=''; btn.style.borderColor='';
-      const cs=$('cdSit'); if(cs){ const v=cs.value; cs.innerHTML=PH_ESC+SITUACOES.map(([x])=>`<option>${esc(x)}</option>`).join(''); cs.value=v; phSync(cs); } renderFiltro();
+      const cs=$('cdSit'); if(cs){ const v=cs.value; cs.innerHTML=PH_ESC+sitVis().map(([x])=>`<option>${esc(x)}</option>`).join(''); cs.value=v; phSync(cs); } renderFiltro();
     };
   }
   function bindBuscaMil(){
     $('mlBusca').oninput=()=>{ mlFiltro=$('mlBusca').value; renderLista(); };
+    $('mlSit').onchange=()=>{ mlSit=$('mlSit').value; mlSel=null; renderLista(); };
     $('lista').addEventListener('click',async e=>{ const x=e.target.closest('[data-excl]'); if(!x) return; const m=militares[+x.dataset.excl]; if(!m) return;
       if(!(await caixa('Excluir este militar? '+m.posto+' '+nomeG(m)+' sai da lista e da escala. Não dá para desfazer.',[['Cancelar',false,'ghost'],['Excluir',true,'ghost danger']]))) return;
       militares.splice(militares.indexOf(m),1); if(mlSel===m) mlSel=null; salvar(); renderLista(); });
@@ -3169,7 +3181,7 @@ function cardMil(p,i){
   const PH_ESC='<option value="" disabled selected hidden>escolha…</option>';
   function phSync(sel){ sel.style.color=sel.value?'':'#a9b5cf'; }
   function bindCadastro(){
-    $('cdSit').innerHTML=PH_ESC+SITUACOES.map(([n])=>`<option>${esc(n)}</option>`).join('');
+    $('cdSit').innerHTML=PH_ESC+sitVis().map(([n])=>`<option>${esc(n)}</option>`).join('');
     ['cdPosto','cdSit','cdPrio'].forEach(id=>{ $(id).value=''; phSync($(id)); $(id).addEventListener('change',()=>phSync($(id))); });
     // prioridade automática: cota >= 20 = 5; senão Sd EV = 4, Cb e Sd EP = 3, demais = 1; mudar na mão trava
     let prioManual=false;
@@ -3472,7 +3484,7 @@ function cardMil(p,i){
       ['home','vagas','pq2','pq7','pq8','pq9','lista','dados','salto','drive','alm'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
       $('barra').classList.toggle('hide',t==='home');
       $('tituloTela').textContent=TELAS[t]||'';
-      if(t==='lista'){ mlSel=null; mlFiltro=''; $('mlBusca').value=''; renderLista(); }
+      if(t==='lista'){ mlSel=null; mlFiltro=''; mlSit=''; $('mlBusca').value=''; renderLista(); }
       if(t==='alm') almAbrir();
       if(t==='dados'){ almStatus(); renderTriInfo(); renderTriLista(); renderImpStatus(); renderArqAnos(); }
       if(t==='pq9') pq9Abrir();
@@ -4636,6 +4648,88 @@ function cardMil(p,i){
     avisar((ok?'Aviso enviado. ':'')+(falha.length?'Falhou: '+falha.join('; ')+'.':''));
   }
   { const _canc=cancelarEscala; cancelarEscala=function(){ const envs=cxEnviosDaEscala(), tinha=!!(escalaAtual&&!escalaAtual.resultado); _canc.apply(this,arguments); if(tinha&&!escalaAtual){ pq2.lista=(pq2.lista||[]).filter(r=>!r.auto); pq2.ns={}; salvarPQ2(); try{ renderPQ2(); renderEscalasPQ2(); }catch(e){} } cxAvisarCancelamento(envs); }; }
+  /* ===== Saltos dos cursos: caixa de entrada na nuvem (só OM com seção de ensino) ===== */
+  const KEY_CURSOS_IDS='pq4_cursosIds';
+  const cursosIdsVistos=()=>{ try{ return new Set(JSON.parse(localStorage.getItem(KEY_CURSOS_IDS)||'[]')); }catch(e){ return new Set(); } };
+  const cursosSalvarIds=set=>{ try{ localStorage.setItem(KEY_CURSOS_IDS,JSON.stringify([...set].slice(-4000))); }catch(e){} };
+  const cursosNr=v=>String(v==null?'':v).replace(/\D/g,'');
+  function cursosVis(){ const b=$('cursosBox'); if(b) b.style.display=cursosOM()?'':'none'; }
+  // aplica um salto vindo de curso no militar m (igual ao Lançar salto, trimestre automático). Devolve {st}
+  function cursosItem(m,it){
+    const d=String(it.data||''), tipo=String(it.tipo||'SA').toUpperCase()==='SL'?'SL':'SA';
+    const qtd=Math.max(0,Math.trunc(Number(it.qtd==null?1:it.qtd))||0), fun=String(it.fun||'').trim().toUpperCase();
+    if(!/^\d{4}-\d\d-\d\d$/.test(d)||(qtd===0&&!fun)) return {st:'invalido'};
+    if(fun&&fun!=='SALTADOR'&&!(fun in FUNCOES)&&!CURSO_FUNS.has(fun)) return {st:'invalido'};
+    if(qtd>=1?(m.saltos||[]).some(x=>x&&x.data===d&&x.tipo===tipo):(m.hist||[]).some(h=>h&&h.data===d&&h.fun===fun&&h.mao)) return {st:'dup'};
+    const ab=triAtual.ano*4+triAtual.n, dv=divisaoSalto(m,d,qtd), tr=triParaData(d,triJaTem(m,d)), alvo=dv?dv.A:tr;
+    if(qtd>=1&&knTri(alvo.ano+'-'+alvo.n)<ab) return {st:'fechado',tri:alvo};
+    if(qtd>=1){
+      const fora=t=>{ if(!(t.ano===triAtual.ano&&t.n===triAtual.n)) m.saltosTri=Math.max(0,(Number(m.saltosTri)||0)-1); };
+      if(dv){ registrarSalto(m,tipo,d,dv.A,true,qtd-1); fora(dv.A); registrarSalto(m,tipo,d,dv.B,knTri(dv.B.ano+'-'+dv.B.n)>=ab,1); fora(dv.B); }
+      else { registrarSalto(m,tipo,d,tr,true,qtd); fora(tr); }
+    }
+    if(fun){
+      const fd=FUNCOES[fun], aux=fd?!fd.salta:false, ant=fd?(aux?{c:'aux',f:m.folgaBaseAux,d:m.baseDataAux}:{c:'ms',f:m.folgaBase,d:m.baseData}):undefined;
+      if(fd){ if(aux){ if(!m.baseDataAux||d>=m.baseDataAux){ m.folgaBaseAux=0; m.baseDataAux=d; } } else if(!m.baseData||d>=m.baseData){ m.folgaBase=0; m.baseData=d; } }
+      m.hist=m.hist||[]; m.hist.push(Object.assign({data:d,tipo:qtd>=1?tipo:'',aer:'',fun,res:qtd>=1?'saltou':'aux',cod:'',mao:1},ant?{ant}:{}));
+    }
+    return {st:'ok',qtd};
+  }
+  // real=false só simula (em cópias dos militares)
+  function cursosProcessar(itens,real){
+    const vistos=cursosIdsVistos(), por=new Map(), res={ok:[],dup:[],semMil:[],fechado:[],invalido:[]};
+    itens.forEach(it=>{ if(!it||!it.id){ res.invalido.push({it}); return; } if(vistos.has(it.id)){ res.dup.push({it}); return; }
+      const m=militares.find(x=>cursosNr(x.nrPqdt)&&cursosNr(x.nrPqdt)===cursosNr(it.nr)); if(!m){ res.semMil.push({it}); return; }
+      if(!por.has(m)) por.set(m,[]); por.get(m).push(it); });
+    por.forEach((L,m)=>{ const alvo=real?m:JSON.parse(JSON.stringify(m)); L.sort((a,b)=>String(a.data)<String(b.data)?-1:String(a.data)>String(b.data)?1:String(a.id)<String(b.id)?-1:1);
+      L.forEach(it=>{ const r=cursosItem(alvo,it); res[r.st==='ok'?'ok':r.st].push({it,m,tri:r.tri,qtd:r.qtd}); }); });
+    return res;
+  }
+  function cursosResumo(r){
+    const nSalt=r.ok.reduce((a,x)=>a+(x.qtd||0),0), ms=new Map();
+    r.ok.forEach(x=>{ ms.set(x.m,(ms.get(x.m)||0)+(x.qtd||0)); });
+    const L=[...ms].map(([m,n])=>'• '+fmtPosto(m.posto)+' '+nomeG(m)+' · '+(n>0?n+(n>1?' saltos':' salto'):'só função'));
+    let t='Saltos dos cursos na caixa: '+(r.ok.length+r.dup.length+r.semMil.length+r.fechado.length+r.invalido.length)+'\n\n';
+    t+=r.ok.length?('Entram: '+nSalt+(nSalt===1?' salto':' saltos')+' de '+ms.size+(ms.size===1?' militar':' militares')+'\n'+L.slice(0,8).join('\n')+(L.length>8?'\n… e mais '+(L.length-8):'')):'Nada novo para lançar.';
+    if(r.dup.length) t+='\n\nJá lançados (pulados): '+r.dup.length;
+    if(r.semMil.length) t+='\n\nMilitar não encontrado (Nº Pqdt): '+[...new Set(r.semMil.map(x=>cursosNr(x.it.nr)||'sem nº'))].slice(0,6).join(', ');
+    if(r.fechado.length) t+='\n\nTrimestre já fechado, lance à mão: '+r.fechado.length;
+    if(r.invalido.length) t+='\n\nDados inválidos: '+r.invalido.length;
+    return t;
+  }
+  function bindCursos(){
+    cursosVis();
+    document.addEventListener('pq4cursos',()=>{ renderSit(); const cs=$('cdSit'); if(cs){ const v=cs.value; cs.innerHTML=PH_ESC+sitVis().map(([x])=>`<option>${esc(x)}</option>`).join(''); cs.value=v; phSync(cs); } renderFiltro(); renderLista(); cursosVis(); });
+    $('cursosBuscar').onclick=async()=>{
+      const msg=$('cursosMsg'), btn=$('cursosBuscar'), N=window.__pq4Nuvem;
+      if(!N||!N.ativo()){ msg.style.color='#9b1c1c'; msg.textContent='Ligue a sincronização em Dados > Sincronizar aparelhos. A caixa usa o mesmo link e código.'; return; }
+      msg.style.color=''; msg.textContent='Buscando…'; btn.disabled=true;
+      try{
+        const c=N.cfg(), j=await N.chamar(c,{acao:'cursos_ler'});
+        if(!j||!j.ok){ msg.style.color='#9b1c1c'; msg.textContent=(j&&j.erro==='ação desconhecida')?'O script da nuvem é antigo. Em Sincronizar aparelhos, copie o script novo, cole no Google e crie a nova versão da implantação.':('Erro: '+((j&&j.erro)||'falha')+'.'); return; }
+        const itens=j.itens||[];
+        if(!itens.length){ msg.textContent='A caixa está vazia. Nenhum curso enviou saltos novos.'; return; }
+        const sim=cursosProcessar(itens,false), limpar=sim.dup.map(x=>x.it.id);
+        const pend=sim.semMil.length+sim.fechado.length+sim.invalido.length;
+        let ok=false, descartar=false;
+        const bt=[['Cancelar',false,'ghost']]; if(sim.ok.length) bt.push(['Lançar','lancar','primary']); if(pend) bt.push([sim.ok.length?'Lançar e descartar o resto':'Descartar o que não entra','descartar','primary']);
+        if(bt.length===1) bt[0][0]='Fechar'; const esc_=await caixa(cursosResumo(sim),bt);
+        ok=sim.ok.length&&(esc_==='lancar'||esc_==='descartar'); descartar=esc_==='descartar';
+        const ids=cursosIdsVistos();
+        if(ok){
+          const real=cursosProcessar(itens,true);
+          real.ok.forEach(x=>{ ids.add(x.it.id); limpar.push(x.it.id); });
+          real.dup.forEach(x=>ids.add(x.it.id));
+          cursosSalvarIds(ids); salvar(); renderLista(); try{ if(svIdx>=0) svRender(); }catch(e){}
+          const ns=real.ok.reduce((a,x)=>a+(x.qtd||0),0);
+          msg.style.color='#1e7a3c'; msg.textContent=(ns?ns+(ns===1?' salto lançado.':' saltos lançados.'):'Função registrada.')+(pend&&!descartar?' Os que não entraram continuam na caixa.':'');
+        } else { msg.textContent=(sim.ok.length&&!descartar)?'Nada foi lançado.':''; }
+        if(descartar){ [...sim.semMil,...sim.fechado,...sim.invalido].forEach(x=>{ if(x.it&&x.it.id) limpar.push(x.it.id); }); msg.style.color=''; msg.textContent=(msg.textContent+' Caixa limpa.').trim(); }
+        const lx=[...new Set(limpar)]; if(lx.length) await N.chamar(c,{acao:'cursos_limpar',ids:lx});
+      }catch(e){ msg.style.color='#9b1c1c'; msg.textContent='Sem conexão. Tente de novo quando houver internet.'; }
+      finally{ btn.disabled=false; }
+    };
+  }
   function bindCorreio(){
     { const sv=$('svCx'); if(sv) sv.addEventListener('click',ev=>{ const r=ev.target.closest('[data-svr]'); if(r){ svCxRegistrar(r.dataset.svr); return; } const x=ev.target.closest('[data-svx]'); if(x){ perguntar('Recusar e apagar este registro? Nada muda para você nem para a outra OM.').then(ok=>{ if(ok) cxApagar(x.dataset.svx); }); } }); }
     const d=$('pq2Cx'); if(d) d.addEventListener('click',ev=>{
@@ -5265,6 +5359,7 @@ function cardMil(p,i){
   }
 
   militares=carregar(); try{ completaHistArq(); }catch(e){}
+  try{ if(localStorage.getItem('pq4_cursos')===null&&militares.some(p=>SIT_CURSO.includes(String(p&&p.situacao||'').trim().toLowerCase()))) localStorage.setItem('pq4_cursos','1'); }catch(e){}
   carregarTrCfg(); carregarTri(); carregarSit(); renderHomeResumo();
   // seletores com "escolha…": a opção vazia some da lista quando o seletor abre
   document.addEventListener('change',e=>{ const t=e.target; if(!t||t.tagName!=='SELECT') return; if(e.isTrusted&&t._disp!==undefined&&t._disp===t.value){ e.stopImmediatePropagation(); return; } t._chg=true; },true);
@@ -5300,7 +5395,7 @@ function cardMil(p,i){
     document.querySelectorAll('details.fdrop[open]').forEach(d=>{ if(!d.contains(e.target)) d.removeAttribute('open'); });
   },true);
   bind();
-  bindPQ2(); bindFin(); bindCola(); bindAlm(); bindCorreio();
+  bindPQ2(); bindFin(); bindCola(); bindAlm(); bindCorreio(); bindCursos();
   renderMissoes();
   renderLista();
 }
@@ -5313,6 +5408,8 @@ function cardMil(p,i){
   const salvarD=()=>{ salvarCfgOM($c('dOm').value||getOMFull(),$c('dSigla').value,$c('dPqdt').value); };
   ['dOm','dSigla','dPqdt'].forEach(id=>$c(id).addEventListener('input',salvarD));
   $c('dSubs').addEventListener('input',()=>setSubs($c('dSubs').value.split(',')));
+  $c('dCursos').checked=cursosOM();
+  $c('dCursos').addEventListener('change',()=>{ try{ localStorage.setItem('pq4_cursos',$c('dCursos').checked?'1':'0'); }catch(e){} document.dispatchEvent(new Event('pq4cursos')); });
   document.addEventListener('pq4subs',()=>{ if(document.activeElement!==$c('dSubs')) $c('dSubs').value=getSubs().join(', '); });
   if(!cfgOM()){
     const ov=$c('cfgOm'); $c('cfOm').placeholder='CENTRO DE INSTRUÇÃO PÁRA-QUEDISTA GENERAL PENHA BRASIL'; $c('cfSigla').placeholder='CI PQDT GPB'; $c('cfPqdt').placeholder='CIP';
@@ -5362,6 +5459,7 @@ function cardMil(p,i){
   lock.waitLock(20000);
   try {
     var r = JSON.parse(e.postData.contents);
+    if (String(r.acao || '').indexOf('cursos_') === 0) return cursos_(r);
     var f = arq_();
     var d = {};
     try { d = JSON.parse(f.getBlob().getDataAsString() || '{}'); } catch (x) { d = {}; }
@@ -5386,6 +5484,30 @@ function cardMil(p,i){
 function doGet() { return out_({ok: true, msg: 'PQ4 sync ativo'}); }
 function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function cursos_(r) {
+  var it = DriveApp.getFilesByName('pq4_cursos.json');
+  var f = it.hasNext() ? it.next() : DriveApp.createFile('pq4_cursos.json', '{}');
+  var d = {};
+  try { d = JSON.parse(f.getBlob().getDataAsString() || '{}'); } catch (x) { d = {}; }
+  if (!d.itens) d.itens = [];
+  if (d.tok && d.tok !== r.tok) return out_({ok: false, erro: 'código incorreto'});
+  if (r.acao === 'cursos_enviar') {
+    (r.itens || []).forEach(function (n) {
+      if (n && n.id && !d.itens.some(function (x) { return x.id === n.id; })) d.itens.push(n);
+    });
+    d.tok = r.tok;
+    f.setContent(JSON.stringify(d));
+    return out_({ok: true, n: d.itens.length});
+  }
+  if (r.acao === 'cursos_ler') return out_({ok: true, itens: d.itens});
+  if (r.acao === 'cursos_limpar') {
+    var ids = r.ids || [];
+    d.itens = d.itens.filter(function (x) { return ids.indexOf(x.id) < 0; });
+    f.setContent(JSON.stringify(d));
+    return out_({ok: true, n: d.itens.length});
+  }
+  return out_({ok: false, erro: 'ação desconhecida'});
 }
 function arq_() {
   var it = DriveApp.getFilesByName('pq4_sync.json');
@@ -5425,6 +5547,7 @@ function arq_() {
     const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({tok:await tok(c.cod)},o))});
     return await r.json();
   }
+  window.__pq4Nuvem={ativo,cfg,chamar};
   /* interface */
   const hhmm=t=>{ const d=new Date(t); return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
   let msgFixa='';
