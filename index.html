@@ -88,7 +88,7 @@ button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .pq2g label,.prec label{display:block;margin:0 0 2px;font-size:11px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pq2g input,.pq2g select,.prec input{height:38px;padding:6px 8px;font-size:16px;border-radius:8px;min-width:0}
 .pq2g input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;font-size:14px;padding:6px 4px;overflow:hidden}
-input[type=text]:not([data-p="altu"]):not(#pq9Arma):not(#cfSigla):not(#cfPqdt):not(#dSigla):not(#dPqdt):not(#dSubs):not(#qgUrl):not(#qgNome):not(#qgChave):not(#syncUrl){text-transform:uppercase}
+input[type=text]:not([data-p="altu"]):not(#pq9Arma):not(#cfSigla):not(#cfPqdt):not(#dSigla):not(#dPqdt):not(#qgUrl):not(#qgNome):not(#qgChave):not(#syncUrl){text-transform:uppercase}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chip{padding:8px 12px;border:1px solid var(--accent);background:#fff;color:var(--accent);border-radius:999px;font-size:14px}
 .chip.on{background:var(--accent);color:#fff}
@@ -499,7 +499,6 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
       <div><label>Situação</label><details class="fdrop" id="fltSitD"><summary class="fsel" id="fltSitS"></summary><div class="fpanel esq" id="fltSitP"></div></details></div>
       <div><label>Prioridade</label><details class="fdrop" id="fltPriD"><summary class="fsel" id="fltPriS"></summary><div class="fpanel" id="fltPriP"></div></details></div>
     </div>
-    <div id="subBox" style="display:none;margin-top:10px"><label>Subunidades</label><details class="fdrop" id="fltSubD"><summary class="fsel" id="fltSubS"></summary><div class="fpanel esq" id="fltSubP" style="width:100%"></div></details></div>
   </div>
   <div class="card">
     <div class="sec">Missões (aeronaves)</div>
@@ -515,7 +514,6 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
 <section id="tab-lista" class="hide">
   <div class="card">
     <input type="text" id="mlBusca" placeholder="nome de guerra ou nº pqdt" autocomplete="off">
-    <select id="mlSit" aria-label="Filtrar por situação" style="margin-top:8px"></select>
     <div id="mlAchados"></div>
   </div>
   <div id="lista"></div>
@@ -555,8 +553,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <label style="margin:6px 0 2px;font-size:13px">OM (nome - linha de baixo)<input type="text" id="dOm" placeholder="26º Batalhão de Infantaria Paraquedista - Batalhão Santos Dumont"></label>
     <label style="margin:6px 0 2px;font-size:13px">Sigla OM<input type="text" id="dSigla"></label>
     <label style="margin:6px 0 2px;font-size:13px">Sigla OM Pqdt<input type="text" id="dPqdt"></label>
-    <label style="margin:6px 0 2px;font-size:13px">Subunidades (separe por vírgula)<input type="text" id="dSubs" placeholder="1ª Cia, 2ª Cia, 3ª Cia, Base, CCAP"></label>
-    <label style="display:flex;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:14px;line-height:1.35"><input type="checkbox" id="dCursos" style="width:20px;height:20px;flex:none;margin:1px 0 0"><span>Esta OM tem seção de ensino (cursos)<br><span class="small">Libera as situações e funções de curso e o botão de buscar saltos dos cursos. Deixe desligado se a sua OM não tem cursos.</span></span></label>
+    <label id="dCursosW" style="display:none;gap:8px;align-items:flex-start;margin:10px 0 0;font-size:14px;line-height:1.35"><input type="checkbox" id="dCursos" style="width:20px;height:20px;flex:none;margin:1px 0 0"><span>Esta OM tem seção de ensino (cursos)<br><span class="small">Libera as situações e funções de curso e o botão de buscar saltos dos cursos. Deixe desligado se a sua OM não tem cursos.</span></span></label>
     </details>
   </div>
   <div class="card" style="padding:10px 14px">
@@ -617,7 +614,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.5.4</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.5.7</div>
 </section>
 
 </main>
@@ -757,7 +754,8 @@ function cmpAntiguidade(a,b){
 const SIT_CURSO=['formação básica','curso prec','curso dompsa','curso salto livre'];
 const FUN_CURSO={'curso prec':['CH EQ PREC','PREC'],'curso dompsa':['DOMPSA'],'curso salto livre':['MSL AV','AUX MSL']};
 const CURSO_FUNS=new Set([].concat(...Object.values(FUN_CURSO)));
-function cursosOM(){ try{ return localStorage.getItem('pq4_cursos')==='1'; }catch(e){ return false; } }
+const ehCIPqdt=()=>String(getSigla()||'').toUpperCase().replace(/[^A-Z0-9]/g,'')==='CIPQDTGPB';
+function cursosOM(){ try{ return ehCIPqdt()&&localStorage.getItem('pq4_cursos')==='1'; }catch(e){ return false; } }
 const sitVis=()=>cursosOM()?SITUACOES:SITUACOES.filter(x=>!SIT_CURSO.includes(String(x[0]).toLowerCase()));
 const ehCursoMS=p=>cursosOM()&&SIT_CURSO.includes(String(p&&p.situacao||'').trim().toLowerCase())&&/^(gen|cel|tc|maj|cap|[12][º°o]?\s*ten|asp|s\s*ten|sten|subten|[123][º°o]?\s*sgt)/i.test(String(p&&p.posto||'').trim());
 const ehFBMS=ehCursoMS;
@@ -1725,8 +1723,8 @@ function getOMLinha(){ const l=omPartes()[1]; return String(l||(getOM()===OM_PAD
 function getSigla(){ const c=cfgOM(); return (c&&c.sigla&&c.sigla.trim())||''; }
 function getPqdt(){ const c=cfgOM(); return (c&&c.pqdt&&c.pqdt.trim())||''; }
 function setOM(v){ try{ localStorage.setItem(KEY_OM,String(v||'').toUpperCase().trim()); }catch(e){} }
-function salvarCfgOM(om,sigla,pqdt){ try{ localStorage.setItem(KEY_CFGOM,JSON.stringify({om:om.trim(),sigla:sigla.trim(),pqdt:pqdt.trim(),subs:getSubs()})); }catch(e){} setOM(om); }
-function getSubs(){ const c=cfgOM(); return c&&Array.isArray(c.subs)?c.subs.filter(x=>typeof x==='string'&&x.trim()):[]; }
+function salvarCfgOM(om,sigla,pqdt){ try{ localStorage.setItem(KEY_CFGOM,JSON.stringify({om:om.trim(),sigla:sigla.trim(),pqdt:pqdt.trim()})); }catch(e){} setOM(om); }
+function getSubs(){ return []; }
 function setSubs(arr){ const c=cfgOM()||{om:getOM(),sigla:getSigla(),pqdt:getPqdt()}; c.subs=[...new Set(arr.map(x=>String(x).trim()).filter(Boolean))]; try{ localStorage.setItem(KEY_CFGOM,JSON.stringify(c)); }catch(e){} document.dispatchEvent(new Event('pq4subs')); }
 function omLinhas(esc){ const om=getOM(), l=getOMLinha(); return esc(om)+(l?'<br>('+esc(l)+')':''); }
 function omDeste(){ const om=getOM()||OM_PAD; return om===OM_PAD?'Centro de Instrução Pára-Quedista General Penha Brasil':om; }
@@ -2404,11 +2402,7 @@ if(typeof document!=='undefined'){
   }
 
   function linhasSub(arr,linha){
-    const subL=getSubs();
     return arr.map(x=>linha(x)).join('');
-    const grp={}; arr.forEach(x=>{ const k=x.p.subunidade||''; (grp[k]=grp[k]||[]).push(x); });
-    const ks=Object.keys(grp).sort((a,b)=>{ const ia=subL.indexOf(a), ib=subL.indexOf(b); return (ia<0?99:ia)-(ib<0?99:ib); });
-    return ks.map(k=>`<div class="small" style="margin:8px 0 0"><b>${esc(k||'Sem subunidade')}</b> · ${grp[k].length}</div>`+grp[k].map(linha).join('')).join('');
   }
   new MutationObserver(()=>{ const g=$('gerar'); if(g) g.style.display=($('resultado').querySelector('#confirmar')?'none':''); }).observe($('resultado'),{childList:true});
   function renderResultado(){
@@ -2709,14 +2703,15 @@ function cardMil(p,i){
     if(!militares.length){ el.innerHTML='<div class="card small">Nenhum militar cadastrado. Importe um CSV na aba Dados.</div>'; return; }
     if(mlSel&&militares.indexOf(mlSel)<0) mlSel=null;
     const q=norm(mlFiltro).trim();
+    let selSit='';
     { const sitDe=m=>String(m.situacao||'Pronto').trim(), cont=new Map(); militares.forEach(m=>{ const k=sitDe(m).toLowerCase(); cont.set(k,(cont.get(k)||0)+1); });
       const nomes=[...sitVis().map(x=>x[0]),...[...cont.keys()].filter(k=>!SITUACOES.some(x=>x[0].toLowerCase()===k))];
-      const op=nomes.filter(n=>cont.get(n.toLowerCase())).map(n=>`<option value="${esc(n.toLowerCase())}">${esc(n)} (${cont.get(n.toLowerCase())})</option>`);
+      const op=nomes.filter(n=>cont.get(n.toLowerCase())).map(n=>`<option value="${esc(n.toLowerCase())}" ${mlSit===n.toLowerCase()?'selected':''}>${esc(n)} (${cont.get(n.toLowerCase())})</option>`);
       if(mlSit&&!cont.has(mlSit)) mlSit='';
-      const sel=$('mlSit'); if(sel){ sel.innerHTML=`<option value="">Todas as situações (${militares.length})</option>`+op.join(''); sel.value=mlSit; } }
+      selSit=`<select id="mlSit" aria-label="Filtrar por situação" style="margin:10px 0 4px"><option value="">Todas as situações (${militares.length})</option>`+op.join('')+'</select>'; }
     const ls=militares.map((m,i)=>({m,i})).filter(({m})=>(!q||norm(m.nome+' '+(m.guerra||'')+' '+m.nrPqdt).includes(q))&&(!mlSit||String(m.situacao||'Pronto').trim().toLowerCase()===mlSit));
     const abre=listaAberta||!!q||!!mlSel||!!mlSit;
-    el.innerHTML=`<div class="card"><details class="res" id="listaDet" ${abre?'open':''}><summary class="lsum">Lista de militares (${ls.length})</summary>`+(ls.length?ls.map(({m,i})=>{
+    el.innerHTML=`<div class="card"><details class="res" id="listaDet" ${abre?'open':''}><summary class="lsum">Lista de militares (${ls.length})</summary>`+selSit+(ls.length?ls.map(({m,i})=>{
       const aberto=m===mlSel, ativo=impedimentoEm(m,hojeISO());
       return `<div class="mil"><button type="button" data-open="${i}" style="all:unset;display:flex;width:100%;align-items:center;gap:8px;cursor:pointer;padding:4px 0">
         <span style="flex:1"><b>${esc(fmtPosto(m.posto))} ${esc(nomeG(m))}</b></span>
@@ -2842,20 +2837,6 @@ function cardMil(p,i){
       +`<label class="fopt" style="border-top:1px solid var(--line);margin-top:4px;padding-top:10px"><input type="checkbox" data-fd ${FILTRO.subDiv?'checked':''}><span>Dividir vagas por subunidade</span></label>`;
   }
   function bindFiltro(){
-    document.addEventListener('pq4subs',()=>{ try{renderHomeResumo();}catch(e){} renderSubs(); if(typeof renderLista==='function') renderLista(); });
-    $('fltSubP').addEventListener('change',e=>{
-      const t=e.target, subs=getSubs();
-      if(t.dataset.fb!==undefined){
-        const sel=[...$('fltSubP').querySelectorAll('[data-fb]:checked')].map(i=>i.dataset.fb);
-        FILTRO.sub=sel.length===subs.length?null:sel;
-        Object.keys(FILTRO.subQtd).forEach(k=>{ if(!sel.includes(k)) delete FILTRO.subQtd[k]; });
-        salvarFiltro(); renderSubs();
-      } else if(t.dataset.fd!==undefined){
-        FILTRO.subDiv=t.checked; salvarFiltro(); renderSubs();
-      } else if(t.dataset.fq!==undefined){
-        const q=parseInt(t.value,10); if(q>0) FILTRO.subQtd[t.dataset.fq]=q; else delete FILTRO.subQtd[t.dataset.fq]; salvarFiltro();
-      }
-    });
     carregarFiltro(); renderFiltro();
     $('fltSitP').addEventListener('change',()=>{ FILTRO.sit=[...$('fltSitP').querySelectorAll('input:checked')].map(i=>i.dataset.fs); salvarFiltro(); renderFiltroResumo(); });
     $('fltPriP').addEventListener('change',()=>{ FILTRO.prio=[...$('fltPriP').querySelectorAll('input:checked')].map(i=>Number(i.dataset.fp)); salvarFiltro(); renderFiltroResumo(); });
@@ -3172,7 +3153,7 @@ function cardMil(p,i){
   }
   function bindBuscaMil(){
     $('mlBusca').oninput=()=>{ mlFiltro=$('mlBusca').value; renderLista(); };
-    $('mlSit').onchange=()=>{ mlSit=$('mlSit').value; mlSel=null; renderLista(); };
+    $('lista').addEventListener('change',e=>{ if(e.target.id!=='mlSit') return; mlSit=e.target.value; mlSel=null; renderLista(); });
     $('lista').addEventListener('click',async e=>{ const x=e.target.closest('[data-excl]'); if(!x) return; const m=militares[+x.dataset.excl]; if(!m) return;
       if(!(await caixa('Excluir este militar? '+m.posto+' '+nomeG(m)+' sai da lista e da escala. Não dá para desfazer.',[['Cancelar',false,'ghost'],['Excluir',true,'ghost danger']]))) return;
       militares.splice(militares.indexOf(m),1); if(mlSel===m) mlSel=null; salvar(); renderLista(); });
@@ -3699,7 +3680,7 @@ function cardMil(p,i){
         if(new Set(ids).size!==ids.length){avisar('Há número de Pqdt repetido no arquivo. Corrija antes de importar.');return;}
         if(res.invalidas.length && !(await perguntar('Funções não reconhecidas (serão ignoradas): '+res.invalidas.join(', ')+'. Continuar?'))){ renderImpStatus(); e.target.value=''; return; }
         if(militares.length && !(await perguntar('Substituir a lista atual por '+res.rows.length+' militares?'))){ renderImpStatus(); e.target.value=''; return; }
-        militares=res.rows.map(migrar).sort(cmpLista); { const ns=[...new Set(militares.map(m=>m.subunidade).filter(Boolean))]; if(ns.length) setSubs([...getSubs(),...ns.filter(x=>!getSubs().includes(x))]); } if(res.tri){ triAtual=res.tri; salvarTri(); } salvar(); renderLista(); renderTriInfo();
+        militares=res.rows.map(migrar).sort(cmpLista); if(res.tri){ triAtual=res.tri; salvarTri(); } salvar(); renderLista(); renderTriInfo();
         try{ const d=new Date(); localStorage.setItem('pq4_imp',f.name+' · '+d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})); }catch(x){}
         try{ if(/\.xlsx$/i.test(f.name)&&abasOk) idbModelo('set',r.result.slice(0),f.name).catch(()=>{}); }catch(x){}
         renderImpStatus(); e.target.value='';
@@ -5403,14 +5384,13 @@ function cardMil(p,i){
 /* ===== cadastro da OM ===== */
 (function(){
   const $c=id=>document.getElementById(id);
-  const ini=()=>{ $c('dOm').value=getOMFull(); $c('dSigla').value=getSigla(); $c('dPqdt').value=getPqdt(); $c('dSubs').value=getSubs().join(', '); };
+  const ini=()=>{ $c('dOm').value=getOMFull(); $c('dSigla').value=getSigla(); $c('dPqdt').value=getPqdt(); };
   ini();
   const salvarD=()=>{ salvarCfgOM($c('dOm').value||getOMFull(),$c('dSigla').value,$c('dPqdt').value); };
   ['dOm','dSigla','dPqdt'].forEach(id=>$c(id).addEventListener('input',salvarD));
-  $c('dSubs').addEventListener('input',()=>setSubs($c('dSubs').value.split(',')));
-  $c('dCursos').checked=cursosOM();
+  const visCursos=()=>{ $c('dCursosW').style.display=ehCIPqdt()?'flex':'none'; $c('dCursos').checked=cursosOM(); }; visCursos();
+  $c('dSigla').addEventListener('input',()=>{ visCursos(); document.dispatchEvent(new Event('pq4cursos')); });
   $c('dCursos').addEventListener('change',()=>{ try{ localStorage.setItem('pq4_cursos',$c('dCursos').checked?'1':'0'); }catch(e){} document.dispatchEvent(new Event('pq4cursos')); });
-  document.addEventListener('pq4subs',()=>{ if(document.activeElement!==$c('dSubs')) $c('dSubs').value=getSubs().join(', '); });
   if(!cfgOM()){
     const ov=$c('cfgOm'); $c('cfOm').placeholder='CENTRO DE INSTRUÇÃO PÁRA-QUEDISTA GENERAL PENHA BRASIL'; $c('cfSigla').placeholder='CI PQDT GPB'; $c('cfPqdt').placeholder='CIP';
     ov.style.display='flex';
