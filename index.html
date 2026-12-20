@@ -63,6 +63,10 @@ button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .fpanel.esq{left:0 !important;right:auto !important;min-width:170px}
 .fpanel{position:absolute;top:calc(100% + 6px);right:0;left:auto;min-width:230px;z-index:5;border:1px solid var(--line);border-radius:14px;padding:6px 14px;background:#fff;display:flex;flex-direction:column;gap:2px;box-shadow:0 6px 14px rgba(0,0,0,.12)}
 .saop label{font-size:13px!important;font-style:italic;line-height:1.3;padding:3px 0!important;gap:8px!important;align-items:center}.saop input[type=radio]{width:15px!important;height:15px!important;min-width:0!important;flex:0 0 15px;margin:0!important}
+.mlop{display:flex;align-items:center;gap:10px;font-size:15px;white-space:nowrap;cursor:pointer;margin:0;color:var(--ink);padding:9px 0}
+.mlop input{display:none}
+.mlop .ck{width:18px;flex:0 0 18px;color:var(--accent);font-weight:700;visibility:hidden}
+.mlop input:checked+.ck{visibility:visible}
 .fopt{display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap;cursor:pointer;margin:0;color:var(--ink);padding:6px 0}
 .fopt input{appearance:none;-webkit-appearance:none;width:16px;height:16px;border:2px solid var(--accent);border-radius:50%;margin:0;flex:0 0 16px;display:grid;place-content:center;background:#fff}
 .fopt input::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);transform:scale(0);transition:transform .1s}
@@ -614,7 +618,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.5.8</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.5.9</div>
 </section>
 
 </main>
@@ -2654,7 +2658,7 @@ if(typeof document!=='undefined'){
       <button class="ghost" data-iadd="${i}">Adicionar impedimento</button>
     </details>`;
   }
-  let mlSel=null, mlFiltro='', mlSit='', mlPri='';
+  let mlSel=null, mlFiltro='', mlSit=[], mlPri=[], mlAb='';
   function triUltimo(p){
     const x=(p.saltos||[]).filter(s=>s.data===p.ultimo).pop();
     return x&&x.tri&&x.ano?' · '+x.tri+'º tri '+x.ano:'';
@@ -2705,16 +2709,21 @@ function cardMil(p,i){
     const q=norm(mlFiltro).trim();
     let selSit='';
     { const sitDe=m=>String(m.situacao||'Pronto').trim(), cont=new Map(); militares.forEach(m=>{ const k=sitDe(m).toLowerCase(); cont.set(k,(cont.get(k)||0)+1); });
-      const nomes=[...sitVis().map(x=>x[0]),...[...cont.keys()].filter(k=>!SITUACOES.some(x=>x[0].toLowerCase()===k))];
-      const op=nomes.filter(n=>cont.get(n.toLowerCase())).map(n=>`<option value="${esc(n.toLowerCase())}" ${mlSit===n.toLowerCase()?'selected':''}>${esc(n)} (${cont.get(n.toLowerCase())})</option>`);
-      if(mlSit&&!cont.has(mlSit)) mlSit='';
+      const nomes=[...sitVis().map(x=>x[0]),...[...cont.keys()].filter(k=>!SITUACOES.some(x=>x[0].toLowerCase()===k))].filter(n=>cont.get(n.toLowerCase()));
       const pc={}; militares.forEach(m=>{ const k=String(Number(m.prioridade)||5); pc[k]=(pc[k]||0)+1; });
-      if(mlPri&&!pc[mlPri]) mlPri='';
-      const opP=PRIORIDADES.map(x=>String(x[0])).filter(k=>pc[k]).map(k=>`<option value="${k}" ${mlPri===k?'selected':''}>Prior. ${k} (${pc[k]})</option>`);
-      const es='width:100%;font-size:14px;padding:0 8px;text-overflow:ellipsis';
-      selSit=`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0 4px"><select id="mlSit" aria-label="Filtrar por situação" style="${es}"><option value="">Todas (${militares.length})</option>`+op.join('')+`</select><select id="mlPri" aria-label="Filtrar por prioridade" style="${es}"><option value="">Prioridade: todas</option>`+opP.join('')+'</select></div>'; }
-    const ls=militares.map((m,i)=>({m,i})).filter(({m})=>(!q||norm(m.nome+' '+(m.guerra||'')+' '+m.nrPqdt).includes(q))&&(!mlSit||String(m.situacao||'Pronto').trim().toLowerCase()===mlSit)&&(!mlPri||String(Number(m.prioridade)||5)===mlPri));
-    const abre=listaAberta||!!q||!!mlSel||!!mlSit||!!mlPri;
+      const pk=PRIORIDADES.map(x=>String(x[0])).filter(k=>pc[k]);
+      mlSit=mlSit.filter(k=>cont.has(k)); mlPri=mlPri.filter(k=>pc[k]);
+      const resumo=(sel,nomesSel,todas,unid)=>!sel.length?todas:(sel.length<=2?nomesSel.join(', '):sel.length+' '+unid);
+      const rot=n=>nomes.find(x=>x.toLowerCase()===n)||n;
+      const dd=(id,ab,sum,painel,cls)=>`<details class="fdrop" id="${id}" ${mlAb===ab?'open':''}><summary class="fsel" style="font-size:14px;padding:0 8px;height:42px;overflow:hidden;white-space:nowrap">${esc(sum)}</summary><div class="fpanel ${cls}" id="${id}P" style="min-width:210px;max-height:55vh;overflow:auto">${painel}</div></details>`;
+      const linha=(grp,val,txt,on)=>`<label class="mlop"><input type="checkbox" data-ms="${grp}" value="${esc(val)}" ${on?'checked':''}><span class="ck">✓</span><span>${esc(txt)}</span></label>`;
+      const pS=linha('sit','','Todas ('+militares.length+')',!mlSit.length)+nomes.map(n=>linha('sit',n.toLowerCase(),n+' ('+cont.get(n.toLowerCase())+')',mlSit.includes(n.toLowerCase()))).join('');
+      const pP=linha('pri','','Todas ('+militares.length+')',!mlPri.length)+pk.map(k=>linha('pri',k,'Prioridade '+k+' ('+pc[k]+')',mlPri.includes(k))).join('');
+      selSit=`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0 4px">`
+        +dd('mlDS','sit',resumo(mlSit,mlSit.map(rot),'Situação: todas','situações'),pS,'esq')
+        +dd('mlDP','pri',resumo(mlPri,mlPri.map(k=>'Prior. '+k),'Prioridade: todas','prioridades'),pP,'')+'</div>'; }
+    const ls=militares.map((m,i)=>({m,i})).filter(({m})=>(!q||norm(m.nome+' '+(m.guerra||'')+' '+m.nrPqdt).includes(q))&&(!mlSit.length||mlSit.includes(String(m.situacao||'Pronto').trim().toLowerCase()))&&(!mlPri.length||mlPri.includes(String(Number(m.prioridade)||5))));
+    const abre=listaAberta||!!q||!!mlSel||!!mlSit.length||!!mlPri.length||!!mlAb;
     el.innerHTML=`<div class="card"><details class="res" id="listaDet" ${abre?'open':''}><summary class="lsum">Lista de militares (${ls.length})</summary>`+selSit+(ls.length?ls.map(({m,i})=>{
       const aberto=m===mlSel, ativo=impedimentoEm(m,hojeISO());
       return `<div class="mil"><button type="button" data-open="${i}" style="all:unset;display:flex;width:100%;align-items:center;gap:8px;cursor:pointer;padding:4px 0">
@@ -3157,7 +3166,16 @@ function cardMil(p,i){
   }
   function bindBuscaMil(){
     $('mlBusca').oninput=()=>{ mlFiltro=$('mlBusca').value; renderLista(); };
-    $('lista').addEventListener('change',e=>{ if(e.target.id==='mlSit') mlSit=e.target.value; else if(e.target.id==='mlPri') mlPri=e.target.value; else return; mlSel=null; renderLista(); });
+    $('lista').addEventListener('change',e=>{
+      const t=e.target; if(!t.dataset||!t.dataset.ms) return;
+      const pn=t.closest('.fpanel'), sc=pn?pn.scrollTop:0, id=pn?pn.id:'';
+      const vs=t.value===''?[]:[...pn.querySelectorAll('input[data-ms]:checked')].map(i=>i.value).filter(Boolean);
+      if(t.dataset.ms==='sit') mlSit=vs; else mlPri=vs;
+      mlSel=null; renderLista(); const np=$(id); if(np) np.scrollTop=sc; });
+    $('lista').addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.classList||!d.classList.contains('fdrop')) return;
+      const ab=d.id==='mlDS'?'sit':d.id==='mlDP'?'pri':null; if(!ab) return;
+      if(d.open){ mlAb=ab; const o=$(ab==='sit'?'mlDP':'mlDS'); if(o&&o.open) o.open=false; } else if(mlAb===ab) mlAb=''; },true);
+    document.addEventListener('click',e=>{ if(!mlAb) return; if(e.target.closest&&e.target.closest('#lista .fdrop')) return; mlAb=''; document.querySelectorAll('#lista .fdrop[open]').forEach(d=>{ d.open=false; }); });
     $('lista').addEventListener('click',async e=>{ const x=e.target.closest('[data-excl]'); if(!x) return; const m=militares[+x.dataset.excl]; if(!m) return;
       if(!(await caixa('Excluir este militar? '+m.posto+' '+nomeG(m)+' sai da lista e da escala. Não dá para desfazer.',[['Cancelar',false,'ghost'],['Excluir',true,'ghost danger']]))) return;
       militares.splice(militares.indexOf(m),1); if(mlSel===m) mlSel=null; salvar(); renderLista(); });
@@ -3469,7 +3487,7 @@ function cardMil(p,i){
       ['home','vagas','pq2','pq7','pq8','pq9','lista','dados','salto','drive','alm'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
       $('barra').classList.toggle('hide',t==='home');
       $('tituloTela').textContent=TELAS[t]||'';
-      if(t==='lista'){ mlSel=null; mlFiltro=''; mlSit=''; mlPri=''; $('mlBusca').value=''; renderLista(); }
+      if(t==='lista'){ mlSel=null; mlFiltro=''; mlSit=[]; mlPri=[]; mlAb=''; $('mlBusca').value=''; renderLista(); }
       if(t==='alm') almAbrir();
       if(t==='dados'){ almStatus(); renderTriInfo(); renderTriLista(); renderImpStatus(); renderArqAnos(); }
       if(t==='pq9') pq9Abrir();
