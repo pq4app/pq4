@@ -614,7 +614,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.5.7</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.5.8</div>
 </section>
 
 </main>
@@ -2654,7 +2654,7 @@ if(typeof document!=='undefined'){
       <button class="ghost" data-iadd="${i}">Adicionar impedimento</button>
     </details>`;
   }
-  let mlSel=null, mlFiltro='', mlSit='';
+  let mlSel=null, mlFiltro='', mlSit='', mlPri='';
   function triUltimo(p){
     const x=(p.saltos||[]).filter(s=>s.data===p.ultimo).pop();
     return x&&x.tri&&x.ano?' · '+x.tri+'º tri '+x.ano:'';
@@ -2708,9 +2708,13 @@ function cardMil(p,i){
       const nomes=[...sitVis().map(x=>x[0]),...[...cont.keys()].filter(k=>!SITUACOES.some(x=>x[0].toLowerCase()===k))];
       const op=nomes.filter(n=>cont.get(n.toLowerCase())).map(n=>`<option value="${esc(n.toLowerCase())}" ${mlSit===n.toLowerCase()?'selected':''}>${esc(n)} (${cont.get(n.toLowerCase())})</option>`);
       if(mlSit&&!cont.has(mlSit)) mlSit='';
-      selSit=`<select id="mlSit" aria-label="Filtrar por situação" style="margin:10px 0 4px"><option value="">Todas as situações (${militares.length})</option>`+op.join('')+'</select>'; }
-    const ls=militares.map((m,i)=>({m,i})).filter(({m})=>(!q||norm(m.nome+' '+(m.guerra||'')+' '+m.nrPqdt).includes(q))&&(!mlSit||String(m.situacao||'Pronto').trim().toLowerCase()===mlSit));
-    const abre=listaAberta||!!q||!!mlSel||!!mlSit;
+      const pc={}; militares.forEach(m=>{ const k=String(Number(m.prioridade)||5); pc[k]=(pc[k]||0)+1; });
+      if(mlPri&&!pc[mlPri]) mlPri='';
+      const opP=PRIORIDADES.map(x=>String(x[0])).filter(k=>pc[k]).map(k=>`<option value="${k}" ${mlPri===k?'selected':''}>Prior. ${k} (${pc[k]})</option>`);
+      const es='width:100%;font-size:14px;padding:0 8px;text-overflow:ellipsis';
+      selSit=`<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0 4px"><select id="mlSit" aria-label="Filtrar por situação" style="${es}"><option value="">Todas (${militares.length})</option>`+op.join('')+`</select><select id="mlPri" aria-label="Filtrar por prioridade" style="${es}"><option value="">Prioridade: todas</option>`+opP.join('')+'</select></div>'; }
+    const ls=militares.map((m,i)=>({m,i})).filter(({m})=>(!q||norm(m.nome+' '+(m.guerra||'')+' '+m.nrPqdt).includes(q))&&(!mlSit||String(m.situacao||'Pronto').trim().toLowerCase()===mlSit)&&(!mlPri||String(Number(m.prioridade)||5)===mlPri));
+    const abre=listaAberta||!!q||!!mlSel||!!mlSit||!!mlPri;
     el.innerHTML=`<div class="card"><details class="res" id="listaDet" ${abre?'open':''}><summary class="lsum">Lista de militares (${ls.length})</summary>`+selSit+(ls.length?ls.map(({m,i})=>{
       const aberto=m===mlSel, ativo=impedimentoEm(m,hojeISO());
       return `<div class="mil"><button type="button" data-open="${i}" style="all:unset;display:flex;width:100%;align-items:center;gap:8px;cursor:pointer;padding:4px 0">
@@ -3153,7 +3157,7 @@ function cardMil(p,i){
   }
   function bindBuscaMil(){
     $('mlBusca').oninput=()=>{ mlFiltro=$('mlBusca').value; renderLista(); };
-    $('lista').addEventListener('change',e=>{ if(e.target.id!=='mlSit') return; mlSit=e.target.value; mlSel=null; renderLista(); });
+    $('lista').addEventListener('change',e=>{ if(e.target.id==='mlSit') mlSit=e.target.value; else if(e.target.id==='mlPri') mlPri=e.target.value; else return; mlSel=null; renderLista(); });
     $('lista').addEventListener('click',async e=>{ const x=e.target.closest('[data-excl]'); if(!x) return; const m=militares[+x.dataset.excl]; if(!m) return;
       if(!(await caixa('Excluir este militar? '+m.posto+' '+nomeG(m)+' sai da lista e da escala. Não dá para desfazer.',[['Cancelar',false,'ghost'],['Excluir',true,'ghost danger']]))) return;
       militares.splice(militares.indexOf(m),1); if(mlSel===m) mlSel=null; salvar(); renderLista(); });
@@ -3465,7 +3469,7 @@ function cardMil(p,i){
       ['home','vagas','pq2','pq7','pq8','pq9','lista','dados','salto','drive','alm'].forEach(x=>$('tab-'+x).classList.toggle('hide',x!==t));
       $('barra').classList.toggle('hide',t==='home');
       $('tituloTela').textContent=TELAS[t]||'';
-      if(t==='lista'){ mlSel=null; mlFiltro=''; mlSit=''; $('mlBusca').value=''; renderLista(); }
+      if(t==='lista'){ mlSel=null; mlFiltro=''; mlSit=''; mlPri=''; $('mlBusca').value=''; renderLista(); }
       if(t==='alm') almAbrir();
       if(t==='dados'){ almStatus(); renderTriInfo(); renderTriLista(); renderImpStatus(); renderArqAnos(); }
       if(t==='pq9') pq9Abrir();
