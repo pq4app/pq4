@@ -67,10 +67,12 @@ button.danger{color:#9b1c1c;border-color:#9b1c1c}
 .mlop input{display:none}
 .mlop .ck{width:18px;flex:0 0 18px;color:var(--accent);font-weight:700;visibility:hidden}
 .mlop input:checked+.ck{visibility:visible}
+#tab-vagas .fsel{white-space:nowrap;font-size:15px;padding-left:10px;padding-right:8px}
+#tab-vagas .fpanel{width:max-content;min-width:130px;max-width:calc(100vw - 28px);max-height:55vh;overflow:auto}
 .fopt{display:flex;align-items:center;gap:8px;font-size:15px;white-space:nowrap;cursor:pointer;margin:0;color:var(--ink);padding:6px 0}
-.fopt input{appearance:none;-webkit-appearance:none;width:16px;height:16px;border:2px solid var(--accent);border-radius:50%;margin:0;flex:0 0 16px;display:grid;place-content:center;background:#fff}
-.fopt input::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);transform:scale(0);transition:transform .1s}
-.fopt input:checked::before{transform:scale(1)}
+.fopt input{appearance:none;-webkit-appearance:none;width:18px;height:18px;border:0;border-radius:0;margin:0;flex:0 0 18px;display:grid;place-content:center;background:transparent}
+.fopt input::before{content:"✓";color:var(--accent);font-weight:700;font-size:17px;line-height:1;visibility:hidden}
+.fopt input:checked::before{visibility:visible}
 .fopt .step{display:flex;align-items:center;gap:8px;margin-left:auto}
 .fopt input:not(:checked) ~ .step{display:none}
 .step{gap:4px !important}
@@ -618,7 +620,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.6.1</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.6.2</div>
 </section>
 
 </main>
@@ -2323,11 +2325,18 @@ if(typeof document!=='undefined'){
       <div class="missao">
         <div class="mg mg1">
           <div><label>Data</label><div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(fmtCurto(dataMis(m)))}"><input type="date" class="dp" data-dp="mis" data-c="data" data-i="${i}" value="${esc(dataMis(m))}" aria-label="Data da missão"></div></div>
-          <div><label>Tipo</label><select data-i="${i}" data-c="salto" style="height:42px"><option${(m.salto||'SA')==='SA'?' selected':''}>SA</option><option${m.salto==='SL'?' selected':''}>SL</option></select></div>
+          <div><label>Tipo</label>
+            <details class="fdrop">
+              <summary class="fsel">${esc(m.salto||'SA')}</summary>
+              <div class="fpanel esq">${['SA','SL'].map(v=>`
+                <label class="fopt"><input type="radio" name="sal${i}" data-i="${i}" data-c="salto" value="${v}" ${(m.salto||'SA')===v?'checked':''}><span>${v}</span></label>`).join('')}
+              </div>
+            </details>
+          </div>
           <div><label>Período</label>
             <details class="fdrop">
               <summary class="fsel">${PER_CAP[normPer(m.periodo)]}</summary>
-              <div class="fpanel esq">${['manha','tarde','noite'].map(v=>`
+              <div class="fpanel">${['manha','tarde','noite'].map(v=>`
                 <label class="fopt"><input type="radio" name="per${i}" data-i="${i}" data-c="per" value="${v}" ${normPer(m.periodo)===v?'checked':''}><span>${PER_CAP[v]}</span></label>`).join('')}
               </div>
             </details>
@@ -2346,7 +2355,7 @@ if(typeof document!=='undefined'){
           <div><label>Funções</label>
             <details class="fdrop">
               <summary class="fsel">${esc(resumoFuncoes(m))}</summary>
-              <div class="fpanel">${AERONAVES[m.aer].map(f=>`
+              <div class="fpanel esq">${AERONAVES[m.aer].map(f=>`
                 <label class="fopt"><input type="checkbox" data-i="${i}" data-f="${esc(f)}" ${m.funs.includes(f)?'checked':''}><span>${esc(f)}</span>
                   ${f==='MS EQ'?`<span class="step"><button type="button" data-i="${i}" data-f="${esc(f)}" data-d="-1">−</button><b>${qtdDe(m,f)}</b><button type="button" data-i="${i}" data-f="${esc(f)}" data-d="1">+</button></span>`:''}</label>`).join('')}
               </div>
@@ -2373,7 +2382,7 @@ if(typeof document!=='undefined'){
     if(t.dataset.i===undefined) return;
     const m=missoes[+t.dataset.i];
     if(t.dataset.c==='nSalt'){ m.nSalt=t.value; return; }
-    if(t.dataset.c==='salto'){ m.salto=t.value; return; }
+    if(t.dataset.c==='salto'){ m.salto=t.value; renderMissoes(); return; }
     if(t.dataset.c==='data'){ m.data=t.value||hojeISO(); const tx=t.parentElement.querySelector('input[type=text]'); if(tx) tx.value=fmtCurto(m.data); renderMissoes(); return; }
     if(t.dataset.c==='per'){ m.periodo=t.value; renderMissoes(); return; }
     if(t.dataset.f!==undefined){
