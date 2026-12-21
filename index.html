@@ -618,7 +618,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.6.0</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.6.1</div>
 </section>
 
 </main>
@@ -2716,15 +2716,15 @@ function cardMil(p,i){
       mlSit=mlSit.filter(k=>cont.has(k)); mlPri=mlPri.filter(k=>pc[k]);
       const resumo=(sel,nomesSel,todas,unid)=>!sel.length?todas:(sel.length<=2?nomesSel.join(', '):sel.length+' '+unid);
       const rot=n=>nomes.find(x=>x.toLowerCase()===n)||n;
-      const dd=(id,ab,sum,painel)=>`<details class="fdrop" id="${id}" style="position:static" ${mlAb===ab?'open':''}><summary class="fsel" style="font-size:13px;padding:0 8px;height:40px;overflow:hidden;white-space:nowrap;border-radius:12px">${esc(sum)}</summary><div class="fpanel" id="${id}P" style="left:0;right:0;top:calc(100% + 6px);min-width:0;max-height:55vh;overflow:auto">${painel}</div></details>`;
+      const dd=(id,ab,sum,painel,lado)=>`<details class="fdrop" id="${id}" ${mlAb===ab?'open':''}><summary class="fsel" style="font-size:13px;padding:0 8px;height:40px;overflow:hidden;white-space:nowrap;border-radius:12px">${esc(sum)}</summary><div class="fpanel" id="${id}P" style="${lado};top:calc(100% + 6px);min-width:150px;width:max-content;max-width:230px;max-height:55vh;overflow:auto">${painel}</div></details>`;
       const linha=(grp,val,txt,on)=>`<label class="mlop"><input type="checkbox" data-ms="${grp}" value="${esc(val)}" ${on?'checked':''}><span class="ck">✓</span><span>${esc(txt)}</span></label>`;
       const pS=linha('sit','','Todas ('+militares.length+')',!mlSit.length)+nomes.map(n=>linha('sit',n.toLowerCase(),n+' ('+cont.get(n.toLowerCase())+')',mlSit.includes(n.toLowerCase()))).join('');
       const pP=linha('pri','','Todas ('+militares.length+')',!mlPri.length)+pk.map(k=>linha('pri',k,'Prioridade '+k+' ('+pc[k]+')',mlPri.includes(k))).join('');
-      const pC=linha('cota','','Todos',!mlCota)+linha('cota','s','Saltou no trimestre',mlCota==='s')+linha('cota','f','Faltam saltar no trimestre',mlCota==='f');
+      const pC=linha('cota','','Todos',!mlCota)+linha('cota','s','Saltou',mlCota==='s')+linha('cota','f','Faltam saltar',mlCota==='f');
       selSit=`<div style="position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0 4px">`
-        +dd('mlDS','sit',resumo(mlSit,mlSit.map(rot),'Situação','situações'),pS)
-        +dd('mlDP','pri',resumo(mlPri,mlPri.map(k=>k),'Prioridade','prioridades'),pP)
-        +dd('mlDC','cota',mlCota==='s'?'Saltou':mlCota==='f'?'Faltam':'Cota tri',pC)+'</div>'; }
+        +dd('mlDS','sit',resumo(mlSit,mlSit.map(rot),'Situação','situações'),pS,'left:0')
+        +dd('mlDP','pri',resumo(mlPri,mlPri.map(k=>k),'Prioridade','prioridades'),pP,'left:0')
+        +dd('mlDC','cota',mlCota==='s'?'Saltou':mlCota==='f'?'Faltam':'Cota tri',pC,'right:0')+'</div>'; }
     const ls=militares.map((m,i)=>({m,i})).filter(({m})=>(!q||norm(m.nome+' '+(m.guerra||'')+' '+m.nrPqdt).includes(q))&&(!mlSit.length||mlSit.includes(String(m.situacao||'Pronto').trim().toLowerCase()))&&(!mlPri.length||mlPri.includes(String(Number(m.prioridade)||5)))&&(!mlCota||saltouTri(m)===(mlCota==='s')));
     const abre=listaAberta||!!q||!!mlSel||!!mlSit.length||!!mlPri.length||!!mlCota||!!mlAb;
     el.innerHTML=`<div class="card"><details class="res" id="listaDet" ${abre?'open':''}><summary class="lsum">Lista de militares (${ls.length})</summary>`+selSit+(ls.length?ls.map(({m,i})=>{
