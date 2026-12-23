@@ -530,8 +530,8 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
         <div class="row"><div><label>Posto/Grad.<select id="cdPosto"><option value="" disabled selected hidden>escolha…</option><option>Gen</option><option>Cel</option><option>TC</option><option>Maj</option><option>Cap</option><option>1º Ten</option><option>2º Ten</option><option>Asp</option><option>S Ten</option><option>1º Sgt</option><option>2º Sgt</option><option>3º Sgt</option><option>Cb EP</option><option>Cb NB</option><option>Cb CET</option><option>Sd EP</option><option>Sd EV</option></select></label></div><div><label>Situação<select id="cdSit"></select></label></div><div><label>Prioridade<select id="cdPrio"><option value="" disabled selected hidden>escolha…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
         <label>Nome completo<input type="text" id="cdNome" placeholder="nome completo"></label>
         <div class="row"><div style="flex:1.7 1 0"><label>Nome de guerra<input type="text" id="cdGuerra" placeholder="nome de guerra"></label></div><div><label>Nº Pqdt<input type="text" inputmode="numeric" id="cdNr" placeholder="nº pqdt"></label></div><div style="flex:0.8 1 0"><label>Cotas<input type="number" min="0" id="cdCotas" placeholder="0"></label></div></div>
-        <div class="row"><div style="flex:0 0 80px"><label>Saltos SA<input type="number" min="0" id="cdSA" placeholder="0"></label></div><div style="flex:0 0 78px"><label>Saltos SL<input type="number" min="0" id="cdSL" placeholder="0"></label></div><div><label>Último salto<div class="dw"><input type="text" inputmode="numeric" autocomplete="off" id="cdDataT" placeholder="dd/mm/aa" maxlength="10" style="padding-right:40px"><span style="position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:17px;pointer-events:none">📅</span><input type="date" class="dp" id="cdData" data-dp="cd" aria-label="Escolher data no calendário" style="left:auto;right:0;width:42px"></div></label></div></div>
-        <div class="row" id="cdTriW" style="display:none"><div><label>Trimestre do salto<select id="cdTri"></select></label></div></div>
+        <div class="row"><div style="flex:1 1 0"><label>Saltos SA<input type="number" min="0" id="cdSA" placeholder="0"></label></div><div style="flex:1 1 0"><label>Saltos SL<input type="number" min="0" id="cdSL" placeholder="0"></label></div></div>
+        <div class="row"><div style="flex:1 1 0"><label>Último salto<div class="dw"><input type="text" inputmode="numeric" autocomplete="off" id="cdDataT" placeholder="dd/mm/aa" maxlength="10" style="padding-right:40px"><span style="position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:17px;pointer-events:none">📅</span><input type="date" class="dp" id="cdData" data-dp="cd" aria-label="Escolher data no calendário" style="left:auto;right:0;width:42px"></div></label></div><div id="cdTriW" style="flex:1 1 0;visibility:hidden"><label>Trimestre do salto<select id="cdTri"></select></label></div></div>
         <button class="primary" id="cdOk">Cadastrar</button>
         <div class="small" id="cdMsg" style="margin-top:8px"></div>
       </div>
@@ -622,7 +622,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.7.1</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.7.5</div>
 </section>
 
 </main>
@@ -761,17 +761,22 @@ function cmpAntiguidade(a,b){
 // RTMS / RTBS-RTMS: é mestre de salto em readaptação. Tem as funções de MS, mas fica fora da escala e sem folga.
 // oficiais e sargentos em Formação Básica e nos cursos PREC, DOMPSA e Salto Livre já são MS: têm o campo de funções
 const SIT_CURSO=['formação básica','curso prec','curso dompsa','curso salto livre'];
-const FUN_CURSO={'curso prec':['CH EQ PREC','PREC'],'curso dompsa':['DOMPSA'],'curso salto livre':['MSL AV','AUX MSL']};
+const FUN_CURSO={'curso prec':['CH EQ PREC','PREC'],'curso dompsa':['DOMPSA'],'curso salto livre':['MSL AV','AUX MSL'],'rtms':['RTMS'],'rtbs/rtms':['RTMS']};
 const CURSO_FUNS=new Set([].concat(...Object.values(FUN_CURSO)));
 // funções dos cursos entram em FUNCOES só para o resto do app reconhecê-las (AUX MSL não salta); TODAS_FUNCOES continua só com as de aeronave
 CURSO_FUNS.forEach(f=>{ FUNCOES[f]={salta:f!=='AUX MSL',curso:true}; });
+// opção "Outro": função escrita à mão (vai como está para a observação da PQ-2); fica guardada para reaparecer nas listas
+function outrasFuns(){ try{ return JSON.parse(localStorage.getItem('pq4_funOutras')||'[]').filter(x=>typeof x==='string'&&x); }catch(e){ return []; } }
+function regOutraFun(t){ t=String(t||'').replace(/\s+/g,' ').trim().toUpperCase().slice(0,30); if(!t||t==='SALTADOR'||t==='__OUTRO') return ''; if(!FUNCOES[t]){ FUNCOES[t]={salta:true,curso:true}; CURSO_FUNS.add(t); const L=outrasFuns(); if(!L.includes(t)){ L.push(t); try{ localStorage.setItem('pq4_funOutras',JSON.stringify(L.slice(-20))); }catch(e){} } } return t; }
+outrasFuns().forEach(regOutraFun);
+const optsOutro=()=>outrasFuns().map(f=>`<option value="${f}">${f}</option>`).join('')+'<option value="__OUTRO">Outro…</option>';
 const ehCIPqdt=()=>String(getSigla()||'').toUpperCase().replace(/[^A-Z0-9]/g,'')==='CIPQDTGPB';
 function cursosOM(){ try{ return ehCIPqdt()&&localStorage.getItem('pq4_cursos')==='1'; }catch(e){ return false; } }
 const sitVis=()=>cursosOM()?SITUACOES:SITUACOES.filter(x=>!SIT_CURSO.includes(String(x[0]).toLowerCase()));
 const ehCursoMS=p=>cursosOM()&&SIT_CURSO.includes(String(p&&p.situacao||'').trim().toLowerCase())&&/^(gen|cel|tc|maj|cap|[12][º°o]?\s*ten|asp|s\s*ten|sten|subten|[123][º°o]?\s*sgt)/i.test(String(p&&p.posto||'').trim());
 const ehFBMS=ehCursoMS;
 // funções que o militar em curso pode ter ao ser escalado (as do curso; Formação Básica: as de MS)
-function funcoesSit(p){ if(!ehCursoMS(p)) return []; const s=String(p.situacao||'').trim().toLowerCase(); return s==='formação básica'?TODAS_FUNCOES:(FUN_CURSO[s]||[]); }
+function funcoesSit(p){ if(ehRTMS(p)) return TODAS_FUNCOES.concat(['RTMS']); if(!ehCursoMS(p)) return []; const s=String(p.situacao||'').trim().toLowerCase(); return s==='formação básica'?TODAS_FUNCOES:(FUN_CURSO[s]||[]); }
 const ehRTMS=p=>['rtms','rtbs/rtms'].includes(String(p&&p.situacao||'').trim().toLowerCase());
 function funcoesRTMS(p){ const f=new Set(Array.isArray(p.funcoes)?p.funcoes:[]); ['MS AV','MS EQ','A1','A2','A3','AUX MS','OP INTER'].forEach(x=>f.add(x)); p.funcoes=[...f]; }
 function promoverMS(p){
@@ -2697,9 +2702,9 @@ function cardMil(p,i){
         <div class="row"><div style="flex:1.5"><label>Situação<select data-i="${i}" data-c="situacao">${(()=>{ const L=sitVis().slice(), at=String(p.situacao||'Pronto').toLowerCase(); if(!L.some(x=>x[0].toLowerCase()===at)){ const o=SITUACOES.find(x=>x[0].toLowerCase()===at); if(o) L.push(o); } return L.map(([n,d])=>`<option ${n.toLowerCase()===at?'selected':''}>${esc(n)}</option>`).join(''); })()}</select></label></div>
         <div style="flex:.8"><label>Prioridade<select data-i="${i}" data-c="prioridade">${[1,2,3,4,5].map(n=>`<option ${n===(Number(p.prioridade)||5)?'selected':''}>${n}</option>`).join('')}</select></label></div>
         <div style="flex:.9"><label>Saltos tri.<input type="number" min="0" data-i="${i}" data-c="saltosTri" value="${esc(p.saltosTri)}"></label></div></div>
+        <div class="row"><div style="flex:1"><label>Saltos SA<input type="number" min="0" data-i="${i}" data-c="sa" value="${esc(p.sa)}"></label></div>
+        <div style="flex:1"><label>Saltos SL<input type="number" min="0" data-i="${i}" data-c="sl" value="${esc(p.sl)}"></label></div></div>
         <div class="row"><div style="flex:1"><label>Último salto</label><div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(/^\d{4}-\d\d-\d\d$/.test(p.ultimo||'')?fmtCurto(p.ultimo):'')}"><input type="date" class="dp" data-i="${i}" data-c="ultimo" ${(p.saltos||[]).some(x=>x&&x.data)?'disabled title="Calculado pelos saltos registrados"':''} value="${esc(/^\d{4}-\d\d-\d\d$/.test(p.ultimo||'')?p.ultimo:'')}" aria-label="Último salto"></div></div><div style="flex:1">${(!(p.saltos||[]).some(x=>x&&x.data)&&trisUlt(p.ultimo).length)?`<label>Trimestre do salto<select data-i="${i}" data-c="ultTri">${optsTriUlt(p.ultimo,p.ultTri||'',!p.ultTri)}</select></label>`:''}</div></div>
-        <div class="row"><div style="flex:.8"><label>Saltos SA<input type="number" min="0" data-i="${i}" data-c="sa" value="${esc(p.sa)}"></label></div>
-        <div style="flex:.8"><label>Saltos SL<input type="number" min="0" data-i="${i}" data-c="sl" value="${esc(p.sl)}"></label></div></div>
         ${getSubs().length?`<label>Subunidade<select data-i="${i}" data-c="subunidade"><option value="">Sem subunidade</option>${[...new Set([...getSubs(),...(p.subunidade&&!getSubs().includes(p.subunidade)?[p.subunidade]:[])])].map(x=>`<option ${x===p.subunidade?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`:''}
         ${(String(p.situacao||'').toLowerCase()==='ms'||ehRTMS(p)||ehFBMS(p))?`<details class="res" style="margin-top:12px"><summary>Mais dados</summary>
         ${ehRTMS(p)?'':`<div class="grid">
@@ -3225,7 +3230,7 @@ function cardMil(p,i){
     $('cdNr').addEventListener('input',()=>almAutoCad(prioAuto));
     $('cdPosto').addEventListener('change',prioAuto); $('cdCotas').addEventListener('input',prioAuto);
     $('cdPrio').addEventListener('change',()=>{ prioManual=true; });
-    const cdTriAtu=()=>{ const d=$('cdData').value, c=trisUlt(d); $('cdTriW').style.display=c.length?'':'none'; $('cdTri').innerHTML=c.length?optsTriUlt(d,c[0].ano+'-'+c[0].n,false):''; };
+    const cdTriAtu=()=>{ const d=$('cdData').value, c=trisUlt(d); $('cdTriW').style.visibility=c.length?'visible':'hidden'; $('cdTri').innerHTML=c.length?optsTriUlt(d,c[0].ano+'-'+c[0].n,false):''; };
     $('cdData').addEventListener('change',()=>{ $('cdDataT').value=fmtCurto($('cdData').value); cdTriAtu(); });
     $('cdDataT').addEventListener('input',()=>{ const t=$('cdDataT'); let d=t.value.replace(/\D/g,'').slice(0,8); let f=d; if(d.length>4) f=d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4); else if(d.length>2) f=d.slice(0,2)+'/'+d.slice(2); t.value=f;
       let iso=''; if(d.length===6||d.length===8){ const dd=+d.slice(0,2), mm=+d.slice(2,4), yy=d.length===6?2000+ +d.slice(4):+d.slice(4); const dt=new Date(yy,mm-1,dd); if(dt.getFullYear()===yy&&dt.getMonth()===mm-1&&dt.getDate()===dd) iso=yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0'); }
@@ -3595,10 +3600,11 @@ function cardMil(p,i){
         const jaEsc=ultimo&&(ultimo.normal.some(x=>x.p.nrPqdt===p.nrPqdt)||ultimo.grupos.some(g=>g.itens[0]&&g.itens[0].p.nrPqdt===p.nrPqdt));
         if(jaEsc){ avisar(nomeG(p)+' já está nesta escala.'); return; }
         const mis=ultimo&&ultimo.missoes.find(x=>x.mi===mi), fs=(mis?AERONAVES[mis.aer]||[]:[]).filter(f=>qualifica(p,f)||funcoesSit(p).includes(f)).concat(funcoesSit(p).filter(f=>CURSO_FUNS.has(f)));
-        if(!fs.length){ manuais.push({nr:p.nrPqdt,mi}); reGerar(); return; }
-        t.parentElement.innerHTML=`<div class="item"><div><b>${esc(p.posto)} ${esc(nomeG(p))}</b></div><span style="display:flex;gap:6px;align-items:center;flex:0 0 auto"><select data-addfun style="margin:0;width:auto;height:30px;min-height:0;padding:0 24px 0 10px;font-size:13px;border-radius:10px"><option value="">Saltador</option>${fs.map(f=>`<option>${esc(f)}</option>`).join('')}</select><button class="mini" style="margin:0" data-addok="${mi}|${esc(p.nrPqdt)}">OK</button></span></div><button class="mini" style="margin:8px 0 0" data-add="${mi}">+ Escalar</button>`;
+        
+        t.parentElement.innerHTML=`<div class="item"><div><b>${esc(p.posto)} ${esc(nomeG(p))}</b></div><span style="display:flex;gap:6px;align-items:center;flex:0 0 auto"><select data-addfun style="margin:0;width:auto;height:30px;min-height:0;padding:0 24px 0 10px;font-size:13px;border-radius:10px"><option value="">Saltador</option>${fs.map(f=>`<option>${esc(f)}</option>`).join('')}${optsOutro()}</select><input type="text" data-addoutro maxlength="30" placeholder="escreva a função" style="display:none;margin:0;width:120px;height:30px;min-height:0;padding:0 8px;font-size:13px;border-radius:10px"><button class="mini" style="margin:0" data-addok="${mi}|${esc(p.nrPqdt)}">OK</button></span></div><button class="mini" style="margin:8px 0 0" data-add="${mi}">+ Escalar</button>`;
       });
     });
+    $('resultado').addEventListener('change',e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.addfun!==undefined){ const o=t.parentElement.querySelector('[data-addoutro]'); if(o){ o.style.display=t.value==='__OUTRO'?'':'none'; if(t.value==='__OUTRO') o.focus(); } } });
     $('resultado').addEventListener('click',e=>{
       const b=e.target.closest('button'); if(!b) return;
       if(b.dataset.rasc!==undefined){ abrirRascunho(b.dataset.rasc); return; }
@@ -3609,7 +3615,8 @@ function cardMil(p,i){
         it.nextElementSibling.querySelector('input').focus(); return;
       }
       if(b.dataset.addok!==undefined){
-        const [mi0,nr]=b.dataset.addok.split('|'), mi=+mi0, fun=b.parentElement.querySelector('[data-addfun]').value;
+        const [mi0,nr]=b.dataset.addok.split('|'), mi=+mi0; let fun=b.parentElement.querySelector('[data-addfun]').value;
+        if(fun==='__OUTRO'){ fun=regOutraFun(b.parentElement.querySelector('[data-addoutro]').value); if(!fun){ avisar('Escreva a função.'); return; } }
         if(!fun){ manuais.push({nr,mi}); }
         else {
           const gs=ultimo.grupos.filter(g=>g.mi===mi&&g.fun===fun);
@@ -4167,8 +4174,8 @@ function cardMil(p,i){
     const vis=(escalaAtual&&escalaAtual.resultado&&!finMode)?[]:pq2.lista.map((r,i)=>[r,i]).filter(([r])=>r.auto||String(r.nome||'').trim());
     $('pq2Esc').innerHTML=vis.map(([r,i])=>`<div class="lrow" style="display:flex;align-items:center;gap:8px"><div style="flex:1;min-width:0"><b style="font-size:16px;font-weight:400;color:#2f3f63${(finMode&&pq2.remov&&pq2.remov[nsKey(r)])?';text-decoration:line-through;opacity:.5':''}">${esc(r.posto||'')} ${esc(String(r.guerra||guerraDeNr(r.nr)||r.nome||'').toUpperCase())}</b><div class="small" style="font-size:14px;letter-spacing:1.2px;text-transform:uppercase;color:#4a6fb5">${esc(r.obs||'SALTADOR')}${(finMode&&pq2.remov&&pq2.remov[nsKey(r)])?' · RETIRADO':''}</div></div>${(finMode&&r.auto&&pq2.remov&&pq2.remov[nsKey(r)])?`<span data-rm="${i}" role="button" style="font-size:13px;color:#0A3FA6;cursor:pointer;padding:6px 4px">Desfazer</span>`:`${ehSaltFun(r)?`<label class="nsb${temNS(r)?' on':''}"><input type="checkbox" data-r="${i}" data-k="ns"${temNS(r)?' checked':''}>N/S</label>`:''}${(finMode&&r.auto)?`<span data-rm="${i}" role="button" aria-label="Retirar da PQ-2" style="display:inline-flex;align-items:center;justify-content:center;width:28px;height:30px;cursor:pointer;flex:none"><svg width="12" height="12" viewBox="0 0 15 15" style="display:block;pointer-events:none" fill="none" stroke="#b3342a" stroke-width="2" stroke-linecap="round"><path d="M2.5 2.5l10 10M12.5 2.5l-10 10"/></svg></span>`:''}`}</div>`).join('')||'<div class="small">Nenhum militar escalado nesta missão.</div>';
     if(escalaAtual&&!escalaAtual.resultado&&!finMode) $('pq2Esc').insertAdjacentHTML('beforeend','<button class="ghost danger" id="pq2CancEsc" style="margin:10px 0 0;width:100%;height:40px;padding:0 14px;font-size:15px">Cancelar escala</button>');
-    if(finMode){ const ops=['SALTADOR'].concat(TODAS_FUNCOES).map(f=>`<option value="${f}">${f}</option>`).join('');
-      $('pq2Esc').insertAdjacentHTML('beforeend',escAddAberto?`<div id="pq2EscPn" style="margin-top:11px;padding:10px;border:1px solid rgba(37,70,143,.25);border-radius:14px"><input type="text" id="pq2EscQ" placeholder="nome de guerra ou nº pqdt" autocomplete="off" style="margin:0 0 6px"><div id="pq2EscRes" class="small"></div><div style="display:flex;gap:6px;margin-top:8px"><select id="pq2EscF" style="flex:1;margin:0;height:40px">${ops}</select><button type="button" class="chip" id="pq2EscOk" style="margin:0;padding:4px 12px;font-size:13px">Escalar</button><button type="button" class="chip" id="pq2EscNo" style="margin:0;padding:4px 12px;font-size:13px">Cancelar</button></div></div>`:'<button type="button" class="chip" id="pq2EscAdd" style="margin:11px 0 0;padding:4px 10px;font-size:13px">+ Escalar</button>'); }
+    if(finMode){ const ops=['SALTADOR'].concat(TODAS_FUNCOES).map(f=>`<option value="${f}">${f}</option>`).join('')+optsOutro();
+      $('pq2Esc').insertAdjacentHTML('beforeend',escAddAberto?`<div id="pq2EscPn" style="margin-top:11px;padding:10px;border:1px solid rgba(37,70,143,.25);border-radius:14px"><input type="text" id="pq2EscQ" placeholder="nome de guerra ou nº pqdt" autocomplete="off" style="margin:0 0 6px"><div id="pq2EscRes" class="small"></div><div style="display:flex;gap:6px;margin-top:8px"><select id="pq2EscF" style="flex:1;margin:0;height:40px">${ops}</select><input type="text" id="pq2EscO" maxlength="30" placeholder="escreva a função" style="display:none;flex:1;margin:0;height:40px"><button type="button" class="chip" id="pq2EscOk" style="margin:0;padding:4px 12px;font-size:13px">Escalar</button><button type="button" class="chip" id="pq2EscNo" style="margin:0;padding:4px 12px;font-size:13px">Cancelar</button></div></div>`:'<button type="button" class="chip" id="pq2EscAdd" style="margin:11px 0 0;padding:4px 10px;font-size:13px">+ Escalar</button>'); }
     $('pq2NEsc').textContent=vis.length;
     { const lg=$('pq2EscLeg'); if(lg){ const tx=pq2&&pq2.aer?(fmtCurto(pq2.data||'')+' · '+pq2.aer+' · '+(pq2.nrOrdem?pq2.nrOrdem+'º AV · ':'')+rotPer(pq2.periodo).replace(/^./,c=>c.toUpperCase())):''; lg.innerHTML=(tx&&vis.length)?'<div id="pq2EscTg" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;padding:4px 0"><span>'+esc(tx)+'</span><span style="font-size:16px;font-weight:400;color:#1a3f8f">'+(escOculta?'▾':'▴')+'</span></div>':''; $('pq2Esc').style.display=escOculta?'none':''; } try{ cxEnvRender(); }catch(e){} }
   }
@@ -4997,10 +5004,12 @@ function cardMil(p,i){
     $('pq2Esc').addEventListener('click',ev=>{ if(!finMode) return;
       if(ev.target.closest('#pq2EscAdd')){ escAddAberto=true; escSel=null; renderEscPQ2(); const q=$('pq2EscQ'); if(q){ q.focus(); q.scrollIntoView({block:'center'}); } return; }
       if(ev.target.closest('#pq2EscNo')){ escAddAberto=false; escSel=null; renderEscPQ2(); return; }
-      const b=ev.target.closest('[data-esc]'); if(b){ escSel=b.dataset.esc; { const mm=militares.find(p=>String(p.nrPqdt)===String(escSel)), fs=mm?funcoesSit(mm):[], sf=$('pq2EscF'); if(sf) sf.innerHTML=(fs.length?['SALTADOR'].concat(fs):['SALTADOR'].concat(TODAS_FUNCOES)).map(f=>`<option value="${f}">${f}</option>`).join(''); } $('pq2EscRes').querySelectorAll('[data-esc]').forEach(x=>{ x.style.background=x===b?'#d6e2fa':''; x.style.fontWeight=x===b?'600':''; }); return; }
+      const b=ev.target.closest('[data-esc]'); if(b){ escSel=b.dataset.esc; { const mm=militares.find(p=>String(p.nrPqdt)===String(escSel)), fs=mm?funcoesSit(mm):[], sf=$('pq2EscF'); if(sf) sf.innerHTML=(fs.length?['SALTADOR'].concat(fs):['SALTADOR'].concat(TODAS_FUNCOES)).map(f=>`<option value="${f}">${f}</option>`).join('')+optsOutro(); } $('pq2EscRes').querySelectorAll('[data-esc]').forEach(x=>{ x.style.background=x===b?'#d6e2fa':''; x.style.fontWeight=x===b?'600':''; }); return; }
       if(ev.target.closest('#pq2EscOk')){ if(!escSel){ $('pq2EscRes').innerHTML='Toque no militar para escolher.'; return; }
         const m=militares.find(p=>String(p.nrPqdt)===String(escSel)); if(!m) return;
-        pq2.lista.push(Object.assign(linhaDe(m,$('pq2EscF').value),{obs:$('pq2EscF').value})); escAddAberto=false; escSel=null; salvarPQ2(); renderListaPQ2(); } });
+        let fv=$('pq2EscF').value; if(fv==='__OUTRO'){ fv=regOutraFun(($('pq2EscO')||{}).value); if(!fv){ $('pq2EscRes').innerHTML='Escreva a função.'; return; } }
+        pq2.lista.push(Object.assign(linhaDe(m,fv),{obs:fv})); escAddAberto=false; escSel=null; salvarPQ2(); renderListaPQ2(); } });
+    $('pq2Esc').addEventListener('change',ev=>{ if(ev.target.id==='pq2EscF'){ const o=$('pq2EscO'); if(o){ o.style.display=ev.target.value==='__OUTRO'?'':'none'; if(ev.target.value==='__OUTRO') o.focus(); } } });
     $('pq2Esc').addEventListener('click',ev=>{ const x=ev.target.closest('[data-rm]'); if(!x||!finMode) return; const r=pq2.lista[+x.dataset.rm]; if(!r) return; pq2.remov=pq2.remov||{}; const k=nsKey(r); if(pq2.remov[k]) delete pq2.remov[k]; else { pq2.remov[k]=true; pq2.removFun=pq2.removFun||{}; pq2.removFun[k]=obsUp(r)||'SALTADOR'; if(pq2.ns) delete pq2.ns[k]; } salvarPQ2(); renderListaPQ2(); });
     $('pq2Esc').addEventListener('click',async ev=>{
       if(!ev.target.closest('#pq2CancEsc')) return;
