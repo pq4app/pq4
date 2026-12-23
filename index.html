@@ -531,6 +531,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
         <label>Nome completo<input type="text" id="cdNome" placeholder="nome completo"></label>
         <div class="row"><div style="flex:1.7 1 0"><label>Nome de guerra<input type="text" id="cdGuerra" placeholder="nome de guerra"></label></div><div><label>Nº Pqdt<input type="text" inputmode="numeric" id="cdNr" placeholder="nº pqdt"></label></div><div style="flex:0.8 1 0"><label>Cotas<input type="number" min="0" id="cdCotas" placeholder="0"></label></div></div>
         <div class="row"><div style="flex:0 0 80px"><label>Saltos SA<input type="number" min="0" id="cdSA" placeholder="0"></label></div><div style="flex:0 0 78px"><label>Saltos SL<input type="number" min="0" id="cdSL" placeholder="0"></label></div><div><label>Último salto<div class="dw"><input type="text" inputmode="numeric" autocomplete="off" id="cdDataT" placeholder="dd/mm/aa" maxlength="10" style="padding-right:40px"><span style="position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:17px;pointer-events:none">📅</span><input type="date" class="dp" id="cdData" data-dp="cd" aria-label="Escolher data no calendário" style="left:auto;right:0;width:42px"></div></label></div></div>
+        <div class="row" id="cdTriW" style="display:none"><div><label>Trimestre do salto<select id="cdTri"></select></label></div></div>
         <button class="primary" id="cdOk">Cadastrar</button>
         <div class="small" id="cdMsg" style="margin-top:8px"></div>
       </div>
@@ -621,7 +622,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.6.5</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.6.6</div>
 </section>
 
 </main>
@@ -1349,6 +1350,10 @@ function obsLista(ano,n){ const o=obsPeriodos(ano,n); return OBS46.map((t,i)=>i=
 
 /* ===== PQ-7 / PQ-8 (cálculo e documento) ===== */
 function chaveTri(ano,n){ return ano+'-'+n; }
+// trimestre do último salto informado à mão (cadastro/edição): guarda em m.ultTri e marca a cota desse trimestre
+function trisUlt(data){ if(!/^\d{4}-\d\d-\d\d$/.test(data||'')) return []; let c=trisDaData(data); if(!c.length) c=[triPadrao(data)]; return c; }
+function optsTriUlt(data,sel,vazio){ const c=trisUlt(data); if(!c.length) return ''; return (vazio?'<option value="">não definido</option>':'')+c.map(t=>{ const k=t.ano+'-'+t.n; return `<option value="${k}"${k===sel?' selected':''}>${t.n}º tri / ${t.ano}</option>`; }).join(''); }
+function aplicarUltTri(p,key){ p.triCota=p.triCota||{}; if(p.ultTri&&p.ultTri!==key) delete p.triCota[p.ultTri]; p.ultTri=key||''; if(key) p.triCota[key]=1; }
 function chaveAnt(ano,n){ return n>1?chaveTri(ano,n-1):chaveTri(ano-1,4); }
 function vivo(m){ return {sa:Number(m.sa)||0,sl:Number(m.sl)||0,quotas:Number(m.quotas)||0,posto:m.ultimoPosto||m.posto,ultimo:m.ultimo||''}; }
 // valores do militar ao final do trimestre (n) do ano; D = ao final do anterior
@@ -2104,7 +2109,9 @@ function textoPQ9(m,hoje,cmt,tri){
   const ult=(m.saltos||[]).slice().sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:0).pop();
   const dataUlt=ult?ult.data:(m.ultimo||'');
   const tipoUlt=ult?ult.tipo:'SA';
-  const triN=ult?ult.tri:tri.n, triAno=ult?ult.ano:(dataUlt?Number(dataUlt.slice(0,4)):tri.ano);
+  let triN=tri.n, triAno=dataUlt?Number(dataUlt.slice(0,4)):tri.ano;
+  if(ult){ triN=ult.tri; triAno=ult.ano; }
+  else { const kk=String(m.ultTri||'').split('-').map(Number); if(kk.length===2&&kk[0]&&kk[1]){ triAno=kk[0]; triN=kk[1]; } else { const cc=trisUlt(dataUlt); if(cc.length){ triAno=cc[0].ano; triN=cc[0].n; } } }
   let gradKey=normPosto(m.ultimoPosto||m.posto); if(!POSTOS.includes(gradKey)) gradKey=normPosto(m.posto);
   const grad=POSTO_NOME[gradKey]||(m.ultimoPosto||m.posto);
   const pg=(['gen','cel','tc','maj','cap','1ten','2ten','asp'].includes(gradKey))?'no posto':'na graduação';
@@ -2687,7 +2694,7 @@ function cardMil(p,i){
         <div class="row"><div style="flex:1.5"><label>Situação<select data-i="${i}" data-c="situacao">${(()=>{ const L=sitVis().slice(), at=String(p.situacao||'Pronto').toLowerCase(); if(!L.some(x=>x[0].toLowerCase()===at)){ const o=SITUACOES.find(x=>x[0].toLowerCase()===at); if(o) L.push(o); } return L.map(([n,d])=>`<option ${n.toLowerCase()===at?'selected':''}>${esc(n)}</option>`).join(''); })()}</select></label></div>
         <div style="flex:.8"><label>Prioridade<select data-i="${i}" data-c="prioridade">${[1,2,3,4,5].map(n=>`<option ${n===(Number(p.prioridade)||5)?'selected':''}>${n}</option>`).join('')}</select></label></div>
         <div style="flex:.9"><label>Saltos tri.<input type="number" min="0" data-i="${i}" data-c="saltosTri" value="${esc(p.saltosTri)}"></label></div></div>
-        <div class="row"><div style="flex:1.3"><label>Último salto</label><div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(/^\d{4}-\d\d-\d\d$/.test(p.ultimo||'')?fmtCurto(p.ultimo):'')}"><input type="date" class="dp" data-i="${i}" data-c="ultimo" ${(p.saltos||[]).some(x=>x&&x.data)?'disabled title="Calculado pelos saltos registrados"':''} value="${esc(/^\d{4}-\d\d-\d\d$/.test(p.ultimo||'')?p.ultimo:'')}" aria-label="Último salto"></div></div>
+        <div class="row"><div style="flex:1.3"><label>Último salto</label><div class="dw"><input type="text" readonly placeholder="dd/mm/aa" value="${esc(/^\d{4}-\d\d-\d\d$/.test(p.ultimo||'')?fmtCurto(p.ultimo):'')}"><input type="date" class="dp" data-i="${i}" data-c="ultimo" ${(p.saltos||[]).some(x=>x&&x.data)?'disabled title="Calculado pelos saltos registrados"':''} value="${esc(/^\d{4}-\d\d-\d\d$/.test(p.ultimo||'')?p.ultimo:'')}" aria-label="Último salto"></div>${(!(p.saltos||[]).some(x=>x&&x.data)&&trisUlt(p.ultimo).length)?`<label style="margin-top:6px">Trimestre do salto<select data-i="${i}" data-c="ultTri">${optsTriUlt(p.ultimo,p.ultTri||'',!p.ultTri)}</select></label>`:''}</div>
         <div style="flex:.8"><label>Saltos SA<input type="number" min="0" data-i="${i}" data-c="sa" value="${esc(p.sa)}"></label></div>
         <div style="flex:.8"><label>Saltos SL<input type="number" min="0" data-i="${i}" data-c="sl" value="${esc(p.sl)}"></label></div></div>
         ${getSubs().length?`<label>Subunidade<select data-i="${i}" data-c="subunidade"><option value="">Sem subunidade</option>${[...new Set([...getSubs(),...(p.subunidade&&!getSubs().includes(p.subunidade)?[p.subunidade]:[])])].map(x=>`<option ${x===p.subunidade?'selected':''}>${esc(x)}</option>`).join('')}</select></label>`:''}
@@ -2991,7 +2998,7 @@ function cardMil(p,i){
     el.onclick=ev=>{ const b=ev.target.closest('[data-pick]'); if(!b) return; el.innerHTML=''; onPick(+b.dataset.pick); };
   }
   const dataBR=iso=>{ if(!iso) return '—'; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y.slice(2); };
-  function triUltSalto(m){ const u=ultSalto(m.saltos); return u?` (${u.tri}º tri/${u.ano})`:''; }
+  function triUltSalto(m){ const u=ultSalto(m.saltos); if(u) return ` (${u.tri}º tri/${u.ano})`; const k=String(m.ultTri||'').split('-'); return k.length===2?` (${k[1]}º tri/${k[0]})`:''; }
   function resumoMil(m){
     return `<b>${esc(fmtPosto(m.posto))} ${esc(nomeG(m))}</b> · Pqdt ${esc(m.nrPqdt)}<br>Total ${m.total} (SA ${m.sa} · SL ${m.sl}) · Cotas ${m.quotas} · Último salto ${dataBR(m.ultimo)}${triUltSalto(m)}`;
   }
@@ -3215,10 +3222,11 @@ function cardMil(p,i){
     $('cdNr').addEventListener('input',()=>almAutoCad(prioAuto));
     $('cdPosto').addEventListener('change',prioAuto); $('cdCotas').addEventListener('input',prioAuto);
     $('cdPrio').addEventListener('change',()=>{ prioManual=true; });
-    $('cdData').addEventListener('change',()=>{ $('cdDataT').value=fmtCurto($('cdData').value); });
+    const cdTriAtu=()=>{ const d=$('cdData').value, c=trisUlt(d); $('cdTriW').style.display=c.length?'':'none'; $('cdTri').innerHTML=c.length?optsTriUlt(d,c[0].ano+'-'+c[0].n,false):''; };
+    $('cdData').addEventListener('change',()=>{ $('cdDataT').value=fmtCurto($('cdData').value); cdTriAtu(); });
     $('cdDataT').addEventListener('input',()=>{ const t=$('cdDataT'); let d=t.value.replace(/\D/g,'').slice(0,8); let f=d; if(d.length>4) f=d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4); else if(d.length>2) f=d.slice(0,2)+'/'+d.slice(2); t.value=f;
       let iso=''; if(d.length===6||d.length===8){ const dd=+d.slice(0,2), mm=+d.slice(2,4), yy=d.length===6?2000+ +d.slice(4):+d.slice(4); const dt=new Date(yy,mm-1,dd); if(dt.getFullYear()===yy&&dt.getMonth()===mm-1&&dt.getDate()===dd) iso=yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0'); }
-      $('cdData').value=iso; t.style.color=(d.length>=6&&!iso)?'#b3342a':''; });
+      $('cdData').value=iso; t.style.color=(d.length>=6&&!iso)?'#b3342a':''; cdTriAtu(); });
     $('cdOk').onclick=()=>{
       const nome=$('cdNome').value.trim().toUpperCase(), nr=$('cdNr').value.replace(/\D/g,''), msg=$('cdMsg');
       if(!nome||!nr){ msg.style.color='#9b1c1c'; msg.textContent='Informe o nome completo e o Nº Pqdt.'; return; }
@@ -3228,9 +3236,10 @@ function cardMil(p,i){
       const novo=migrar({nome,guerra:($('cdGuerra').value.trim().toUpperCase()||nome),posto:$('cdPosto').value,nrPqdt:nr,prioridade:Number($('cdPrio').value)||5,
         quotas:Math.max(0,parseInt($('cdCotas').value,10)||0),saltosTri:0,om:'',folgaBase:0,baseData:hojeISO(),funcoes:[],
         situacao:$('cdSit').value,chegada:hojeISO(),total:sa+sl,sa,sl,ultimo:$('cdData').value||'',ultimoPosto:$('cdPosto').value,saltos:[],triCota:{}});
+      if(novo.ultimo&&$('cdTri').value) aplicarUltTri(novo,$('cdTri').value);
       if(novo.situacao==='MS') promoverMS(novo);
       militares.push(novo); militares.sort(cmpLista); mlSel=novo; salvar(); renderLista();
-      ['cdNome','cdGuerra','cdNr','cdCotas','cdSA','cdSL','cdData','cdDataT'].forEach(id=>$(id).value='');
+      ['cdNome','cdGuerra','cdNr','cdCotas','cdSA','cdSL','cdData','cdDataT'].forEach(id=>$(id).value=''); cdTriAtu();
       prioManual=false; ['cdPosto','cdSit','cdPrio'].forEach(id=>{ $(id).value=''; phSync($(id)); });
       msg.style.color='#1e7a3c'; msg.textContent='Cadastrado: '+novo.posto+' '+nomeG(novo)+'. Entrou na lista pela antiguidade e ordem alfabética.';
     };
@@ -3695,8 +3704,11 @@ function cardMil(p,i){
         p.om=t.value.trim();
       } else if(t.dataset.c==='sa'||t.dataset.c==='sl'){
         p[t.dataset.c]=Math.max(0,parseInt(t.value,10)||0); p.total=(Number(p.sa)||0)+(Number(p.sl)||0); renderLista();
+      } else if(t.dataset.c==='ultTri'){
+        aplicarUltTri(p,t.value); salvar(); renderLista(); return;
       } else if(t.dataset.c==='ultimo'){
         p.ultimo=t.value||''; if(t.value) p.ultimoPosto=postoEm(p,t.value); { const tx=t.parentElement.querySelector('input[type=text]'); if(tx) tx.value=t.value?fmtCurto(t.value):''; }
+        { const c=trisUlt(p.ultimo); if(!(p.saltos||[]).some(x=>x&&x.data)){ if(c.length) aplicarUltTri(p,c[0].ano+'-'+c[0].n); else aplicarUltTri(p,''); salvar(); renderLista(); return; } }
       } else if(t.dataset.c==='guerra'){
         p.guerra=t.value.trim();
       } else if(t.dataset.c==='folgaAux'){
