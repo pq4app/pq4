@@ -622,7 +622,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.6.7</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.6.8</div>
 </section>
 
 </main>
@@ -1352,7 +1352,7 @@ function obsLista(ano,n){ const o=obsPeriodos(ano,n); return OBS46.map((t,i)=>i=
 function chaveTri(ano,n){ return ano+'-'+n; }
 // trimestre do último salto informado à mão (cadastro/edição): guarda em m.ultTri e marca a cota desse trimestre
 function trisUlt(data){ if(!/^\d{4}-\d\d-\d\d$/.test(data||'')) return []; let c=trisDaData(data); if(!c.length) c=[triPadrao(data)]; return c; }
-function optsTriUlt(data,sel,vazio){ const c=trisUlt(data); if(!c.length) return ''; return (vazio?'<option value="">não definido</option>':'')+c.map(t=>{ const k=t.ano+'-'+t.n; return `<option value="${k}"${k===sel?' selected':''}>${t.n}º tri / ${t.ano}</option>`; }).join(''); }
+function optsTriUlt(data,sel,vazio){ const c=trisUlt(data); if(!c.length) return ''; const L=[]; let a=c[0].ano,n=c[0].n; if(n>1) n--; else { a--; n=4; } for(let k=0;k<4;k++){ L.push(a+'-'+n); if(n<4) n++; else { a++; n=1; } } c.forEach(t=>{ const k=t.ano+'-'+t.n; if(!L.includes(k)) L.push(k); }); if(sel&&!L.includes(sel)) L.push(sel); L.sort((x,y)=>{ const p=x.split('-').map(Number), q=y.split('-').map(Number); return p[0]-q[0]||p[1]-q[1]; }); return (vazio?'<option value="">não definido</option>':'')+L.map(k=>{ const [a2,n2]=k.split('-'); return `<option value="${k}"${k===sel?' selected':''}>${n2}º tri / ${a2}</option>`; }).join(''); }
 function aplicarUltTri(p,key){ p.triCota=p.triCota||{}; if(p.ultTri&&p.ultTri!==key) delete p.triCota[p.ultTri]; p.ultTri=key||''; if(key) p.triCota[key]=1; }
 function chaveAnt(ano,n){ return n>1?chaveTri(ano,n-1):chaveTri(ano-1,4); }
 function vivo(m){ return {sa:Number(m.sa)||0,sl:Number(m.sl)||0,quotas:Number(m.quotas)||0,posto:m.ultimoPosto||m.posto,ultimo:m.ultimo||''}; }
