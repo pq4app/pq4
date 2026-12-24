@@ -622,7 +622,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.7.6</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.7.8</div>
 </section>
 
 </main>
@@ -3602,7 +3602,8 @@ function cardMil(p,i){
         const jaEsc=ultimo&&(ultimo.normal.some(x=>x.p.nrPqdt===p.nrPqdt)||ultimo.grupos.some(g=>g.itens[0]&&g.itens[0].p.nrPqdt===p.nrPqdt));
         if(jaEsc){ avisar(nomeG(p)+' já está nesta escala.'); return; }
         const mis=ultimo&&ultimo.missoes.find(x=>x.mi===mi), fs=(mis?AERONAVES[mis.aer]||[]:[]).filter(f=>qualifica(p,f)||funcoesSit(p).includes(f)).concat(funcoesSit(p).filter(f=>CURSO_FUNS.has(f)));
-        
+        // seletor de função só para MS, RTMS, Formação Básica e cursos (PREC, DOMPSA, CSL); os demais entram direto como saltador e a função se muda depois na PQ-2
+        if(!(ehSitMS(p)||funcoesSit(p).length)){ manuais.push({nr:p.nrPqdt,mi}); reGerar(); return; }
         t.parentElement.innerHTML=`<div class="item"><div><b>${esc(p.posto)} ${esc(nomeG(p))}</b></div><span style="display:flex;gap:6px;align-items:center;flex:0 0 auto"><select data-addfun style="margin:0;width:auto;height:30px;min-height:0;padding:0 24px 0 10px;font-size:13px;border-radius:10px"><option value="">Saltador</option>${fs.map(f=>`<option>${esc(f)}</option>`).join('')}${optsOutro()}</select><input type="text" data-addoutro maxlength="30" placeholder="escreva a função" style="display:none;margin:0;width:120px;height:30px;min-height:0;padding:0 8px;font-size:13px;border-radius:10px"><button class="mini" style="margin:0" data-addok="${mi}|${esc(p.nrPqdt)}">OK</button></span></div><button class="mini" style="margin:8px 0 0" data-add="${mi}">+ Escalar</button>`;
       });
     });
@@ -4058,7 +4059,7 @@ function cardMil(p,i){
     ['data','1 - DATA ★','date'],['nrMissao','2 - NR MISSÃO'],['tipoAv','3 - TIPO AV ★'],['nrAer','3 - Nº AERONAVE'],
     ['nrOrdem','4 - NR ORDEM'],['codigo','5 - COD MIS ★'],['zl','6 - ZL'],
     ['altu','7 - ALTU LÇMT'],['tipoLcmt','8 - TIPO LÇMT'],['nrPsg','9 - NR PSG'],
-    ['msAv','10 - MS AV ★','','full'],
+    ['msAv','10 - MS AV ★','','s4'],
     ['hPouso','11 - POUSO (h)'],['hDecol','12 - DECOL (h)'],['tempoVoo','13 - TEMPO VÔO'],
     ['p1','14 - TRIP 1P'],['p2','14 - TRIP 2P'],['mec','14 - TRIP MEC'],
     ['lm','14 - TRIP LM'],['uae','15 - UAE'],['adrmPart','16 - ADRM PART'],
