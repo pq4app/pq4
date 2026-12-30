@@ -622,7 +622,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.7.8</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.7.9</div>
 </section>
 
 </main>
@@ -3623,8 +3623,10 @@ function cardMil(p,i){
         if(!fun){ manuais.push({nr,mi}); }
         else {
           const gs=ultimo.grupos.filter(g=>g.mi===mi&&g.fun===fun);
-          const g=gs.find(x=>!x.itens[0])||gs.find(x=>x.itens[0]&&x.itens[0].motivo!=='manual')||gs[0];
-          const k=g?+g.fk.split('|')[2]:(manuais.filter(x=>x.mi===mi&&x.fun===fun).reduce((a,x)=>Math.max(a,x.k+1),0));
+          // vaga vazia ou preenchida pelo sorteio é ocupada; se todas já têm alguém escalado à mão, cria uma vaga a mais (ex.: 2º MS EQ)
+          const g=gs.find(x=>!x.itens[0])||gs.find(x=>x.itens[0]&&x.itens[0].motivo!=='manual');
+          const kMax=Math.max(-1,...gs.map(x=>+x.fk.split('|')[2]),...manuais.filter(x=>x.mi===mi&&x.fun===fun).map(x=>x.k));
+          const k=g?+g.fk.split('|')[2]:kMax+1;
           manuais=manuais.filter(x=>!(x.fun===fun&&x.mi===mi&&x.k===k)); manuais.push({nr,mi,fun,k});
         }
         reGerar(); return;
