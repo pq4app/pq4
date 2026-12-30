@@ -527,7 +527,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
   <div class="card">
     <details class="res" id="cadDet"><summary>Cadastrar militar novo</summary>
       <div style="margin-top:8px">
-        <div class="row"><div><label>Posto/Grad.<select id="cdPosto"><option value="" disabled selected hidden>escolha…</option><option>Gen</option><option>Cel</option><option>TC</option><option>Maj</option><option>Cap</option><option>1º Ten</option><option>2º Ten</option><option>Asp</option><option>S Ten</option><option>1º Sgt</option><option>2º Sgt</option><option>3º Sgt</option><option>Cb EP</option><option>Cb NB</option><option>Cb CET</option><option>Sd EP</option><option>Sd EV</option></select></label></div><div><label>Situação<select id="cdSit"></select></label></div><div><label>Prioridade<select id="cdPrio"><option value="" disabled selected hidden>escolha…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
+        <div class="row"><div><label>Posto/Grad.<select id="cdPosto"><option value="" disabled selected hidden>escolha…</option><option>Gen</option><option>Cel</option><option>TC</option><option>Maj</option><option>Cap</option><option>1º Ten</option><option>2º Ten</option><option>Asp</option><option>S Ten</option><option>1º Sgt</option><option>2º Sgt</option><option>3º Sgt</option><option>Al CFST</option><option>Cb EP</option><option>Cb NB</option><option>Cb CET</option><option>Sd EP</option><option>Sd EV</option></select></label></div><div><label>Situação<select id="cdSit"></select></label></div><div><label>Prioridade<select id="cdPrio"><option value="" disabled selected hidden>escolha…</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label></div></div>
         <label>Nome completo<input type="text" id="cdNome" placeholder="nome completo"></label>
         <div class="row"><div style="flex:1.7 1 0"><label>Nome de guerra<input type="text" id="cdGuerra" placeholder="nome de guerra"></label></div><div><label>Nº Pqdt<input type="text" inputmode="numeric" id="cdNr" placeholder="nº pqdt"></label></div><div style="flex:0.8 1 0"><label>Cotas<input type="number" min="0" id="cdCotas" placeholder="0"></label></div></div>
         <div class="row"><div style="flex:1 1 0"><label>Saltos SA<input type="number" min="0" id="cdSA" placeholder="0"></label></div><div style="flex:1 1 0"><label>Saltos SL<input type="number" min="0" id="cdSL" placeholder="0"></label></div></div>
@@ -622,7 +622,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.7.9</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.8.0</div>
 </section>
 
 </main>
@@ -2697,7 +2697,7 @@ function cardMil(p,i){
     return `<div class="card" style="margin:6px 0 10px;box-shadow:inset 2px 2px 6px rgba(37,70,143,.12)">
         <div class="small"><div style="font-size:13px;letter-spacing:.4px;color:var(--text,#1c2a4a);margin-bottom:2px">${esc(fmtPosto(p.posto))} ${esc(String(p.nome||p.guerra||'').toUpperCase())}</div>Pqdt ${esc(p.nrPqdt)} · prioridade ${esc(p.prioridade)} · cotas ${esc(p.quotas)}<br>Total ${p.total} (SA ${p.sa} · SL ${p.sl}) · último salto ${dataBR(p.ultimo)}${triUltimo(p)}</div>
         ${(()=>{const hj=hojeISO(), im=(p.imped||[]).find(x=>impDura(x)||x.ate>=hj);return im?`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(240,150,150,.25);border-radius:12px;padding:8px 10px;margin-bottom:10px"><span data-impsp style="font-size:13px;color:#9b1c1c">Impedido: ${esc(im.tipo)} · ${im.apr?'apresenta em '+fmtLongo(im.apr):dataBR(im.de)}</span><button class="mini" style="margin:0;color:#0A3FA6;border-color:#0A3FA6" data-desimp="${i}">Desimpedir</button></div>`:'';})()}
-        <div class="row" style="margin-bottom:0"><div style="flex:1"><label>Posto/Grad.<select data-i="${i}" data-c="posto">${(()=>{ const L=['Gen','Cel','TC','Maj','Cap','1º Ten','2º Ten','Asp','S Ten','1º Sgt','2º Sgt','3º Sgt','Cb EP','Cb NB','Cb CET','Sd EP','Sd EV','Aluno CFST']; const at=fmtPosto(p.posto||''); if(at&&!L.some(x=>fmtPosto(x)===at)) L.push(at); return L.map(x=>`<option ${fmtPosto(x)===at?'selected':''}>${esc(x)}</option>`).join(''); })()}</select></label></div>
+        <div class="row" style="margin-bottom:0"><div style="flex:1"><label>Posto/Grad.<select data-i="${i}" data-c="posto">${(()=>{ const L=['Gen','Cel','TC','Maj','Cap','1º Ten','2º Ten','Asp','S Ten','1º Sgt','2º Sgt','3º Sgt','Al CFST','Cb EP','Cb NB','Cb CET','Sd EP','Sd EV']; const at=fmtPosto(p.posto||''); if(at&&!L.some(x=>fmtPosto(x)===at)) L.push(at); return L.map(x=>`<option ${fmtPosto(x)===at?'selected':''}>${esc(x)}</option>`).join(''); })()}</select></label></div>
         <div style="flex:1.2"><label>Nome de guerra<input type="text" data-i="${i}" data-c="guerra" value="${esc(p.guerra||'')}"></label></div></div>
         <div class="row" style="margin-bottom:0"><div style="flex:2"><label>Nome completo<input type="text" data-i="${i}" data-c="nome" value="${esc(p.nome||'')}" autocapitalize="characters"></label></div>
         <div style="flex:1"><label>Nº PQDT<input type="text" inputmode="numeric" data-i="${i}" data-c="nrPqdt" value="${esc(p.nrPqdt||'')}"></label></div></div>
@@ -4841,7 +4841,10 @@ function cardMil(p,i){
   function triSaltosFin(){
     if(!finMode) return null; const it=finMode.item, trs=trisDaData(it.dt); if(trs.length<2) return null;
     const lista=[];
-    militares.forEach(m=>{ if(!(m.hist||[]).some(h=>h.data===it.dt&&h.res==='saltou'&&(!h.aer||h.aer===it.aer))) return;
+    // só quem está na lista desta PQ-2 e cuja função salta (auxiliares não entram)
+    const rows=(it.st&&Array.isArray(it.st.lista)?it.st.lista:[]), nrs=new Map(rows.map(r=>[String(r.nr),String(r.obs||'').trim().toUpperCase()]));
+    militares.forEach(m=>{ if(!nrs.has(String(m.nrPqdt))) return; { const f=nrs.get(String(m.nrPqdt)); if(FUNCOES[f]&&!FUNCOES[f].salta) return; }
+      if(!(m.hist||[]).some(h=>h.data===it.dt&&h.res==='saltou'&&(!h.aer||h.aer===it.aer))) return;
       let idx=-1; (m.saltos||[]).forEach((x,k)=>{ if(x.data===it.dt) idx=k; }); if(idx<0) return;
       lista.push({m,tri:{ano:m.saltos[idx].ano,n:m.saltos[idx].tri}}); });
     return {dt:it.dt,trs,lista};
@@ -4860,7 +4863,7 @@ function cardMil(p,i){
     d.style.display='';
     const ab=(d.querySelector('details')||{}).open;
     const por=T.trs.map(t=>({t,l:T.lista.filter(x=>x.tri.ano===t.ano&&x.tri.n===t.n)}));
-    const resumo=por.filter(g=>g.l.length).map(g=>g.l.length+' no '+g.t.n+'º').join(' · ');
+    const resumo=por.filter(g=>g.l.length).map(g=>g.l.length+(g.l.length===1?' salto':' saltos')+' no '+g.t.n+'º').join(' · ');
     d.innerHTML='<details class="res"'+(ab?' open':'')+'><summary>Trimestre dos saltos<span style="margin-left:auto;margin-right:6px;font-size:13px;font-weight:500">'+esc(resumo)+'</span></summary>'
       +(()=>{ const A=por[0], B=por[por.length-1]; const vis=T.lista.filter(x=>(x.tri.ano===A.t.ano&&x.tri.n===A.t.n)||triMov.has(String(x.m.nrPqdt)));
         const head='<div class="small" style="margin:6px 0 2px">'+(vis.length?'Ainda não saltaram no '+A.t.n+'º tri/'+A.t.ano+' e contam nele. Os demais contam no '+B.t.n+'º tri/'+B.t.ano+'.':'Todos contam no '+B.t.n+'º tri/'+B.t.ano+'.')+'</div>';
