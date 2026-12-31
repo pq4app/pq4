@@ -622,7 +622,7 @@ button[data-hpdf],#cdOk{box-sizing:border-box;height:36px;min-height:0;padding:0
     <div class="small" id="triInfo" style="margin:0 0 2px"></div>
     <div class="row" style="margin-top:0;gap:8px"><button class="ghost pill" id="novoTri">Finalizar trimestre</button><button class="ghost danger pill" id="apagar">Apagar dados</button></div>
   </div>
-  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.8.0</div>
+  <div id="versaoApp" style="text-align:center;font-size:12px;color:var(--muted);margin:14px 0 4px">Versão 5.8.1</div>
 </section>
 
 </main>
@@ -743,6 +743,7 @@ function normPosto(s){
   return t;
 }
 function rankPosto(p){
+  if(/^\s*al\b/i.test(String(p.posto||''))) return POSTOS.indexOf('3sgt')+0.5;   // Al CFST: depois do 3º Sgt e antes de qualquer cabo
   const i=POSTOS.indexOf(normPosto(p.posto));
   return i<0?99:i;
 }
